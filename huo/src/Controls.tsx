@@ -41,7 +41,8 @@ export function matches(row: Row, query: string, filter: Filter = "allThreads") 
   return [row.title,row.project,row.model,row.agent].join(" ").toLowerCase().includes(query.trim().toLowerCase());
 }
 
-export function ConversationSearch({query, setQuery, filter, setFilter}: {
+export function ConversationSearch({query, setQuery, filter, setFilter, children}: {
+  children:ReactNode;
   query:string; setQuery:(value:string)=>void; filter:Filter; setFilter:(value:Filter)=>void;
 }) {
   const t = useLabels();
@@ -49,7 +50,7 @@ export function ConversationSearch({query, setQuery, filter, setFilter}: {
   return <div className="search-bar">
     <div className="search">
       <Search size={16} aria-hidden="true"/>
-      <Input unstyled nativeInput dir="auto" ref={field} aria-label={t.search} type="search" value={query}
+      <Input unstyled nativeInput dir="auto" ref={field} aria-label={t.search} type="search" maxLength={200} value={query}
         placeholder={t.searchShort} onChange={event=>setQuery(event.currentTarget.value)}/>
       {query && <Tool label={t.clearSearch} onClick={()=>{setQuery("");field.current?.focus();}}><X/></Tool>}
     </div>
@@ -64,6 +65,7 @@ export function ConversationSearch({query, setQuery, filter, setFilter}: {
             <span className="filter-option">{t[key]}<MenuRadioItemIndicator/></span>
           </MenuRadioItem>)}
         </MenuRadioGroup>
+        {children}
       </MenuPopup>
     </Menu>
   </div>;

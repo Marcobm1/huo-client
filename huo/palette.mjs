@@ -19,7 +19,7 @@ export function defaultPalette(css) {
   const [base, night] = block(":root {\n  --app-scrollbar-width:");
   const [paper, dark] = block(":root {\n  color-scheme: light;\n  --radius:");
   const [sidebar, inverse] = block("[data-app-sidebar] {\n  --background:");
-  const roles = "background foreground card primary secondary muted muted-foreground accent border input message-surface surface-raised sidebar sidebar-row-active sidebar-row-hover";
+  const roles = "background foreground card primary secondary muted muted-foreground accent border input message-surface surface-raised sidebar sidebar-row-active sidebar-row-hover info-foreground success-foreground error-foreground warning-foreground";
   const nav = "sidebar foreground muted-foreground border sidebar-row-hover sidebar-row-active";
   const glass = css.match(/@utility glass-backdrop \{[^}]*\}/);
   assert(glass, "Original backdrop utility changed");

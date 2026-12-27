@@ -1,5 +1,5 @@
-import {memo, useEffect, useLayoutEffect, useRef, useState, useReducer, type ReactNode} from "react";
-import {ArrowDown, Check, Copy, Globe, LockKeyhole, MessageSquare, ArrowLeft, ArrowRight,
+import {memo, useCallback, useEffect, useLayoutEffect, useRef, useState, useReducer, type ReactNode} from "react";
+import {ArrowDown, Check, Copy, Globe, LockKeyhole, ArrowLeft, ArrowRight,
   PanelRight, PencilLine, Trash2, X} from "lucide-react";
 import {CSPProvider} from "@base-ui/react/csp-provider";
 import {ComposerSurface, composerMainSurfaceClassName} from "./source/ComposerSurface";
@@ -8,12 +8,14 @@ import {AppSidebarLayout} from "./source/AppSidebarLayout";
 import {SidebarInset, SidebarTrigger, useSidebarMobile} from "./source/sidebar";
 import {brandClass, chatLane, headerClass, titlebarClass} from "./source/chatCanvasLayout";
 import {COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS} from "./source/workspaceTitlebar";
-import {Crumbs, FrameKeys, ProjectMark, type Destination} from "./Frame";
+import {Crumbs, FrameKeys, type Destination} from "./Frame";
 import {useInterfaceSize} from "./frameSettings";
 import {Places, Projects} from "./Places";
 import {Missing, type History, type Message, type Row} from "./adapter";
 import {AppearancePanel} from "./AppearancePanel";
-import {ConversationSearch, QuickSwitch, ModelDetails, Tool, matches, type Filter} from "./Controls";
+import {HistoryPane} from "./History";
+import {useHistory} from "./historyState";
+import {QuickSwitch, ModelDetails, Tool, type Filter} from "./Controls";
 import {LabelsContext, useLabels} from "./controlsContext";
 import {Sheet, SheetPopup} from "./source/sheet";
 import {Spinner} from "./source/spinner";
@@ -62,7 +64,7 @@ const Reading = memo(function Reading({messages, t}: {messages:Message[]; t:Labe
   </div>;
 });
 
-function Transcript({row, history, slots, t, inlineDetails}: {inlineDetails:boolean; row: Row; history: History; slots: Slots; t: Labels}) {
+function Transcript({row, history, slots, t, inlineDetails}: {inlineDetails:boolean; row: Row; history: Pick<History,"read">; slots: Slots; t: Labels}) {
   const [status,setStatus] = useState<Status>("loading");
   const [messages,setMessages] = useState<Message[]>([]);
   const [attempt,retry] = useState(0);
@@ -183,21 +185,6 @@ function SidebarTop({view,onNavigate,children}: {
   </div>;
 }
 
-function ThreadList({rows,selected,onSelect}: {rows:Row[];selected?:string;onSelect:(id:string)=>void}) {
-  const t = useLabels();
-  const {setOpenMobile} = useSidebarMobile();
-  return <div className="rows">
-    {rows.map(row => <button key={row.id} type="button" data-sidebar-row={row.id}
-      aria-current={row.id === selected ? "page" : undefined} onClick={() => {onSelect(row.id);setOpenMobile(false);}}>
-      <span><ProjectMark name={row.project} small/><span dir="auto">{row.project || t.unknown}</span>
-        <MessageSquare size={13}/>{row.count}</span>
-      <strong dir="auto">{row.title || t.empty}</strong>
-      <span>{providers[row.agent] ?? row.agent}<span dir="auto">{row.model}</span></span>
-    </button>)}
-    {!rows.length && <p role="status">{t.none}</p>}
-  </div>;
-}
-
 export function App({history, sample = false}: {history:History;sample?:boolean}) {
   const [language,setLanguage] = useState<"es"|"en">(() => navigator.language.startsWith("es") ? "es" : "en");
   const t = catalogue[language];
@@ -207,15 +194,13 @@ export function App({history, sample = false}: {history:History;sample?:boolean}
   const interfaceSize = useInterfaceSize();
   const [inline,setInline] = useState(false);
   const [details,setDetails] = useState(false);
-  const [rows,setRows] = useState<Row[]>([]);
   const [query,setQuery] = useState("");
-  const [attempt,retry] = useState(0);
-  const [state,setState] = useState<"loading"|"error"|"ready">("loading");
+  const model = useHistory(history,query);
+  const {rows,state,retry} = model;
   const [slots] = useState<Slots>(() => new Map());
   const [filter,setFilter] = useState<Filter>("allThreads");
   const selected = view === "chat" ? rows.find(row=>row.id === id) ?? rows[0] : undefined;
-  const visible = rows.filter(row => matches(row,query,filter));
-  const select = (next:string) => go({view:"chat", id:next});
+  const select = useCallback((next:string) => go({view:"chat", id:next}),[]);
   const navigate = (next:Destination) => go({view:next,id});
   const showProject = (name?:string) => go({view:"projects",project:name,id});
 
@@ -230,18 +215,6 @@ export function App({history, sample = false}: {history:History;sample?:boolean}
     return () => observer.disconnect();
   },[interfaceSize]);
   useLayoutEffect(()=>{setDetails(false);},[inline,view]);
-  useEffect(() => {
-    const controller = new AbortController();
-    const {signal} = controller;
-    setState("loading");
-    history.list(signal).then(data => {
-      if (signal.aborted) return;
-      setRows(data);
-      setState("ready");
-    },() => {if (!signal.aborted) setState("error");});
-    return () => controller.abort();
-  }, [history,attempt]);
-
   const sidebar = <>
     <SidebarTop view={view} onNavigate={navigate}>
       <div className="steps">
@@ -249,8 +222,8 @@ export function App({history, sample = false}: {history:History;sample?:boolean}
         <Tool label={t.forward} disabled={trail.index === trail.items.length-1} onClick={()=>go(1)}><ArrowRight/></Tool>
       </div>
     </SidebarTop>
-    <ConversationSearch query={query} setQuery={setQuery} filter={filter} setFilter={setFilter}/>
-    {state === "ready" ? <ThreadList rows={visible} selected={selected?.id} onSelect={select}/> : <div className="rows"/>}
+    <HistoryPane query={query} setQuery={setQuery} filter={filter} setFilter={setFilter}
+      model={model} selected={selected?.id} onSelect={select}/>
     <footer><span><LockKeyhole size={13}/>{sample ? t.offline : t.readOnly}</span>
       <Tool label={t.language} onClick={() => setLanguage(language === "es" ? "en" : "es")}><Globe/></Tool>
       <AppearancePanel t={t}/>
@@ -272,7 +245,7 @@ export function App({history, sample = false}: {history:History;sample?:boolean}
             parent={view === "chat" ? selected?.project : project !== undefined ? t.projects : undefined}
             onParent={()=>showProject(selected?.project)}/>
           <span className="lock"><LockKeyhole size={13}/><span>{t.readOnly}</span></span>
-          <QuickSwitch rows={rows} selected={selected?.id} onSelect={next => {
+          <QuickSwitch rows={model.stored} selected={selected?.id} onSelect={next => {
             select(next);
             setQuery("");
             setFilter("allThreads");
@@ -281,9 +254,9 @@ export function App({history, sample = false}: {history:History;sample?:boolean}
             onClick={() => setDetails(!details)}><PanelRight/></Tool>}
         </header>
         {state !== "ready" ? <Notice loading={state === "loading"} t={t} label={t[state]}
-            retry={state === "error" ? () => retry(v => v+1) : undefined}/> :
-          view === "projects" ? <Projects rows={rows} project={project} onProject={showProject} onSelect={select}/> :
-          selected ? <Transcript key={selected.id} row={selected} history={history} slots={slots} t={t} inlineDetails={inline && details}/> :
+            retry={state === "error" ? retry : undefined}/> :
+          view === "projects" ? <Projects rows={model.stored} project={project} onProject={showProject} onSelect={select}/> :
+          selected ? <Transcript key={selected.id} row={selected} history={model.ahead} slots={slots} t={t} inlineDetails={inline && details}/> :
           <Notice t={t} label={t.noThreads}/>}
         {inline && details && panel}
       </SidebarInset>

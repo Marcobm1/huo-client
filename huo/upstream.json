@@ -41,6 +41,17 @@
     "apps/web/src/components/ProjectMonogram.tsx": "cccb7e3e0e2be2e1a533cb12a5dd113df33c05cd61254532d3f9b10b52ef52a1",
     "apps/web/src/projectIdentity.ts": "fa7cfd289712d2a3b1366afe9e5af2fc53617e631c42cd975bc60e57f094f999",
     "apps/web/src/projectIconColors.ts": "1c959bc84882a33d2864be97265beeda22d1675474e5229af6c86fdffabb7baa",
-    "packages/shared/src/projectMonogram.ts": "5ea8325a5e824b3ab281737a0963a27a653263045653931aa9967557994862fe"
+    "packages/shared/src/projectMonogram.ts": "5ea8325a5e824b3ab281737a0963a27a653263045653931aa9967557994862fe",
+    "apps/web/src/components/sidebar/SidebarThreadRow.tsx": "4069f8bd68ea39f0c352d9514851909d24f0f146300e36652cb20d381b91d832",
+    "apps/web/src/components/sidebar/SidebarThreadHeader.tsx": "00ad181a104f3059696d18918fc6454975926a7e7e09667c64fb25d988aedb55",
+    "apps/web/src/components/sidebar/sidebarRowLayout.ts": "3b25b051b0d04f3869c384d490dc23c5bb68cb345aae617f5976e419a45deac7",
+    "apps/web/src/components/ThreadHoverCard.tsx": "885558a798b19e2acc1106790333987ffa9c79dcef72b1d59ef73d95268a71bf",
+    "apps/web/src/components/sidebar/useThreadIntentPrefetch.ts": "1c916c699446395e56b69b3abb5be16548ab985564f7d4de6ae0ed80c39ad1f6",
+    "apps/web/src/components/sidebar/SidebarThreadGroup.tsx": "47188747b8b83069fbbebc33b56615facd475b5daec11442105d1ee90cb47fbb",
+    "apps/web/src/components/ui/shared-tooltip.tsx": "e74e5241a8832030942f9b2eea3f4f2a7b14927ec6f88ba25c09f94ee9373971",
+    "apps/web/src/lib/safePolygon.ts": "0df65dbe5b5688c04504dd7d702355d2dabe63fbac9b7e8a9c4fda4d6c01c1b4",
+    "apps/web/src/components/Icons.tsx": "5779c96c9102bedee488b9ee73f980d2a2eac825f2459d7e01b9a2f40b2af8f1",
+    "apps/web/src/components/logoPaths.ts": "7fc1142a095962970b32f6c4f165815a558472fdc91363f1f7c02855df2f3d51",
+    "packages/provider-opencode/src/client.ts": "75a12e8be0ad3abb17581874e29000e2c882e0202f5f3ed32e86b524fac9ff9a"
   }
 }
