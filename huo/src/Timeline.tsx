@@ -5,6 +5,7 @@ import type {History, Message, Row} from "./adapter";
 import {Tool} from "./Controls";
 import {useLabels} from "./controlsContext";
 import {Button} from "./source/button";
+import {RichOutput} from "./RichOutput";
 import {TimelineTools} from "./TimelineTools";
 import {ScrollToEndButton} from "./source/TimelineOverlays";
 import {
@@ -122,7 +123,8 @@ const Turn = memo(function Turn({message,query,number,total,clock}:{
     aria-label={user ? t.you : t.agent} aria-posinset={number} aria-setsize={total}>
     <div className={"body "+(user ? styles.bubble+" bg-message p-3" : styles.answer)}
       data-user-message-bubble={user ? "" : undefined} dir="auto">
-      <MessageBody text={message.text} query={query}/>
+      {user ? <MessageBody text={message.text} query={query}/> :
+        <RichOutput message={message} match={query ? <MessageBody text={message.text} query={query}/> : undefined}/>}
     </div>
     <div className={"copy "+(user ? "flex justify-end gap-2 pe-1 "+styles.userActions
       : "mt-0.5 px-1 "+styles.answerActions+" "+styles.reveal)}>

@@ -80,6 +80,17 @@
     "apps/web/src/components/chat/timelineScrollAnchoring.ts": "4bc4497d7ff3effae458be5504c9ca1646597c04bfd17b97c6b42402711e6d09",
     "patches/@legendapp__list@3.9.0.patch": "560b24cd45180040da0d999cd8beeabf03d840c2ba84d29b3a51869b84b2d3ef",
     "apps/web/src/components/chat/useTimelinePositionRestore.ts": "2991c4950b682d874d1e9a9f3f82bf3a85c3e78bed6337dd9633226ad891b801",
-    "packages/client-runtime/src/work-log/scrollAnchor.ts": "07b0ce610159dc866567f78a12aa73352670c123315711cd398d38b407a5c9aa"
+    "packages/client-runtime/src/work-log/scrollAnchor.ts": "07b0ce610159dc866567f78a12aa73352670c123315711cd398d38b407a5c9aa",
+    "apps/web/src/components/chat/WorkLog.tsx": "daa9ef3fb692bd3797fb388a8442887a87ff9cf40b764551a6b827f6db499c5c",
+    "apps/web/src/components/chat/TimelineWorkEntryRow.tsx": "05fbb6f8b469e42ea632a9aa092009e8e5024b467a36a2c5407b19440ac85584",
+    "apps/web/src/components/chat/TimelineWorkGroupRows.tsx": "092c8e5cf8d99df94fe09b4ecc5676447c6be78e8211c409dbbada753a583997",
+    "apps/web/src/components/chat/CommandOutputPanel.tsx": "7ee238217a46ca554fc2760098c53acdd1a7748dd7949076b4945f06d8765f3d",
+    "apps/web/src/components/chat/MarkdownCodeBlock.logic.ts": "244b99c77b898a49f421c114971d8f546980b28d5dff9c16c337210af42f1aec",
+    "apps/web/src/components/chat/MarkdownCodeBlock.tsx": "f82cdf8bf5838898f96ea54757546b729207017c86f5d1c05456f7fdc1ce62d2",
+    "apps/web/src/components/chat/MarkdownFileLink.tsx": "a53e86242597f13c06970c34e83881c9157aed52997f2e33b075b8c9d7266611",
+    "apps/web/src/components/chat/MarkdownTable.tsx": "0547e38dcebbb4ed6e04e65821746b2a2a6c11ab28749c5d2edade49160463d4",
+    "packages/client-runtime/src/work-log/presentation.ts": "be04e59483e34126a359555eac5d4c4c9af51caa2452bfa6660fce298fffdc50",
+    "packages/client-runtime/src/work-log/syntaxTokens.ts": "521847d4b2a8a8f0179316e29ce9f356101d229380d156721883d64920f775de",
+    "apps/web/src/components/chat/MermaidDiagram.tsx": "d31408acbc3465e4ed8c4e9e059ca20cf5168cd25513c18e72a429ad498ef665"
   }
 }

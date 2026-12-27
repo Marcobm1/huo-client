@@ -1,3 +1,5 @@
+import {parseWorkEvents, type WorkEvent} from "./workEvents.ts";
+
 // The pilot only reads saved history. Never use a server-supplied URL.
 export type Row = Readonly<{
   id: string;
@@ -25,7 +27,7 @@ export type Card = Readonly<{
   said: {role: "user" | "assistant"; text: string} | null;
   pulls: {number: number; title: string; merged: boolean}[];
 }>;
-export type Message = Readonly<{id: number; role: "user" | "assistant"; text: string; at: number}>;
+export type Message = Readonly<{id: number; role: "user" | "assistant"; text: string; at: number; work?:readonly WorkEvent[]}>;
 export type History = {
   list(signal: AbortSignal, archived?: boolean, includeDone?: boolean, onCounts?: (counts: Counts) => void): Promise<Row[]>;
   read(id: string, signal: AbortSignal): Promise<Message[]>;
@@ -115,6 +117,26 @@ export function card(input: unknown): Card {
   }
   return {said, pulls};
 }
+// Project only presentation fields from Huo's tool snapshots. Keep the latest update
+// for a repeated call in its original position. Inputs never become executable actions.
+export function projectTools(value:unknown) {
+  if (!Array.isArray(value) || value.length>512) throw new Error("Invalid tool list");
+  const calls=new Map<string,unknown>();
+  for (const raw of value) {
+    const item=record(raw);
+    if (typeof item.id!=="string" || !item.id || item.id.length>300) throw new Error("Invalid tool ID");
+    if (item.kind==="read" && item.name==="Read") {
+      calls.set(item.id,{kind:"read",path:item.title});
+    } else if (item.kind==="execute" && (item.exitCode!=null || item.status==="completed" || item.status==="failed")) {
+      calls.set(item.id,{kind:"command",command:item.title,output:item.output ?? "",exitCode:item.exitCode ?? null,
+        failed:item.status==="failed"});
+    } else {
+      calls.set(item.id,{kind:"tool",label:item.title ?? item.name,detail:item.output ?? item.status ?? ""});
+    }
+  }
+  return parseWorkEvents([...calls.values()]);
+}
+
 export function messages(id: string, input: unknown): Message[] {
   const t = record(input);
   if (t.id !== validId(id) || !Array.isArray(t.messages)) throw new Error("Invalid history");
@@ -126,7 +148,8 @@ export function messages(id: string, input: unknown): Message[] {
       throw new Error("Unsupported message");
     }
     previous = m.id;
-    return {id: m.id, role: m.role, text: m.content, at: seconds(m.created_at)};
+    const work=m.role==="assistant" && m.tools!=null ? projectTools(m.tools) : [];
+    return {id: m.id, role: m.role, text: m.content, at: seconds(m.created_at), ...(work.length ? {work} : {})};
   });
 }
 async function request(signal: AbortSignal, suffix: string): Promise<unknown> {
