@@ -4,6 +4,9 @@
 @import "./appearance.css";
 @import "./places.css";
 @import "./commands.css";
+@import "./inspector.css";
+@source "./PanelTabs.tsx";
+@source "./Inspector.tsx";
 @source "./Commands.tsx";
 @source "./WorkspacePages.tsx";
 @source "./source";
@@ -163,15 +166,6 @@ textarea::placeholder { color:var(--muted-foreground); }
 [data-slot=command-footer] svg { width:.875rem; height:.875rem; }
 .jump { background:var(--card); border:1px solid var(--border); border-radius:50%;
   position:absolute; top:-46px; left:calc((100% - var(--chat-lane-inset-end,0px))/2); transform:translateX(-50%); }
-main>aside { position:absolute; right:12px; top:calc(var(--workspace-topbar-height) + 12px); }
-aside { width:var(--thread-details-panel-width); max-height:calc(100% - var(--workspace-topbar-height) - 24px); overflow:auto;
-  background:var(--card); border-radius:16px; border:1px solid var(--border); padding:12px 14px; }
-aside h2 { font-weight:600; }
-aside dl div { display:grid; gap:3px; padding:12px 0; border-top:1px solid var(--border); margin-top:7px; }
-aside dt { color:var(--muted-foreground); font-size:0.75rem; }
-aside dd { overflow-wrap:anywhere; }
-.drawer { width:min(340px,91vw); }
-.drawer aside { width:100%; margin:0; max-height:100%; border:0; border-radius:0; }
 [data-slot=sheet-backdrop] { backdrop-filter:var(--glass-backdrop-filter,blur(4px)); }
 @media (max-width:767px) {
   header { gap:4px; padding-right:calc(var(--workspace-native-controls-inset) + 6px); border-bottom:1px solid var(--border); }
