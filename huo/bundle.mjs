@@ -1,9 +1,11 @@
+import {diagramNotice,writeDiagram} from "./diagram.mjs";
 import {webListPlugin} from "./webList.mjs";
 import {build} from "esbuild";
 import {createHash} from "node:crypto";
 import {readFileSync, copyFileSync, writeFileSync, readdirSync} from "node:fs";
 import assert from "node:assert/strict";
 
+writeDiagram();
 const startup = await build({
   entryPoints:["src/appearance.ts"], outfile:"dist/assets/appearance.js", bundle:true,
   minify:true, target:"es2022", platform:"browser", metafile:true,
@@ -16,12 +18,12 @@ writeFileSync("dist/assets/client.css", font + css);
 const result = await build({
   plugins:[webListPlugin], entryPoints: ["src/main.tsx"], outfile: "dist/assets/client.js", bundle: true,
   minify: true, legalComments: "inline", target: "es2022", platform: "browser",
-  jsx: "automatic", define: {"process.env.NODE_ENV": '"production"'}, metafile: true,
+  jsx: "automatic", define: {__DIAGRAM_HTML__:"null","process.env.NODE_ENV": '"production"'}, metafile: true,
   tsconfig: "tsconfig.json",
 });
 const inputs = Object.keys(result.metafile.inputs);
 const packages = new Set();
-const notices = [readFileSync("../LICENSE","utf8"), readFileSync("LICENSE","utf8"), readFileSync("fonts/Inter-OFL.txt","utf8"),
+const notices = [diagramNotice,readFileSync("../LICENSE","utf8"), readFileSync("LICENSE","utf8"), readFileSync("fonts/Inter-OFL.txt","utf8"),
   readFileSync("src/lobe-icons-LICENSE.txt","utf8")];
 for (const file of inputs) {
   assert(!/composerDraftStore|@t3tools|appInit|telemetryFleet|clientErrorReporting|clerk/i.test(file), file);
@@ -39,7 +41,8 @@ for (const file of inputs) {
 }
 const retained = result.metafile.outputs["dist/assets/client.js"].inputs;
 assert(retained["node_modules/@legendapp/list/react.mjs"]?.bytesInOutput > 0);
-for (const file of ["MessagesTimeline.tsx","MessagesTimeline.logic.ts","TimelineOverlays.tsx","scrollAnchor.ts",
+for (const file of ["WorkLog.tsx","workLogLayout.ts","MarkdownCodeBlock.tsx","MarkdownCodeBlock.logic.ts","syntaxTokens.ts","markdownStyles.ts",
+  "MessagesTimeline.tsx","MessagesTimeline.logic.ts","TimelineOverlays.tsx","scrollAnchor.ts",
   "threadFind.ts","useTimelinePositionRestore.ts","timelineScrollAnchoring.ts","ComposerSurface.tsx","button.tsx","threadSidebarWidth.ts","cn.ts",
   "RightPanelTabs.tsx","panel-tab-close-button.tsx","observeResize.ts","ThreadDetailsControl.tsx",
   "ThreadDetailsSection.tsx","threadDetailsPanelStyles.ts","ThreadDetailsCard.tsx","threadDetailsCardLayout.ts",
@@ -58,7 +61,7 @@ copyFileSync("src/huo.svg","dist/assets/huo.svg");
 copyFileSync("index.html","dist/index.html");
 writeFileSync("dist/NOTICES.txt", notices.join("\n\n"));
 const digest = {};
-for (const name of ["assets/appearance.js","assets/client.js","assets/client.css","assets/huo.svg","index.html","NOTICES.txt"]) {
+for (const name of ["assets/appearance.js","assets/client.js","assets/client.css","assets/huo.svg","assets/diagram.html","index.html","NOTICES.txt"]) {
   const content = readFileSync("dist/" + name);
   if (name !== "NOTICES.txt") assert(!/t3-chat|t3\.codes|T3 Code|composerDraftStore/i.test(content.toString()), name);
   digest[name] = createHash("sha256").update(content).digest("hex");

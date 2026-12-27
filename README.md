@@ -4,7 +4,13 @@ An independent, unofficial web client for [Huo](https://github.com/Marcobm1/bato
 
 ## Try the offline sample
 
-Use Node.js 24 and npm inside [huo/](huo/). Run only the commands below from the repository root. The inherited workspace and desktop app are outside this experiment.
+Use Node.js 24 and npm inside [huo/](huo/). The inherited workspace and desktop app are outside this experiment. HF-12 reuses Huo's existing Mermaid distribution, licence and drawing bridge. Stage the reviewed assets first in the paired [Baton](https://github.com/Marcobm1/baton) development checkout with its Python environment active. Use the Baton revision whose pilot workflow pins this client.
+
+```sh
+python tests/hf04_export.py /path/to/huo-client/huo
+```
+
+This refreshes the existing snapshots and stages the renderer in the ignored `huo/diagram.local/` directory. From this client's root run
 
 ```sh
 cd huo
@@ -28,7 +34,7 @@ The other entry, `dist/index.html`, is for the isolated integration tests in [Ba
 The `huo` branch starts at [pingdotgg/t3code, d43d9ad1](https://github.com/pingdotgg/t3code/tree/d43d9ad183ea79ce10ec74cb86e14270cdf854f7). This fork preserves its Git history. It is independent of T3 Tools, Inc. and has no affiliation or endorsement. See [LICENSE](LICENSE) and [TRADEMARK.md](TRADEMARK.md). The [Huo licence](huo/LICENSE) covers the Huo additions.
 
 - GitHub Actions is disabled in this fork. Review the inherited workflows before changing that setting. Only the dedicated job in Baton builds this pilot at an explicitly pinned commit.
-- [prepare.mjs](huo/prepare.mjs) verifies [79 inputs](huo/upstream.json), isolates the class helper and adapts the composer surface, sidebar width and shared controls. [palette.mjs](huo/palette.mjs) takes semantic colours, type stacks, spacing and the glass and lane rules directly from the pinned web stylesheet. Revisit the import graph and notices before changing pins.
+- [prepare.mjs](huo/prepare.mjs) verifies [90 inputs](huo/upstream.json), isolates the class helper and adapts the composer surface, sidebar width and shared controls. [palette.mjs](huo/palette.mjs) takes semantic colours, type stacks, spacing and the glass and lane rules directly from the pinned web stylesheet. Revisit the import graph and notices before changing pins.
 - [bundle.mjs](huo/bundle.mjs) checks the build graph and writes `dist/manifest.json` and `dist/NOTICES.txt`. The offline file embeds the notices. Use `npm ci --offline` with the same flags above after warming the locked package cache.
 - Huo text, icon, palette and Inter snapshots come from Baton's `baton/i18n.py`, `baton/static/huo-icon.svg`, `baton/static/paper-night.css` and `baton/static/fonts`. The [Inter licence](huo/fonts/Inter-OFL.txt) is embedded with the other notices. Change them there and run `python tests/hf04_export.py PATH_TO_CLIENT/huo` in the Baton development environment. The integration job checks for drift.
 
@@ -86,10 +92,20 @@ Choose **Find in conversation** in the header or press Ctrl+F (Cmd+F on macOS) w
 
 [Timeline preparation](huo/timeline.mjs) retains the original positioning helpers, selection pins, message styles, find navigation and jump button. The build applies the [pinned LegendList 3.9.0 web patch](huo/webList.mjs) in memory and checks both Git blob IDs. [Huo's timeline](huo/src/Timeline.tsx) keys rows by saved message ID. The list follows the exact bottom to avoid recapturing a short conversation on the first upward wheel. The jump control uses the upstream 40 px tolerance. Search and range actions request all remaining pages once and keep them in this tab.
 
-The TypeScript and bundle checks and 33 Node tests passed locally. Baton's `tests/hf11_browser.py` covers the offline sample and a 1,248-message loopback fixture, delayed images, resize, prepends, cancelled reads, keyboard, touch and simulated local speech. HF-12 covers work logs and rich content.
+The TypeScript and bundle checks and 33 Node tests passed locally. Baton's `tests/hf11_browser.py` covers the offline sample and a 1,248-message loopback fixture, delayed images, resize, prepends, cancelled reads, keyboard, touch and simulated local speech. HF-12 adds work logs and rich content below.
+
+## HF-12 | Work log and rich output
+
+Open **Atlas → Layout and keyboard navigation**. The latest answer has a compact log. Expand the 160 reads and open a file to see its sample excerpt. Home and End move through the list. Open the command and use the circular arrow to replay the sequence. Replay uses local frames to simulate a stream and never executes a command. The sample exercises the pre-save stream. The installed history still stores up to 80 tools per answer.
+
+Open **Release notes** and scroll up. Follow a file link with a line number, copy or wrap code, inspect a diff and switch between a diagram and its source. Click a drawing or image to enlarge it. The HTML eye button opens a scriptless preview with basic formatting. Raw HTML in Markdown stays text. Only bundled file excerpts and local images are available.
+
+[Work log preparation](huo/workLog.mjs) adapts the original row primitives, virtual group layout, labels and output follow behaviour. [Rich output preparation](huo/rich.mjs) keeps the code frame, parser for fence titles, table and file styles, diagram controls and line keys. Huo renders a restricted set of Markdown tokens with React and uses KaTeX for MathML. The [drawing build](huo/diagram.mjs) checks the source digests. The loopback sample serves the isolated renderer on demand. The offline sample embeds a compressed copy and verifies scripts through its content security policy.
+
+The TypeScript and bundle checks and 42 Node tests passed locally. Baton's `tests/hf12_browser.py` and `tests/hf12_output_browser.py` exercise keyboard, touch, lazy expansion, row identity during replay, local links, isolated HTML and offline rendering. Syntax colouring is a lightweight subset. Live tool calls, real file access and full visual approval remain outside this pilot. HF-13 covers the composer.
 
 ## Visual acceptance
 
 The goal is full fidelity for shared surfaces in the neutral appearance. Match the reference at the same viewport, scale, theme and state. Compare layout, typography, colours, controls and interaction states. Keep identity, additional Huo features and explicit accessibility choices separate from that comparison. Record open gaps even if the build passes. Private reference images and real conversations must stay out of version control.
 
-On the HF-05 branch the neutral desktop has a 256px sidebar, 40px header, 46rem reading column and the original glass composer surface. A native scrollbar consumes its own width. The offline and loopback builds were checked at phone and desktop sizes, including keyboard handling, larger type and reduced transparency. History, commands, details, worker panels and the timeline still need matched visual approval. Model selection and the live editor have separate ports and checks. No production client switch is part of this milestone.
+On the HF-05 branch the neutral desktop has a 256px sidebar, 40px header, 46rem reading column and the original glass composer surface. A native scrollbar consumes its own width. The offline and loopback builds were checked at phone and desktop sizes, including keyboard handling, larger type and reduced transparency. History, commands, details, worker panels, the timeline and rich output still need matched visual approval. Model selection and the live editor have separate ports and checks. No production client switch is part of this milestone.

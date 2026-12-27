@@ -6,6 +6,11 @@
 @import "./commands.css";
 @import "./inspector.css";
 @import "./timeline.css";
+@import "./source/markdown.css";
+@import "./rich.css";
+@import "./workLog.css";
+@source "./RichOutput.tsx";
+@source "./WorkLog.tsx";
 @import "./timelineTools.css";
 @source "./Timeline.tsx";
 @source "./TimelineTools.tsx";

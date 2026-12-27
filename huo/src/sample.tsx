@@ -3,6 +3,7 @@ import {createRoot} from "react-dom/client";
 import {sampleResources} from "./sampleResources";
 import {sampleDetails} from "./sampleDetails";
 import {earlierCount, findEarlier, samplePage} from "./sampleTimeline";
+import {sampleWorkEvents} from "./workEvents";
 import {App} from "./App";
 import {rows,messages, type History} from "./adapter";
 
@@ -14,13 +15,13 @@ const texts = [
   ["How do I check the focus ring?", "Use Tab to reach Details. Open with Enter and return to the conversation."],
   ["What do we need on a small screen?", "Show details as a sheet, leaving more room for the conversation. Escape should close the sheet."],
   ["Which colours work best here?", "Start with a neutral surface. Use a stronger colour for keyboard focus, and make the Huo palette optional."],
-  ["How do we know the pilot is safe to try?", "The sample uses fictional conversations. Drafts stay in this tab, and there is no action to send a message."],
+  ["Check all 160 maps and explain the fallback for an unavailable thread.", "**All 160 maps passed.** The [release check](src/atlas.ts#L2) covers both layers.\n\nThe sample uses fictional conversations. Drafts stay in this tab, and there is no action to send a message."],
 ];
 const atlas = [
   {id:"pilot-a",title:"Layout and keyboard navigation",agent:"codex",model:"Astra",text:texts.flat()},
   {id:"pilot-b",title:"Release notes",agent:"claude-code",model:"Opus",text:[
     "What should the release notes highlight?",
-    "Readers can switch conversations without losing their place or an unsent draft.",
+    "Readers can switch conversations without losing their place or an unsent draft. **All 160 maps passed** the checks in [guide.md](docs/guide.md#L2).\n\n## Atlas release\n\n| Layer | Maps | Status |\n| --- | ---: | --- |\n| Coast | 96 | Ready |\n| Hills | 64 | Ready |\n\nThe coverage ratio is $\\frac{96+64}{160}=1$.\n\n```ts file=\"src/atlas.ts\"\nexport const layers = [\"Coast\", \"Hills\"];\nexport const ready = (passed: number) => passed === 160;\n```\n\n```diff title=\"src/atlas.ts\"\n@@ -1 +1 @@\n-const maps = 159;\n+const maps = 160;\n```\n\n```mermaid\nflowchart LR\n  A[Atlas] --> B[Check maps]\n  B --> C[Publish]\n```\n\n```html\n<section>\n  <h2>Atlas field guide</h2>\n  <p><strong>160 maps</strong> ready to explore.</p>\n</section>\n```\n\n![Coast and headlands](atlas/coast.svg)\n\nThe [release check](src/atlas.ts#L2) now covers both layers.",
   ]},
   {id:"pilot-empty",title:"New conversation",agent:"gemini",model:"Neon",text:[]},
 ];
@@ -70,7 +71,11 @@ function readPage(id:string,signal:AbortSignal,before?:number) {
   signal.throwIfAborted();
   const index = samples.findIndex(sample=>sample.id === id);
   if (index < 0) throw new Error("Missing sample");
-  return messages(id,{id,messages:samplePage(id,samples[index].text,data[index].updated,before)});
+  const page=messages(id,{id,messages:samplePage(id,samples[index].text,data[index].updated,before)});
+  if (before===undefined && (id==="pilot-a" || id==="pilot-b")) {
+    page[page.length-1]={...page[page.length-1],work:sampleWorkEvents()};
+  }
+  return page;
 }
 const demo: History = {
   async list(signal,archived,includeDone,onCounts) {
