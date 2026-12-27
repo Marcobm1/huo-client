@@ -1,0 +1,320 @@
+import {useEffect,useLayoutEffect,useRef,useState,type ClipboardEvent} from "react";
+import {ArrowUp, Check, Ellipsis, FileText, Paperclip, Quote, Trash2, X} from "lucide-react";
+import type {Editor} from "@tiptap/core";
+import {ComposerSurface, composerMainSurfaceClassName} from "./source/ComposerSurface";
+import {ComposerAttachInput} from "./source/ComposerAttachmentStrip";
+import {Button} from "./source/button";
+import {Popover, PopoverPopup, PopoverTitle, PopoverTrigger} from "./source/popover";
+import {workspaceAreaProps} from "./source/workspaceFocus";
+import {Hint,ModelDetails,Tool} from "./Controls";
+import {useLabels} from "./controlsContext";
+import type {Message,Row} from "./adapter";
+import type {Resources} from "./resources";
+import {useResources} from "./WorkspacePages";
+import {createEditor,readSelection,insertText,replaceDocument,type BufferState} from "./editor";
+import {Draft} from "./drafts";
+import {mention} from "./references";
+import {accepts,image,serializePrompt,type LocalTurn} from "./prompt";
+
+export type Slot = BufferState & {
+  draft:Draft; files:File[]; quote?:string; plain:boolean; older?:Message[];
+  savedId?:string; turns:LocalTurn[];
+};
+
+export function openSlot(row:Row,sample:boolean):Slot {
+  const draft=new Draft((sample?"sample:":"history:")+row.id);
+  return {draft,value:draft.text,start:draft.text.length,end:draft.text.length,
+    savedId:sample && !row.count ? undefined : row.id,turns:[],files:[],plain:false};
+}
+
+const providers:Record<string,string>={codex:"Codex","claude-code":"Claude Code",claude:"Claude Code",gemini:"Gemini",opencode:"OpenCode"};
+
+// Only small local raster images get a thumbnail. The readable chip stays in
+// place for every other type and if the browser cannot decode an image.
+function FileChip({file}:{file:File}) {
+  const [src,preview]=useState<string>();
+  useEffect(()=>{
+    preview(undefined);
+    if (!image(file)) return;
+    const reader=new FileReader();
+    reader.onload=()=>{if (typeof reader.result==="string") preview(reader.result);};
+    reader.onerror=()=>preview(undefined);
+    reader.readAsDataURL(file);
+    return ()=>{reader.onload=reader.onerror=null;reader.abort();};
+  },[file]);
+  return <>{src ? <img alt="" src={src} onError={()=>preview(undefined)}/> : <FileText/>}
+    <bdi title={file.name}>{file.name}</bdi></>;
+}
+
+type Props={slot:Slot;row:Row;last?:Message;resources:Resources;commit?:(turn:LocalTurn)=>void};
+export function Composer({slot,row,last,resources,commit}:Props) {
+  const t=useLabels();
+  const {draft}=slot;
+  const [plain,setPlain]=useState(slot.plain);
+  const [menu,setMenu]=useState(false);
+  const [restored,restore]=useState(!!draft.text && draft.text===slot.value);
+  const [issue,report]=useState<"richError"|"fileLimit"|"sampleFailure">();
+  const [busy,setBusy]=useState(false);
+  const [,render]=useState(0);
+  const refresh=()=>render(n=>n+1);
+  const host=useRef<HTMLDivElement>(null);
+  const field=useRef<HTMLTextAreaElement>(null);
+  const input=useRef<HTMLInputElement>(null);
+  const editor=useRef<Editor|null>(null);
+  const composing=useRef(false);
+  const timer=useRef<number|undefined>(undefined);
+  const pending=useRef(false);
+  const [query,search]=useState<string|null>(null);
+  const [index,select]=useState(0);
+  const items=useResources(resources,menu || query!==null);
+  const relevant=items.data?.files.filter(file=>file.project===row.project && !/["\r\n]/.test(file.path));
+  const choices=query===null || menu || plain ? [] :
+    relevant?.filter(file=>file.path.toLowerCase().includes(query.toLowerCase())).slice(0,5)??[];
+  function pick(path:string) {
+    const live=editor.current;
+    if (!live || query===null) return;
+    const {from}=live.state.selection;
+    live.commands.setTextSelection({from:from-query.length-1,to:from});
+    insert(mention(path)+" ");
+    search(null);
+  }
+  useLayoutEffect(()=>{
+    const dom=editor.current?.view.dom;
+    if (!dom) return;
+    if (choices.length) {
+      dom.setAttribute("aria-autocomplete","list");
+      dom.setAttribute("aria-controls","draft-paths");
+      dom.setAttribute("aria-activedescendant","draft-option-"+index);
+      document.getElementById("draft-option-"+index)?.scrollIntoView({block:"nearest"});
+    } else {
+      for (const attr of ["aria-autocomplete","aria-controls","aria-activedescendant"]) dom.removeAttribute(attr);
+    }
+  },[choices.length,index]);
+  const hasContent=!!(slot.value || slot.files.length || slot.quote);
+  const canSend=!!(slot.value.trim() || slot.files.length || slot.quote);
+
+  function flush() {
+    clearTimeout(timer.current);
+    if (draft.enabled && !draft.conflict && draft.text!==slot.value) draft.save(slot.value);
+  }
+  function change(text:string) {
+    slot.value=text;
+    restore(false);
+    clearTimeout(timer.current);
+    if (draft.enabled) timer.current=window.setTimeout(()=>{flush();refresh();},400);
+    refresh();
+  }
+  function focus() {
+    if (field.current) field.current.focus();
+    else editor.current?.view.focus();
+  }
+  function replace(text:string) {
+    search(null);
+    if (editor.current) replaceDocument(editor.current,text);
+    slot.start=slot.end=text.length;
+    change(text);
+    focus();
+  }
+  function clear() {
+    slot.files=[];
+    slot.quote=undefined;
+    report(undefined);
+    replace("");
+    flush();
+  }
+  function add(files:File[]) {
+    const next=[...slot.files,...files];
+    if (!accepts(next)) {report("fileLimit");return;}
+    slot.files=next;
+    report(undefined);
+    refresh();
+    focus();
+  }
+  function insert(value:string) {
+    if (editor.current) insertText(editor.current,value);
+    else if (field.current) {
+      const area=field.current;
+      area.setRangeText(value,area.selectionStart,area.selectionEnd,"end");
+      change(area.value);
+    }
+    focus();
+  }
+  function paste(event:ClipboardEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+    const files=Array.from(event.clipboardData.files);
+    if (files.length) add(files);
+    else {
+      const value=event.clipboardData.getData("text/plain");
+      if (value) insert(value.replace(/\r\n?/g,"\n"));
+    }
+  }
+
+  useLayoutEffect(()=>{
+    function check(event?:StorageEvent) {
+      if (!event || event.key===null || event.key===draft.key) {draft.check();refresh();}
+    }
+    function hide(){if (document.hidden) flush();}
+    check();
+    window.addEventListener("storage",check);
+    window.addEventListener("pagehide",flush);
+    document.addEventListener("visibilitychange",hide);
+    return ()=>{
+      pending.current=false;
+      window.removeEventListener("storage",check);
+      window.removeEventListener("pagehide",flush);
+      document.removeEventListener("visibilitychange",hide);
+      flush();
+    };
+  },[draft]);
+
+  useLayoutEffect(()=>{
+    const area=field.current;
+    if (area) {
+      area.setSelectionRange(slot.start,slot.end);
+      return ()=>{slot.start=area.selectionStart;slot.end=area.selectionEnd;};
+    }
+    const root=host.current!;
+    try {
+      const live=createEditor(root,t.draft,slot,change,q=>{search(q);select(0);});
+      editor.current=live;
+      return ()=>{
+        readSelection(live,slot);
+        live.destroy();
+        editor.current=null;
+      };
+    } catch {
+      root.replaceChildren();
+      slot.plain=true;
+      report("richError");
+      setPlain(true);
+    }
+  },[plain,slot]);
+  useLayoutEffect(()=>{
+    editor.current?.view.dom.setAttribute("aria-label",t.draft);
+  },[t.draft]);
+
+  async function send() {
+    if (!commit || pending.current || !canSend || composing.current || editor.current?.view.composing || draft.conflict) return;
+    const {value,files,quote}=slot;
+    pending.current=true;
+    setBusy(true);
+    try {
+      const payload=await serializePrompt(value,files,quote);
+      if (!pending.current) return;
+      if (composing.current || slot.value!==value || slot.files!==files || slot.quote!==quote || draft.conflict ||
+        (draft.enabled && (!draft.check() || !draft.clear()))) {
+        report("sampleFailure");
+        return;
+      }
+      const text=[payload.text,...files.map(file=>"["+file.name+"]")].filter(Boolean).join("\n");
+      commit({payload,attachments:files,text,id:(last?.id??0)+1,role:"user",at:Math.floor(Date.now()/1000)});
+      clear();
+    } catch {
+      if (pending.current) report("sampleFailure");
+    } finally {
+      if (pending.current) {pending.current=false;setBusy(false);}
+    }
+  }
+
+  return <div {...workspaceAreaProps("composer",20)} className="dock chat-composer-lane"
+    data-draft-state={slot.savedId ? "saved" : "new"}>
+    <ComposerSurface.Shell>
+      <ComposerSurface.Host>
+        <div className={composerMainSurfaceClassName()}
+          onPasteCapture={paste}
+          onBlur={event=>{if (!event.currentTarget.contains(event.relatedTarget)) search(null);}}
+          onDragOver={event=>event.preventDefault()}
+          onDropCapture={event=>{
+            event.preventDefault();
+            event.stopPropagation();
+            if (event.dataTransfer.files.length) add(Array.from(event.dataTransfer.files));
+            else if (event.dataTransfer.getData("text/plain")) insert(event.dataTransfer.getData("text/plain"));
+          }}
+          onCompositionStart={()=>{composing.current=true;}} onCompositionEnd={()=>{composing.current=false;}}
+          onKeyDownCapture={event=>{
+            if (choices.length && !composing.current && !event.nativeEvent.isComposing && event.keyCode!==229 &&
+                !event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey &&
+                event.target===editor.current?.view.dom && ["ArrowUp","ArrowDown","Enter","Escape"].includes(event.key)) {
+              event.preventDefault();
+              event.stopPropagation();
+              if (event.key==="Escape") search(null);
+              else if (event.key==="Enter") pick(choices[index].path);
+              else select((index+(event.key==="ArrowUp"?-1:1)+choices.length)%choices.length);
+              return;
+            }
+            if (event.key==="Enter" && (event.ctrlKey || event.metaKey) && !event.nativeEvent.isComposing &&
+                !composing.current && event.keyCode!==229 && event.target instanceof HTMLElement &&
+                event.target.closest("textarea,[contenteditable=true]")) {
+              event.preventDefault();
+              event.stopPropagation();
+              void send();
+            }
+          }}>
+          {!!choices.length && <div id="draft-paths" className="draft-actions draft-suggestions" role="listbox" aria-label={t.addReference}>
+            {choices.map((file,i)=><button role="option" aria-selected={i===index} key={file.id} id={"draft-option-"+i}
+              onMouseDown={event=>event.preventDefault()} onClick={()=>pick(file.path)}>
+              <FileText/><bdi>{file.path}</bdi>
+            </button>)}
+          </div>}
+          {draft.conflict ? <div role="alert" className="draft-note">{t.draftConflict}
+            <button onClick={()=>{draft.resolve("mine",slot.value);refresh();}}>{t.draftMine}</button>
+            <button onClick={()=>{if (draft.resolve("theirs",slot.value)) replace(draft.text);refresh();}}>{t.draftTheirs}</button>
+          </div> : draft.error ? <div className="draft-note" role="alert">{t.draftStorageError}</div> :
+          restored && <div role="status" className="draft-note"><Check size={14}/>{t.draftRestored}</div>}
+          {issue && <div role="alert" className="draft-note">{t[issue]}
+            <button aria-label={t.close} onClick={()=>report(undefined)}><X size={14}/></button></div>}
+          {(slot.quote || slot.files.length>0) && <div className="draft-files">
+            {slot.quote && <div><Quote/><span>{slot.quote}</span>
+              <Tool label={t.removeLocal.replace("{name}",t.quoteLast)} onClick={()=>{slot.quote=undefined;refresh();}}><X/></Tool></div>}
+            {slot.files.map((file,i)=><div key={i}>
+              <FileChip file={file}/>
+              <Tool label={t.removeLocal.replace("{name}",file.name)} onClick={()=>{
+                slot.files=slot.files.filter((_,index)=>index!==i);report(undefined);refresh();
+              }}><X/></Tool>
+            </div>)}
+          </div>}
+          {plain ? <textarea data-workspace-focus-default="" ref={field} rows={2} placeholder={t.draft}
+            aria-label={t.draft} dir="auto" value={slot.value} spellCheck={false} autoComplete="off"
+            onChange={event=>change(event.currentTarget.value)}/> :
+            <div className="draft-editor" ref={host} data-placeholder={slot.value ? undefined : t.draft}
+              onClick={event=>{if (event.target===host.current) focus();}}/>}
+          <ComposerAttachInput ref={input} onPickFiles={add}/>
+          <div className="tools">
+            <Tool label={t.attachLocal} onClick={()=>input.current?.click()}><Paperclip className="translate-y-px"/></Tool>
+            <Popover open={menu} onOpenChange={open=>{search(null);setMenu(open);}}>
+              <PopoverTrigger render={<Button size="icon" variant="ghost"/>} aria-label={t.composerOptions}><Ellipsis/></PopoverTrigger>
+              <PopoverPopup side="top" align="start" width="sm" padding="compact" aria-label={t.composerOptions}>
+                <div className="draft-actions">
+                  <PopoverTitle>{t.composerOptions}</PopoverTitle>
+                  {last && <button onClick={()=>{setMenu(false);slot.quote=last.text;refresh();focus();}}><Quote/>{t.quoteLast}</button>}
+                  {items.failed && <button onClick={items.retry}>{t.resourceError} {t.retry}</button>}
+                  {!!relevant?.length && <div className="draft-references">
+                    <span>{t.addReference}</span>
+                    {relevant.map(file=><button key={file.id} onClick={()=>{
+                      setMenu(false);
+                      if (editor.current) readSelection(editor.current,slot);
+                      const start=field.current?.selectionStart??slot.start;
+                      insert((start && !/\s/.test(slot.value[start-1]) ? " " : "")+mention(file.path)+" ");
+                    }}><FileText/><bdi>{file.path}</bdi></button>)}
+                  </div>}
+                  <label><input type="checkbox" checked={plain} onChange={()=>{slot.plain=!plain;setPlain(!plain);setMenu(false);}}/>{t.plainEditor}</label>
+                  <label><input type="checkbox" checked={draft.enabled} disabled={draft.conflict}
+                    onChange={()=>{draft.setEnabled(!draft.enabled,slot.value);restore(false);refresh();}}/>{t.keepDraft}</label>
+                  <span>{draft.enabled ? t.filesStay : t.memory}</span>
+                  {commit && <span>{t.demoOnly}</span>}
+                </div>
+              </PopoverPopup>
+            </Popover>
+            <ModelDetails agent={row.agent} effort={row.effort} model={row.model} provider={providers[row.agent]??row.agent}/>
+            {hasContent && <Tool label={t.clear} onClick={clear}><Trash2/></Tool>}
+            {commit && <Hint label={t.trySend}>
+              <Button className="sample-send" size="icon" aria-label={t.trySend} disabled={busy || !canSend || draft.conflict}
+                onClick={()=>void send()}><ArrowUp/></Button>
+            </Hint>}
+          </div>
+        </div>
+      </ComposerSurface.Host>
+    </ComposerSurface.Shell>
+  </div>;
+}

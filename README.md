@@ -21,7 +21,7 @@ npm run build
 node sample.mjs
 ```
 
-Open `huo/dist/Huo.html` in a browser. Choose Atlas in Projects, then open a conversation. Type a draft, select part of it, scroll up, switch conversations and return. The draft, selection and reading position belong to that thread. Reload to clear the drafts and reading positions. The sample uses fictional conversations and blocks network access. No account or running server is required.
+Open `huo/dist/Huo.html` in a browser. Choose Atlas in Projects, then open a conversation. Type a draft, select part of it, scroll up, switch conversations and return. The draft, selection and reading position belong to that thread. Reload to clear the tab, including any sample turns and attachments. A chat can remember draft text if you opt in. The sample uses fictional conversations and blocks network access. No account or running server is required.
 
 Use the magnifier in the header or press Ctrl+K (Cmd+K on macOS) outside a text field. Search conversations, projects, tasks, files and settings, then use the arrow keys and Enter. The sidebar can filter by message count. The model button shows details only. On a phone, open Appearance from history and press Escape once to return to history, then again to close it.
 
@@ -102,7 +102,15 @@ Open **Release notes** and scroll up. Follow a file link with a line number, cop
 
 [Work log preparation](huo/workLog.mjs) adapts the original row primitives, virtual group layout, labels and output follow behaviour. [Rich output preparation](huo/rich.mjs) keeps the code frame, parser for fence titles, table and file styles, diagram controls and line keys. Huo renders a restricted set of Markdown tokens with React and uses KaTeX for MathML. The [drawing build](huo/diagram.mjs) checks the source digests. The loopback sample serves the isolated renderer on demand. The offline sample embeds a compressed copy and verifies scripts through its content security policy.
 
-The TypeScript and bundle checks and 42 Node tests passed locally. Baton's `tests/hf12_browser.py` and `tests/hf12_output_browser.py` exercise keyboard, touch, lazy expansion, row identity during replay, local links, isolated HTML and offline rendering. Syntax colouring is a lightweight subset. Live tool calls, real file access and full visual approval remain outside this pilot. HF-13 covers the composer.
+The TypeScript and bundle checks and 42 Node tests passed locally. Baton's `tests/hf12_browser.py` and `tests/hf12_output_browser.py` exercise keyboard, touch, lazy expansion, row identity during replay, local links, isolated HTML and offline rendering. Syntax colouring is a lightweight subset. Live tool calls, real file access and full visual approval remain outside this pilot. HF-13 adds the composer below.
+
+## HF-13 | Composer and drafts
+
+Open Atlas → New conversation. Paste a few Markdown lines, type `@` and choose a project file with the arrows and Enter. Drop a file on the composer or use the paperclip. Enter adds a line. The arrow or Ctrl/Cmd+Enter adds a turn **only to the offline sample in this tab**. The first turn gives the reserved conversation its title without replacing the editor. The loopback client remains read-only. Neither entry starts an agent or uploads files.
+
+Draft options offers the plain text editor, the last message as a quote and seven-day text recovery per chat. Text stays in memory by default. If enabled, plain Markdown is stored unencrypted in the browser profile. Leave recovery off on shared devices. Browser support for storage in local HTML files varies. Files, quotes and sample turns remain in memory. An observed edit from another tab pauses saving until you pick a version.
+
+[The editor adapter](huo/prepareComposer.mjs) reads the pinned Tiptap extensions, Markdown document mapping, paste commands, undo, IME handling, editor styles and file input from the inherited source. Local React bindings provide Huo paths, text drafts and synthetic turns. The build checks the source digests, retained code, dependency notices and offline policy. The 50 Node checks cover prompt serialization, storage conflicts and prior client contracts. The paired Baton suite includes keyboard, touch, Chromium composition, failed reads, recovery and promotion. Live sends, the model picker and final visual approval remain separate.
 
 ## Visual acceptance
 

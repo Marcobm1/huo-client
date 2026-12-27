@@ -21,7 +21,7 @@ import {workspaceAreaProps} from "./source/workspaceFocus";
 import {chatLane} from "./source/chatCanvasLayout";
 
 type Props = {
-  row:Row; initial:Message[]; history:Pick<History,"older">; inlineDetails:boolean;
+  row:Row; initial:Message[]; local:Message[]; history:Pick<History,"older">; inlineDetails:boolean;
   tools:boolean; closeTools:()=>void; slot:{older?:Message[]};
 };
 
@@ -164,7 +164,9 @@ function useLane(area:HTMLElement|null,inlineDetails:boolean) {
 export const Timeline = memo(function Timeline(props:Props) {
   const {row,tools,closeTools,inlineDetails}=props;
   const t=useLabels();
-  const {messages,load,loadEarlier,state}=usePages(props);
+  const {local}=props;
+  const {messages:stored,load,loadEarlier,state}=usePages({...props,row:{...row,count:row.count-local.length}});
+  const messages=useMemo(()=>local.length ? [...stored,...local] : stored,[stored,local]);
   const rows=useMemo<MessagesTimelineRow[]>(()=>messages.map(message=>({
     id:String(message.id),kind:"message",message,
   })),[messages]);
@@ -263,6 +265,22 @@ export const Timeline = memo(function Timeline(props:Props) {
   useEffect(()=>{
     if (!tools) {highlight({id:null,query:""});reveal(undefined);}
   },[tools]);
+  // A taller draft must keep the last answer visible without moving a reader
+  // who deliberately scrolled up to an earlier turn.
+  const lastDock=useRef(dock);
+  useLayoutEffect(()=>{
+    const delta=dock-lastDock.current;
+    lastDock.current=dock;
+    if (!area || !delta || jump || tools) return;
+    if (Math.abs(area.scrollHeight-area.clientHeight-area.scrollTop-delta)<=1) {
+      area.scrollTop=area.scrollHeight;
+    }
+  },[dock,area,jump,tools,opening]);
+  const previous=useRef(local.length);
+  useLayoutEffect(()=>{
+    if (local.length>previous.current) align();
+    previous.current=local.length;
+  },[local]);
   const count=t.timelineCount.replace("{n}",String(messages.length)).replace("{total}",String(row.count));
   const status=row.state==="waiting" || row.state==="approval" || row.state==="question" ? t.waiting :
     row.state==="running" ? t.working : row.state==="failed" ? t.failed : row.done ? t.finished : "";
@@ -300,7 +318,7 @@ export const Timeline = memo(function Timeline(props:Props) {
       {!messages.length && <div className="notice" role="status">{t.empty}</div>}
     </div>
     {jump && <ScrollToEndButton bottom={dock} summary={status || null} onScrollToEnd={()=>align()}/>}
-    {tools && <TimelineTools messages={messages} total={row.count} loadAll={()=>load(true)}
+    {tools && <TimelineTools messages={messages} total={row.count} loadAll={async()=>[...await load(true),...local]}
       onMatch={(id,query)=>highlight({id,query})} reveal={id=>reveal({id})} close={closeTools}/>}
   </>;
 });

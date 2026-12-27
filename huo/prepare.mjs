@@ -25,7 +25,9 @@ mkdirSync("src/source", {recursive: true});
 mkdirSync("dist/assets", {recursive: true});
 function save(file, text) {
   assert(!/composerDraftStore|@t3tools|t3-chat|from "~\/|\bdesktopBridge\b|\bfetch\(/.test(text), file);
-  writeFileSync("src/source/" + file, "// Derived from MIT-licensed source. See upstream.json and ../LICENSE.\n" + text + "\n");
+  const credit="Derived from MIT-licensed source. See upstream.json and ../LICENSE.";
+  const banner=file.endsWith(".css") ? "/* "+credit+" */" : "// "+credit;
+  writeFileSync("src/source/" + file, banner+"\n"+text+"\n");
 }
 for (const file of ["ComposerSurface.tsx", "button.tsx", "threadSidebarWidth.ts"]) {
   // Neutral palette only. Omit the named theme variants and route cn to the isolated helper.
@@ -33,6 +35,8 @@ for (const file of ["ComposerSurface.tsx", "button.tsx", "threadSidebarWidth.ts"
   save(file, text.replace('"~/lib/utils"', '"./cn"')
     .replace('"chat_thread_sidebar_width"', '"huo-client:sidebar-width:v1"'));
 }
+import {prepareComposer} from "./prepareComposer.mjs";
+prepareComposer(source,save);
 const helpers = source.get("utils.ts");
 const imports = helpers.split("\n").filter(line => /^import .* from "(?:class-variance-authority|tailwind-merge)";$/.test(line));
 assert.equal(imports.length, 2);

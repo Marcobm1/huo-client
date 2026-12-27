@@ -41,7 +41,8 @@ for (const file of inputs) {
 }
 const retained = result.metafile.outputs["dist/assets/client.js"].inputs;
 assert(retained["node_modules/@legendapp/list/react.mjs"]?.bytesInOutput > 0);
-for (const file of ["WorkLog.tsx","workLogLayout.ts","MarkdownCodeBlock.tsx","MarkdownCodeBlock.logic.ts","syntaxTokens.ts","markdownStyles.ts",
+for (const file of ["ComposerPromptEditorTiptap.tsx","ComposerAttachmentStrip.tsx","richTextDoc.ts","markdownSource.ts","richText.ts","undoGrouping.ts","codeBlock.ts",
+  "WorkLog.tsx","workLogLayout.ts","MarkdownCodeBlock.tsx","MarkdownCodeBlock.logic.ts","syntaxTokens.ts","markdownStyles.ts",
   "MessagesTimeline.tsx","MessagesTimeline.logic.ts","TimelineOverlays.tsx","scrollAnchor.ts",
   "threadFind.ts","useTimelinePositionRestore.ts","timelineScrollAnchoring.ts","ComposerSurface.tsx","button.tsx","threadSidebarWidth.ts","cn.ts",
   "RightPanelTabs.tsx","panel-tab-close-button.tsx","observeResize.ts","ThreadDetailsControl.tsx",
