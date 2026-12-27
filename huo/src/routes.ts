@@ -1,0 +1,43 @@
+export type Destination = "projects"|"chat"|"tasks"|"files"|"settings";
+export type Place = {view:Destination|"missing"; id?:string; project?:string};
+const missing:Place = {view:"missing"};
+
+// Use fragment routes for the portable file as well as loopback. A link contains
+// just its destination, never the draft, search query, transcript or a host path.
+export function href({view,id,project}:Place) {
+  if (view === "projects" && project !== undefined) return "#projects?project="+encodeURIComponent(project);
+  return "#"+view+(id ? "/"+encodeURIComponent(id) : "");
+}
+
+export function parsePlace(url:URL):Place {
+  const hash = url.hash.slice(1).replace(/^\//,"");
+  const local = url.protocol === "file:" || url.pathname === "/index.html";
+  const path = local ? "" : url.pathname.slice(1).replace(/\/$/,"");
+  const route = /^(projects|tasks|files|chat|settings|workbench|agents|p|missing)([/?]|$)/.test(hash);
+  if (!route && hash && !path) return missing;
+  const [name,query] = route ? hash.split("?") : [path,url.search];
+  const parts = name.split("/");
+  const [head,raw,repo] = parts;
+  const params = new URLSearchParams(query);
+  if (parts.length > 3 || (repo !== undefined && head !== "p")) return missing;
+  if (head === "projects" || head === "p") {
+    if (repo !== undefined) return raw === "sample" && repo === "atlas" ? {view:"projects",project:"Atlas"} : missing;
+    if (raw !== undefined) {
+      try { return {view:"projects",project:decodeURIComponent(raw)}; }
+      catch { return missing; }
+    }
+    if (head === "p") return missing;
+    return params.has("project") ? {view:"projects",project:params.get("project")!} : {view:"projects"};
+  }
+  if (!head || head === "workbench") return raw === undefined ? {view:"projects"} : missing;
+  if (head === "settings") {
+    const section = raw ?? (!route && hash || "appearance");
+    if (section === "appearance") return {view:"settings"};
+    return ["shortcuts","keybindings"].includes(section) ? {view:"settings",id:"shortcuts"} : missing;
+  }
+  const view = head === "agents" ? "chat" : head;
+  if (view !== "tasks" && view !== "files" && view !== "chat") return missing;
+  const id = raw ?? params.get(view === "chat" ? "thread" : "id");
+  if (id === null) return {view};
+  return /^[\w-]{1,128}$/.test(id) ? {view,id} : missing;
+}

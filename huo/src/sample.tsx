@@ -1,5 +1,6 @@
 // Static sample entry. Never embed profile data or an API in the downloadable preview.
 import {createRoot} from "react-dom/client";
+import {sampleResources} from "./sampleResources";
 import {App} from "./App";
 import {rows,messages, type History} from "./adapter";
 
@@ -90,4 +91,4 @@ const demo: History = {
     return messages(id,{id,messages:item.text.map((content,i) => ({id:i+1,role:i%2 ? "assistant":"user",content}))});
   },
 };
-createRoot(document.getElementById("root")!).render(<App history={demo} sample/>);
+createRoot(document.getElementById("root")!).render(<App resources={sampleResources} history={demo} sample/>);

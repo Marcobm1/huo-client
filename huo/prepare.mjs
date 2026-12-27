@@ -4,6 +4,8 @@ import {readFileSync, mkdirSync, writeFileSync} from "node:fs";
 import assert from "node:assert/strict";
 import {prepareMarks} from "./providerMarks.mjs";
 import {prepareHistory} from "./history.mjs";
+import {prepareCommands} from "./commands.mjs";
+import {prepareFocus} from "./focus.mjs";
 import {prepareFrame} from "./frame.mjs";
 import {defaultPalette} from "./palette.mjs";
 
@@ -77,5 +79,7 @@ for (const [file, text] of source) {
 }
 
 prepareFrame(source,save);
+prepareCommands(source,save);
+prepareFocus(source,save);
 prepareMarks(source,save);
 prepareHistory(source,save);

@@ -1,9 +1,10 @@
 import {useLayoutEffect, useMemo, useRef} from "react";
 import {
   ArrowLeft, Bot, CalendarClock, ChartNoAxesColumn, Check, ChevronDown, ChevronRight,
-  Cpu, GitPullRequest, GraduationCap, Inbox, LayoutGrid, ListChecks, MessagesSquare,
+  Cpu, FileText, GitPullRequest, GraduationCap, Inbox, LayoutGrid, ListChecks, MessagesSquare,
   MessageSquare, Monitor, Settings, Trophy, Users,
 } from "lucide-react";
+import {workspaceAreaProps} from "./source/workspaceFocus";
 import {ProjectMark} from "./Frame";
 import type {Row} from "./adapter";
 import {useLabels} from "./controlsContext";
@@ -14,23 +15,23 @@ import {Menu, MenuGroup, MenuGroupLabel, MenuItem, MenuItemLabel, MenuPopup, Men
 const available = [
   ["projects", LayoutGrid, "Alt+P"],
   ["chat", MessageSquare, "Alt+C"],
+  ["tasks", ListChecks, undefined], ["files", FileText, undefined], ["settings", Settings, undefined],
 ] as const;
 type View = typeof available[number][0];
 
 // Keep the other Huo destinations discoverable without leaving the isolated preview.
 const unavailable = [
-  ["inbox", Inbox], ["tasks", ListChecks], ["helpers", Bot], ["pulls", GitPullRequest],
+  ["inbox", Inbox], ["helpers", Bot], ["pulls", GitPullRequest],
   ["townhall", Users], ["learn", GraduationCap], ["quotas", ChartNoAxesColumn],
   ["models", Cpu], ["machines", Monitor], ["ranking", Trophy], ["recurring", CalendarClock],
-  ["settings", Settings],
 ] as const;
 
-export function Places({view, onNavigate}: {view:View; onNavigate:(view:View)=>void}) {
+export function Places({view, onNavigate}: {view:View|"missing"; onNavigate:(view:View)=>void}) {
   const t = useLabels();
   return <Menu>
     <MenuTrigger aria-label={t.places} className="places-trigger"
       render={<Button variant="ghost" size="sm"/>}>
-      <img alt="" src="./assets/huo.svg" width="18" height="18"/>
+      <img alt="" src={location.protocol === "file:" ? "./assets/huo.svg" : "/assets/huo.svg"} width="18" height="18"/>
       Huo<ChevronDown aria-hidden="true"/>
     </MenuTrigger>
     <MenuPopup align="start" aria-label={t.places} className="places-menu">
@@ -40,7 +41,7 @@ export function Places({view, onNavigate}: {view:View; onNavigate:(view:View)=>v
           <Icon aria-hidden="true"/>
           <MenuItemLabel>{t[name]}</MenuItemLabel>
           {view === name && <Check aria-hidden="true"/>}
-          <MenuShortcut aria-hidden="true">{shortcut}</MenuShortcut>
+          {shortcut && <MenuShortcut aria-hidden="true">{shortcut}</MenuShortcut>}
         </MenuItem>)}
       <MenuSeparator/>
       <MenuGroup>
@@ -92,7 +93,7 @@ export function Projects({rows, project, onProject, onSelect}: {
     }
   }, [home, project]);
 
-  return <div data-project-list="" className="projects-pane" ref={pane} onKeyDown={event => {
+  return <div {...workspaceAreaProps("projects",10,t.projects)} data-project-list="" className="projects-pane" ref={pane} onKeyDown={event => {
     if (!home && event.key === "Escape" && !event.defaultPrevented && !event.nativeEvent.isComposing) {
       event.preventDefault();
       onProject();

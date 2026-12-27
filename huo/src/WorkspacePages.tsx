@@ -1,0 +1,84 @@
+import {useEffect, useState} from "react";
+import {ArrowLeft, CheckCircle2, ChevronRight, Clock3, FileText, Keyboard, MessageSquare, Palette} from "lucide-react";
+import {useLabels} from "./controlsContext";
+import {AppearanceOptions} from "./AppearancePanel";
+import {Button} from "./source/button";
+import {Kbd} from "./source/kbd";
+import {workspaceAreaProps} from "./source/workspaceFocus";
+import type {Place} from "./routes";
+import type {Resources} from "./resources";
+
+export function useResources(source:Resources, enabled:boolean) {
+  const [data,setData] = useState<Awaited<ReturnType<Resources["list"]>>>();
+  const [failed,setFailed] = useState(false);
+  const [attempt,setAttempt] = useState(0);
+  useEffect(()=>{
+    if (!enabled || data) return;
+    const controller = new AbortController();
+    const {signal} = controller;
+    setFailed(false);
+    source.list(signal).then(value=>{if (!signal.aborted) setData(value);},
+      ()=>{if (!signal.aborted) setFailed(true);});
+    return ()=>controller.abort();
+  },[enabled,data,source,attempt]);
+  return {data,failed,retry:()=>setAttempt(n=>n+1)};
+}
+export type ResourceState = ReturnType<typeof useResources>;
+
+type Page = {place:Place; go:(place:Place)=>void};
+
+function SettingsPage({place,go}:Page) {
+  const t = useLabels();
+  const keys = place.id === "shortcuts";
+  return <div className="settings-page">
+    <nav {...workspaceAreaProps("settings",10)} aria-label={t.settings}>
+      <Button data-settings-section="" variant="ghost" aria-current={!keys ? "page" : undefined}
+        onClick={()=>go({view:"settings"})}><Palette/>{t.appearance}</Button>
+      <Button data-settings-section="" variant="ghost" aria-current={keys ? "page" : undefined}
+        onClick={()=>go({view:"settings",id:"shortcuts"})}><Keyboard/>{t.shortcuts}</Button>
+    </nav>
+    <div {...workspaceAreaProps("preferences",20,keys ? t.shortcuts : t.appearance)}>
+      {keys ? <dl className="keys">
+        {[[t.quick,"Ctrl+K"],[t.commands,">"],[t.projects,"Alt+P"],[t.chat,"Alt+C"],[t.hide,"Ctrl+B"],
+          [t.focusNext,"F6"],[t.focusPrev,"Shift+F6"]].map(([label,key])=>
+          <div key={key}><dt>{label}</dt><dd><Kbd>{key}</Kbd></dd></div>)}
+      </dl> : <AppearanceOptions t={t}/>}
+    </div>
+  </div>;
+}
+
+export function WorkspacePage({place,go,resources}:Page & {resources:ResourceState}) {
+  const t = useLabels();
+  const {view,id} = place;
+  if (view === "settings") return <SettingsPage place={place} go={go}/>;
+  if (view !== "tasks" && view !== "files") return <p className="notice" role="status">{t.notFound}</p>;
+  const items = resources.data?.[view];
+  const selected = id && items?.find(item=>item.id === id);
+  const status = (value:string)=>value === "queued" ? t.queued : t.finished;
+  return <div className="resources" {...workspaceAreaProps(view,10,t[view])}>
+    {id && <Button className="resource-back" variant="ghost" onClick={()=>go({view})}>
+      <ArrowLeft/>{t[view]}</Button>}
+    {resources.failed ? <div className="notice" role="alert">{t.resourceError}
+      <Button variant="secondary" onClick={resources.retry}>{t.retry}</Button></div> :
+      !items ? <p role="status">{t.loading}</p> :
+      selected ? <div className="resource-detail">
+        <p>{selected.project}{"status" in selected && " · "+status(selected.status)}</p>
+        {"summary" in selected ? <>
+          <div dir="auto">{selected.summary}</div>
+          <Button variant="secondary" onClick={()=>go({view:"chat",id:selected.threadId})}>
+            <MessageSquare/>{t.openChat}</Button>
+        </> : <pre><code>{selected.excerpt}</code></pre>}
+      </div> : id || !items.length ? <p role="status">{t.notFound}</p> :
+      <ul>{items.map(item=>{
+        const task = "status" in item;
+        const Icon = !task ? FileText : item.status === "queued" ? Clock3 : CheckCircle2;
+        return <li key={item.id}>
+          <button type="button" className="resource-row" onClick={()=>go({view,id:item.id})}>
+            <Icon size={16}/><bdi>{task ? item.title : item.path}</bdi>
+            <span>{item.project}</span>{task && <span>{status(item.status)}</span>}
+            <ChevronRight size={14}/>
+          </button>
+        </li>;
+      })}</ul>}
+  </div>;
+}

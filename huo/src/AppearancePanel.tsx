@@ -8,6 +8,20 @@ import type catalogue from "./catalogue.json";
 
 const store = window.huoAppearance;
 export function AppearancePanel({t}: {t:typeof catalogue.en}) {
+  return <Dialog>
+    <Hint label={t.appearance}>
+      <DialogTrigger aria-label={t.appearance} render={<Button size="icon" variant="ghost"/>}>
+        <Settings2/>
+      </DialogTrigger>
+    </Hint>
+    <DialogPopup className="appearance" aria-label={t.appearance}>
+      <div className="settings-title"><DialogTitle>{t.appearance}</DialogTitle></div>
+      <AppearanceOptions t={t}/>
+    </DialogPopup>
+  </Dialog>;
+}
+
+export function AppearanceOptions({t}: {t:typeof catalogue.en}) {
   const {prefs, failed} = useSyncExternalStore(store.subscribe, store.value);
   const labels = {s:t.small, "":t.regular, l:t.large, xl:t.xl};
   const modes = [["auto", t.system, Monitor], ["light", t.day, Sun], ["dark", t.night, Moon]] as const;
@@ -21,46 +35,36 @@ export function AppearancePanel({t}: {t:typeof catalogue.en}) {
       </select>
     </label>;
   }
-  return <Dialog>
-    <Hint label={t.appearance}>
-      <DialogTrigger aria-label={t.appearance} render={<Button size="icon" variant="ghost"/>}>
-        <Settings2/>
-      </DialogTrigger>
-    </Hint>
-    <DialogPopup className="appearance" aria-label={t.appearance}>
-      <div className="settings-title"><DialogTitle>{t.appearance}</DialogTitle></div>
-      <div className="options">
-        <fieldset><legend>{t.theme}</legend>
-          <div className="modes">
-            {modes.map(([mode,name,Icon]) => <label key={mode}>
-              <input type="radio" name="mode" checked={mode===prefs.mode} onChange={()=>store.change({mode})}/>
-              <Icon size={15}/>{name}
-            </label>)}
-          </div>
-        </fieldset>
-        <fieldset><legend>{t.palette}</legend>
-          <div className="swatches">
-            {palettes.map(palette => <label key={palette}>
-              <input type="radio" name="palette" checked={palette===prefs.palette}
-                onChange={() => store.change({palette})}/>
-              <span data-swatch={palette}>{palette===prefs.palette && <Check size={14}/>}</span>{t[palette]}
-            </label>)}
-          </div>
-        </fieldset>
-        {select("night", t.nightPalette, ["",...palettes], key => key ? t[key as typeof palettes[number]] : t.same)}
-        <hr/>
-        {select("ui", t.scale, sizes, key => labels[key as keyof typeof labels])}
-        {select("chat", t.chatSize, sizes, key => labels[key as keyof typeof labels])}
-        {select("wide", t.width, ["","l","xl"], key => key==="l" ? t.wide : key==="xl" ? t.full : t.regular)}
-        <hr/>
-        {switches.map(([key,value,label]) => <label key={key} className="setting">
-          <span>{label}</span>
-          <input type="checkbox" checked={prefs[key]===value}
-            onChange={e => store.change({[key]:e.currentTarget.checked ? value : ""})}/>
+  return <form className="options" onSubmit={e=>e.preventDefault()}>
+    <fieldset><legend>{t.theme}</legend>
+      <div className="modes">
+        {modes.map(([mode,name,Icon]) => <label key={mode}>
+          <input type="radio" name="mode" checked={mode===prefs.mode} onChange={()=>store.change({mode})}/>
+          <Icon size={15}/>{name}
         </label>)}
-        {failed && <p role="status">{t.unsaved}</p>}
-        <Button className="reset" variant="ghost" onClick={store.reset}>{t.reset}</Button>
       </div>
-    </DialogPopup>
-  </Dialog>;
+    </fieldset>
+    <fieldset><legend>{t.palette}</legend>
+      <div className="swatches">
+        {palettes.map(palette => <label key={palette}>
+          <input type="radio" name="palette" checked={palette===prefs.palette}
+            onChange={() => store.change({palette})}/>
+          <span data-swatch={palette}>{palette===prefs.palette && <Check size={14}/>}</span>{t[palette]}
+        </label>)}
+      </div>
+    </fieldset>
+    {select("night", t.nightPalette, ["",...palettes], key => key ? t[key as typeof palettes[number]] : t.same)}
+    <hr/>
+    {select("ui", t.scale, sizes, key => labels[key as keyof typeof labels])}
+    {select("chat", t.chatSize, sizes, key => labels[key as keyof typeof labels])}
+    {select("wide", t.width, ["","l","xl"], key => key==="l" ? t.wide : key==="xl" ? t.full : t.regular)}
+    <hr/>
+    {switches.map(([key,value,label]) => <label key={key} className="setting">
+      <span>{label}</span>
+      <input type="checkbox" checked={prefs[key]===value}
+        onChange={e => store.change({[key]:e.currentTarget.checked ? value : ""})}/>
+    </label>)}
+    {failed && <p role="status">{t.unsaved}</p>}
+    <Button className="reset" variant="ghost" onClick={store.reset}>{t.reset}</Button>
+  </form>;
 }
