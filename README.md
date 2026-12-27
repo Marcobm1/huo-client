@@ -21,14 +21,14 @@ Use the magnifier in the header or press Ctrl+K (Cmd+K on macOS) outside a text 
 
 The Appearance control is in the sidebar footer. Switch between system, light and dark modes. Choose Neutral for the original web palette or Huo, Mono, Mist or Plum for a Huo look. The optional dark palette follows the active mode. Restore defaults returns to Neutral. Appearance preferences use `huo-client:appearance:v1`. The frame stores its width and visibility under separate keys only after a change. It remains usable if storage is blocked. The offline file never reads a deployed site’s preferences.
 
-The other entry, `dist/index.html`, is for the isolated integration tests in [Baton](https://github.com/Marcobm1/baton/pull/598). It reads the saved conversation list and detail from a temporary server. It cannot send messages or run agents. The [pilot record](https://github.com/Marcobm1/baton/blob/f3976632/docs/huo-fork/pilot.md) covers the test matrix and limitations.
+The other entry, `dist/index.html`, is for the isolated integration tests in [Baton](https://github.com/Marcobm1/baton/pull/598). It reads saved history, message matches, preview cards and detail from a temporary loopback server. It cannot send messages or run agents. The [pilot record](https://github.com/Marcobm1/baton/blob/f3976632/docs/huo-fork/pilot.md) covers the test matrix and limitations.
 
 ## How this fork works
 
 The `huo` branch starts at [pingdotgg/t3code, d43d9ad1](https://github.com/pingdotgg/t3code/tree/d43d9ad183ea79ce10ec74cb86e14270cdf854f7). This fork preserves its Git history. It is independent of T3 Tools, Inc. and has no affiliation or endorsement. See [LICENSE](LICENSE) and [TRADEMARK.md](TRADEMARK.md). The [Huo licence](huo/LICENSE) covers the Huo additions.
 
 - GitHub Actions is disabled in this fork. Review the inherited workflows before changing that setting. Only the dedicated job in Baton builds this pilot at an explicitly pinned commit.
-- [prepare.mjs](huo/prepare.mjs) verifies [40 inputs](huo/upstream.json), isolates the class helper and adapts the composer surface, sidebar width and shared controls. [palette.mjs](huo/palette.mjs) takes semantic colours, type stacks, spacing and the glass and lane rules directly from the pinned web stylesheet. Revisit the import graph and notices before changing pins.
+- [prepare.mjs](huo/prepare.mjs) verifies [51 inputs](huo/upstream.json), isolates the class helper and adapts the composer surface, sidebar width and shared controls. [palette.mjs](huo/palette.mjs) takes semantic colours, type stacks, spacing and the glass and lane rules directly from the pinned web stylesheet. Revisit the import graph and notices before changing pins.
 - [bundle.mjs](huo/bundle.mjs) checks the build graph and writes `dist/manifest.json` and `dist/NOTICES.txt`. The offline file embeds the notices. Use `npm ci --offline` with the same flags above after warming the locked package cache.
 - Huo text, icon, palette and Inter snapshots come from Baton's `baton/i18n.py`, `baton/static/huo-icon.svg`, `baton/static/paper-night.css` and `baton/static/fonts`. The [Inter licence](huo/fonts/Inter-OFL.txt) is embedded with the other notices. Change them there and run `python tests/hf04_export.py PATH_TO_CLIENT/huo` in the Baton development environment. The integration job checks for drift.
 
@@ -48,10 +48,20 @@ The local build and six Node checks passed. The Baton integration suite in `test
 - `huo-client:sidebar-width:v1` and `huo-client:sidebar-open:v1` store desktop choices. Mobile history opens over the page and leaves those choices intact. A failed write displays a notice.
 - Projects groups saved conversations by their display label. Equal labels share a group. Projects without history and other Huo destinations need later adapters. The switcher marks unavailable destinations.
 
-The local TypeScript build and six Node checks passed. Baton's `tests/hf07_browser.py` exercises the frame in both themes at 390, 1440 and 1920px. It simulates native caption bounds, resizing and fullscreen changes in Chromium. Physical desktop hit testing and full visual acceptance remain open. HF-08 covers history rows and previews.
+The local TypeScript build and six Node checks passed. Baton's `tests/hf07_browser.py` exercises the frame in both themes at 390, 1440 and 1920px. It simulates native caption bounds, resizing and fullscreen changes in Chromium. Physical desktop hit testing and full visual acceptance remain open. The history work follows below.
+
+## HF-08 | History and previews
+
+Hover over a row or Tab to it. On a phone, choose Preview in the row menu. The card includes project, computer, branch where available, model, last turn and pull request summaries. Escape dismisses it. Search also finds words in saved messages. Try “shortcuts” in the sample to find an archived conversation.
+
+The filter menu controls message count, grouping, compact mode and multi-select. Rows are 78px or 36px tall at the default scale. Only the compact preference persists under `huo-client:compact-rows:v1`. Pinning, settling, snoozing, archiving and restoring simulate edits in the current tab. The last edit can be undone. Reloading clears all edits.
+
+[History preparation](huo/history.mjs) extracts the upstream layout helpers, classes, shared tooltip, hover card and intent hook. The [provider marks](huo/providerMarks.mjs) use local vector paths, including Huo’s Gemini glyph with the [LobeHub licence](huo/src/lobe-icons-LICENSE.txt). [The adapter](huo/src/adapter.ts) uses only same-origin history reads on loopback. A resting pointer starts a card read after 150 ms. The popup has its own 600 ms cold delay. Mouse down can start a single detail read that the click claims. Leaving, scrolling or switching invalidates obsolete work.
+
+The TypeScript and bundle checks and ten Node tests passed locally. Baton's `tests/hf08_browser.py` checks keyboard, touch, search, one-row refreshes and reversible actions in both themes. Under a simulated clock, 40 rapid passes produced no requests. The same 180 ms response was ready 100 ms after an 80 ms mouse press. Real network and device performance remain unmeasured. HF-09 covers commands and routes.
 
 ## Visual acceptance
 
 The goal is full fidelity for shared surfaces in the neutral appearance. Match the reference at the same viewport, scale, theme and state. Compare layout, typography, colours, controls and interaction states. Keep identity, additional Huo features and explicit accessibility choices separate from that comparison. Record open gaps even if the build passes. Private reference images and real conversations must stay out of version control.
 
-On the HF-05 branch the neutral desktop has a 256px sidebar, 40px header, 46rem reading column and the original glass composer surface. A native scrollbar consumes its own width. The offline and loopback builds were checked at phone and desktop sizes, including keyboard handling, larger type and reduced transparency. The history rows, model selection, live editor, details and worker panels still need their own visual checks and ports. No production client switch is part of this milestone.
+On the HF-05 branch the neutral desktop has a 256px sidebar, 40px header, 46rem reading column and the original glass composer surface. A native scrollbar consumes its own width. The offline and loopback builds were checked at phone and desktop sizes, including keyboard handling, larger type and reduced transparency. The history pilot still needs matched visual approval. Model selection, the live editor, details and worker panels have separate ports and checks. No production client switch is part of this milestone.

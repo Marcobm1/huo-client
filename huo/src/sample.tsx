@@ -32,16 +32,57 @@ const samples = [
   {id:"northwind",folder_label:"Northwind",title:"Stock report",agent:"claude-code",model:"Opus",text:[
     "Which columns do we need?", "Start with item, quantity on hand and next delivery.",
   ]},
-  {id:"studio",folder_label:"Studio",title:"Review the portfolio",agent:"codex",model:"Astra",text:[
+  {id:"studio",folder_label:"Studio",title:"Review the portfolio",agent:"opencode",model:"Local",text:[
     "How should I order the work?", "Lead with the most relevant project and show its design process.",
   ]},
   {id:"relay",folder_label:"Relay",title:"Update shortcuts",agent:"gemini",model:"Neon",text:[
     "Where can we list shortcuts?", "Place each shortcut next to its command in the menu.",
   ]},
+  {id:"guide",folder_label:"Beacon",title:"Accessibility guide for station displays",agent:"gemini",model:"Neon",text:[
+    "How do we show a delay?", "Keep both times visible. Pair the revised time with a short explanation.",
+  ]},
+  {id:"museum",folder_label:"Museum",title:"Exhibition notes",agent:"claude-code",model:"Opus",text:[
+    "How can visitors find the audio guide?", "Place the language selector beside the first exhibit.",
+  ]},
+  {id:"trail",folder_label:"Field notes",title:"Offline maps and walking routes",agent:"codex",model:"Astra",text:[
+    "What should a saved map include?", "Include the route, distance, elevation and the date of the last update.",
+  ]},
+  {id:"journal",folder_label:"Studio",title:"Editorial calendar",agent:"opencode",model:"Local",text:[
+    "Which stories are ready?", "The interviews are ready for a final review. The travel story still needs a cover.",
+  ]},
 ];
+const now = Math.floor(Date.now()/1000);
+const data = rows({threads:samples.map((thread,index)=>({
+  ...thread,msg_count:thread.text.length,branch:({
+    "pilot-a":"layout",beacon:"arrivals",orchard:"garden",studio:"portfolio",guide:"accessibility",trail:"maps",
+  } as Record<string,string>)[thread.id] ?? "main",
+  machine:"STUDIO",group:index < 3 ? "Atlas" : "Ideas",pinned:!index,
+  state:index === 0 ? "running" : index === 3 ? "done" : "",
+  since:now-2160,updated_at:now-[2160,3900,4900,6840,7500,21600,86400,172800,172800,259200,345600,432000][index],
+  pull:!index ? {number:42,state:"merged"} : null,
+  done:thread.id === "northwind",archived:thread.id === "relay",
+  snoozed_until:thread.id === "orchard" ? now+3600 : 0,
+}))});
 const demo: History = {
-  async list() {
-    return rows({threads:samples.map(thread => ({...thread,msg_count:thread.text.length}))});
+  async list(signal,archived,includeDone,onCounts) {
+    signal.throwIfAborted();
+    onCounts?.({doneCount:1,archivedCount:1});
+    return data.filter(r=>archived ? r.archived : !r.archived && (!r.done || includeDone));
+  },
+  async search(query,signal) {
+    signal.throwIfAborted();
+    const needle = query.toLowerCase();
+    return data.flatMap((row,i)=>{
+      const found = samples[i].text.find(text=>text.toLowerCase().includes(needle));
+      const label = [row.project,row.title,row.model,row.group,row.branch].join(" ").toLowerCase();
+      return found || label.includes(needle) ? [{...row,found:found ?? ""}] : [];
+    });
+  },
+  async card(id,signal) {
+    signal.throwIfAborted();
+    const text = samples.find(item=>item.id === id)?.text.at(-1);
+    return {said:text ? {role:"assistant",text} : null,
+      pulls:id === "pilot-a" ? [{number:42,title:"Align the workspace",merged:true}] : []};
   },
   async read(id) {
     const item = samples.find(sample => sample.id === id);

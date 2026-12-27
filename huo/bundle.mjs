@@ -20,7 +20,8 @@ const result = await build({
 });
 const inputs = Object.keys(result.metafile.inputs);
 const packages = new Set();
-const notices = [readFileSync("../LICENSE","utf8"), readFileSync("LICENSE","utf8"), readFileSync("fonts/Inter-OFL.txt","utf8")];
+const notices = [readFileSync("../LICENSE","utf8"), readFileSync("LICENSE","utf8"), readFileSync("fonts/Inter-OFL.txt","utf8"),
+  readFileSync("src/lobe-icons-LICENSE.txt","utf8")];
 for (const file of inputs) {
   assert(!/composerDraftStore|@t3tools|appInit|telemetryFleet|clientErrorReporting|clerk/i.test(file), file);
   if (file.startsWith("src/")) continue;
@@ -41,7 +42,8 @@ for (const file of ["ComposerSurface.tsx","button.tsx","threadSidebarWidth.ts","
   "sheet.tsx","tooltip.tsx","spinner.tsx","visibleAnimation.ts",
   "sidebar.tsx","sidebarState.ts","useMediaQuery.ts","pressPointer.ts","useResizeDrag.ts",
   "projectLetters.ts","projectIconColors.ts","projectIdentity.ts","ProjectMonogram.tsx",
-    "AppSidebarLayout.tsx","WorkspaceBreadcrumb.tsx","windowControlsOverlay.ts","chatCanvasLayout.ts","workspaceTitlebar.ts"]) {
+  "providerGlyphs.tsx","logoPaths.ts","historyRow.ts","ThreadHoverCard.tsx","shared-tooltip.tsx",
+  "safePolygon.ts","useThreadIntentPrefetch.ts","AppSidebarLayout.tsx","WorkspaceBreadcrumb.tsx","windowControlsOverlay.ts","chatCanvasLayout.ts","workspaceTitlebar.ts"]) {
   assert(retained["src/source/" + file]?.bytesInOutput > 0, "Missing component in bundle: " + file);
 }
 for (const output of Object.values(result.metafile.outputs)) assert.equal(output.imports.length,0);

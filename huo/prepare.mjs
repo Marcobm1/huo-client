@@ -2,6 +2,8 @@
 import {createHash} from "node:crypto";
 import {readFileSync, mkdirSync, writeFileSync} from "node:fs";
 import assert from "node:assert/strict";
+import {prepareMarks} from "./providerMarks.mjs";
+import {prepareHistory} from "./history.mjs";
 import {prepareFrame} from "./frame.mjs";
 import {defaultPalette} from "./palette.mjs";
 
@@ -39,6 +41,26 @@ for (const [file, text] of source) {
   if (!Object.hasOwn(manifest.sha256, "apps/web/src/components/ui/" + file)
       && file !== "visibleAnimation.ts") continue;
   const local = text
+    // A cold start must not count as a reopen in the first 400 ms.
+    .replace("performance.now() - lastClosedAt.current < REOPEN_WINDOW_MS",
+      "lastClosedAt.current > 0 && performance.now() - lastClosedAt.current < REOPEN_WINDOW_MS")
+    .replace("  const activeAnchor = state?.open ? state.anchor : null;", `
+  // A pending popup has no open Base UI root to receive Escape yet.
+  useEffect(() => {
+    const cancel = () => {
+      const anchor = pending.current?.anchor ?? current.current?.anchor;
+      if (anchor) api.dismiss(anchor);
+    };
+    const escape = (event: KeyboardEvent) => {if (event.key === "Escape" && pending.current) cancel();};
+    window.addEventListener("keydown",escape);
+    window.addEventListener("blur",cancel);
+    return () => {
+      window.removeEventListener("keydown",escape);
+      window.removeEventListener("blur",cancel);
+    };
+  },[api]);
+  const activeAnchor = state?.open ? state.anchor : null;`)
+    .replaceAll('"~/lib/safePolygon"', '"./safePolygon"')
     .replaceAll('"~/lib/utils"', '"./cn"')
     .replaceAll('"~/components/ui/', '"./')
     .replaceAll('"~/lib/visibleAnimation"', '"./visibleAnimation"')
@@ -55,3 +77,5 @@ for (const [file, text] of source) {
 }
 
 prepareFrame(source,save);
+prepareMarks(source,save);
+prepareHistory(source,save);

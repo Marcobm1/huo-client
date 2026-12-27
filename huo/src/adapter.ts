@@ -6,11 +6,31 @@ export type Row = Readonly<{
   agent: string;
   model: string;
   count: number;
+  updated: number;
+  since: number;
+  snoozedUntil: number;
+  pinned: boolean;
+  archived: boolean;
+  done: boolean;
+  state: string;
+  effort: string;
+  branch: string;
+  machine: string;
+  group: string;
+  found: string;
+  pull: Readonly<{number: number; state: string}> | null;
+}>;
+export type Counts = Readonly<{doneCount: number; archivedCount: number}>;
+export type Card = Readonly<{
+  said: {role: "user" | "assistant"; text: string} | null;
+  pulls: {number: number; title: string; merged: boolean}[];
 }>;
 export type Message = Readonly<{id: number; role: "user" | "assistant"; text: string}>;
 export type History = {
-  list(signal: AbortSignal): Promise<Row[]>;
+  list(signal: AbortSignal, archived?: boolean, includeDone?: boolean, onCounts?: (counts: Counts) => void): Promise<Row[]>;
   read(id: string, signal: AbortSignal): Promise<Message[]>;
+  card(id: string, signal: AbortSignal): Promise<Card>;
+  search(query: string, signal: AbortSignal): Promise<Row[]>;
 };
 
 export class Missing extends Error {}
@@ -26,23 +46,73 @@ function validId(id: unknown): string {
 function label(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
+function count(value: unknown): number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : 0;
+}
+function seconds(value: unknown): number {
+  // Huo timestamps are in seconds. Keep fractional seconds and reject dates outside the JS range.
+  return typeof value === "number" && value > 0 && value <= 8.64e12 ? value : 0;
+}
+function pull(value: unknown): Row["pull"] {
+  if (value == null) return null;
+  const raw = record(value);
+  const number = count(raw.number), state = label(raw.state);
+  return number && ["open", "draft", "merged", "closed"].includes(state) ? {number, state} : null;
+}
 
 export function rows(input: unknown): Row[] {
-  const {threads} = record(input);
-  if (!Array.isArray(threads)) throw new Error("Missing thread list");
+  const {threads, snoozed = [], done = [], groups = []} = record(input);
+  if (!Array.isArray(threads) || !Array.isArray(snoozed) || !Array.isArray(done) || !Array.isArray(groups)) {
+    throw new Error("Invalid thread list");
+  }
+  const names = new Map<string, string>();
+  for (const raw of groups) {
+    const group = record(raw);
+    const id = label(group.id);
+    if (!id || names.has(id)) throw new Error("Invalid group ID");
+    names.set(id, label(group.name));
+  }
   const seen = new Set<string>();
-  return threads.map(raw => {
+  return [...threads, ...snoozed, ...done].map(raw => {
     const t = record(raw);
     const id = validId(t.id);
     if (seen.has(id)) throw new Error("Duplicate thread ID");
     seen.add(id);
+    const state = label(t.state) || (label(t.waits) ? "waiting" : "");
+    // The list promotes work that restarted out of a settled or snoozed section.
+    const live = ["running", "approval", "question"].includes(state) || t.waits === "helpers";
     return {
       id, title: label(t.title), project: label(t.folder_label),
-      agent: label(t.agent), model: label(t.model),
-      count: typeof t.msg_count === "number" && Number.isSafeInteger(t.msg_count)
-        && t.msg_count >= 0 ? t.msg_count : 0,
+      agent: label(t.agent), model: label(t.model), count: count(t.msg_count),
+      updated: seconds(t.updated_at), since: seconds(t.since),
+      snoozedUntil: live || t.back === true ? 0 : seconds(t.snoozed_until),
+      pinned: t.pinned === true, archived: t.archived === true, done: !live && t.done === true,
+      state, effort: label(t.effort), branch: label(t.branch), machine: label(t.machine),
+      group: names.get(label(t.group_id)) ?? label(t.group),
+      found: t.found == null ? "" : label(record(t.found).text),
+      pull: pull(t.pull),
     };
   });
+}
+export function card(input: unknown): Card {
+  const data = record(input);
+  if (!Array.isArray(data.pulls)) throw new Error("Invalid card");
+  let said: Card["said"] = null;
+  if (data.said !== null) {
+    const {role, text} = record(data.said);
+    if ((role !== "user" && role !== "assistant") || typeof text !== "string") {
+      throw new Error("Invalid card excerpt");
+    }
+    said = {role, text};
+  }
+  const pulls: Card["pulls"] = [];
+  for (const value of data.pulls.slice(0, 3)) {
+    const raw = record(value);
+    const match = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/([1-9]\d*)\/?$/.exec(label(raw.url));
+    const number = count(Number(match?.[1]));
+    if (number) pulls.push({number, title: label(raw.title), merged: raw.merged === true});
+  }
+  return {said, pulls};
 }
 export function messages(id: string, input: unknown): Message[] {
   const t = record(input);
@@ -58,17 +128,36 @@ export function messages(id: string, input: unknown): Message[] {
     return {id: m.id, role: m.role, text: m.content};
   });
 }
-async function request(signal: AbortSignal, id?: string): Promise<unknown> {
-  const url = "/api/chat-threads" + (id === undefined ? "" : "/" + validId(id));
-  const result = await fetch(url, {
+async function request(signal: AbortSignal, suffix: string): Promise<unknown> {
+  signal.throwIfAborted();
+  const origin = globalThis.location;
+  if (origin && !["127.0.0.1", "[::1]", "localhost"].includes(origin.hostname)) {
+    throw new Error("The history pilot requires a loopback host");
+  }
+  const result = await fetch("/api/chat-threads" + suffix, {
     signal, mode: "same-origin", redirect: "error", cache: "no-store",
     headers: {Accept: "application/json"},
   });
-  if (id !== undefined && result.status === 404) throw new Missing();
+  if (suffix.startsWith("/") && result.status === 404) throw new Missing();
   if (!result.ok) throw new Error("Read failed: " + result.status);
-  return result.json();
+  const data: unknown = await result.json();
+  signal.throwIfAborted();
+  return data;
 }
 export const history: History = {
-  async list(signal) { return rows(await request(signal)); },
-  async read(id, signal) { return messages(id, await request(signal, id)); },
+  async list(signal, archived = false, includeDone = false, onCounts) {
+    const suffix = archived ? "?archived=true" : includeDone ? "?done=1000" : "";
+    const data = record(await request(signal, suffix));
+    const result = rows(data);
+    onCounts?.({doneCount: count(data.done_n), archivedCount: count(data.archived)});
+    return result;
+  },
+  async read(id, signal) { return messages(id, await request(signal, "/" + validId(id))); },
+  async card(id, signal) { return card(await request(signal, "/" + validId(id) + "/card")); },
+  async search(query, signal) {
+    const q = query.trim();
+    if (!q) return [];
+    if (Array.from(q).length > 200) throw new Error("Query too long");
+    return rows(await request(signal, "?" + new URLSearchParams({q})));
+  },
 };
