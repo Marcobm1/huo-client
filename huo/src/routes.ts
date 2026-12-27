@@ -1,4 +1,4 @@
-export type Destination = "projects"|"chat"|"tasks"|"files"|"settings";
+export type Destination = "projects"|"chat"|"tasks"|"files"|"settings"|"townhall"|"recurring";
 export type Place = {view:Destination|"missing"; id?:string; project?:string};
 const missing:Place = {view:"missing"};
 
@@ -13,7 +13,7 @@ export function parsePlace(url:URL):Place {
   const hash = url.hash.slice(1).replace(/^\//,"");
   const local = url.protocol === "file:" || url.pathname === "/index.html";
   const path = local ? "" : url.pathname.slice(1).replace(/\/$/,"");
-  const route = /^(projects|tasks|files|chat|settings|workbench|agents|p|missing)([/?]|$)/.test(hash);
+  const route = /^(projects|tasks|townhall|recurring|files|chat|settings|workbench|agents|p|missing)([/?]|$)/.test(hash);
   if (!route && hash && !path) return missing;
   const [name,query] = route ? hash.split("?") : [path,url.search];
   const parts = name.split("/");
@@ -30,8 +30,10 @@ export function parsePlace(url:URL):Place {
     return params.has("project") ? {view:"projects",project:params.get("project")!} : {view:"projects"};
   }
   if (!head || head === "workbench") return raw === undefined ? {view:"projects"} : missing;
+  if (head === "townhall" || head === "recurring") return raw === undefined ? {view:head} : missing;
   if (head === "settings") {
     const section = raw ?? (!route && hash || "appearance");
+    if (section === "models") return {view:"settings",id:"models"};
     if (section === "appearance") return {view:"settings"};
     return ["shortcuts","keybindings"].includes(section) ? {view:"settings",id:"shortcuts"} : missing;
   }

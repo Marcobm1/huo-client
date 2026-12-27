@@ -33,6 +33,7 @@ export async function serializePrompt(value:string, attachments:readonly File[],
 }
 
 export type LocalTurn = {
+  choice?:import("./modelSelection.ts").Choice;
   payload:Awaited<ReturnType<typeof serializePrompt>>;
   attachments:readonly File[];
   id:number;

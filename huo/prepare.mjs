@@ -37,6 +37,8 @@ for (const file of ["ComposerSurface.tsx", "button.tsx", "threadSidebarWidth.ts"
 }
 import {prepareComposer} from "./prepareComposer.mjs";
 prepareComposer(source,save);
+import {prepareModels} from "./prepareModels.mjs";
+prepareModels(source,save);
 const helpers = source.get("utils.ts");
 const imports = helpers.split("\n").filter(line => /^import .* from "(?:class-variance-authority|tailwind-merge)";$/.test(line));
 assert.equal(imports.length, 2);
@@ -48,7 +50,7 @@ writeFileSync("src/source/default.css", defaultPalette(source.get("index.css")))
 // Preserve each primitive's markup, focus and portal lifecycle. Only adapt the
 // application-only imports at this boundary. No translation or host runtime.
 for (const [file, text] of source) {
-  if (["button.tsx","sidebar.tsx","sidebarState.ts","panel-tab-close-button.tsx"].includes(file) || !/\.(ts|tsx)$/.test(file)) continue;
+  if (["combobox.tsx","button.tsx","sidebar.tsx","sidebarState.ts","panel-tab-close-button.tsx"].includes(file) || !/\.(ts|tsx)$/.test(file)) continue;
   if (!Object.hasOwn(manifest.sha256, "apps/web/src/components/ui/" + file)
       && file !== "visibleAnimation.ts") continue;
   const local = text

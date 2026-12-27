@@ -100,6 +100,13 @@
     "packages/client-runtime/src/composerEditor/listContinuation.ts": "6580397f2b3eb4d7cf054c293e33aeee2d390bcdce8dc5085aa1b02439f37924",
     "packages/client-runtime/src/composerEditor/markdownSource.ts": "ceafe0231b56c3396154ed3a65faae64f4983e21f852bc1f2f3c43311009fc2e",
     "packages/client-runtime/src/composerEditor/undoGrouping.ts": "86db5bb0fb4c5316599ffa96df75718e5e6fef2038ec4c6a285f63e1b4d630d7",
-    "packages/client-runtime/src/composerEditor/codeBlock.ts": "ada55860461e1a4c7a1342bde2f1e5dfb2167ed5b3b13c1ddbd7d12c4af302c7"
+    "packages/client-runtime/src/composerEditor/codeBlock.ts": "ada55860461e1a4c7a1342bde2f1e5dfb2167ed5b3b13c1ddbd7d12c4af302c7",
+    "apps/web/src/components/chat/ComposerModelEffort.tsx": "3be9399da62c3ad70f284e1d3b02242f699fbab22c8d9684e98dc36cf85fdba1",
+    "apps/web/src/components/chat/ModelListRow.tsx": "d1da4274292bb59b0e797ead1ae24033e2512e398eaf6bc5ce2f8d8c885562ab",
+    "apps/web/src/components/chat/ModelPickerContent.tsx": "ebb41001789082729df41d51af21f8aba8d5cf69ea47cae6948ce74936835119",
+    "apps/web/src/components/chat/ModelPickerSidebar.tsx": "a2df504edf85fa50ee1b726dfa6f36fcc22dd7dfb4365cd3a816e2e31dc4eceb",
+    "apps/web/src/components/chat/ProviderModelPicker.tsx": "9208f053d855a5374d62ddda6491f5b1b33be1ef50e764a8d59567a10ca2c5b4",
+    "apps/web/src/components/chat/modelPickerKeys.ts": "2d982893d545992d42725dcd83280af1db1c4a37cbb318ad877f86aad06c7153",
+    "apps/web/src/components/ui/combobox.tsx": "444e342228c142a94745f8874d998bbebd5ee95cf1af1224cb86e5b048a0ed8a"
   }
 }

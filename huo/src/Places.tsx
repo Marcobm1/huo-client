@@ -1,7 +1,7 @@
 import {useLayoutEffect, useMemo, useRef} from "react";
 import {
   ArrowLeft, Bot, CalendarClock, ChartNoAxesColumn, Check, ChevronDown, ChevronRight,
-  Cpu, FileText, GitPullRequest, GraduationCap, Inbox, LayoutGrid, ListChecks, MessagesSquare,
+  FileText, GitPullRequest, GraduationCap, Inbox, LayoutGrid, ListChecks, MessagesSquare,
   MessageSquare, Monitor, Settings, Trophy, Users,
 } from "lucide-react";
 import {workspaceAreaProps} from "./source/workspaceFocus";
@@ -15,15 +15,16 @@ import {Menu, MenuGroup, MenuGroupLabel, MenuItem, MenuItemLabel, MenuPopup, Men
 const available = [
   ["projects", LayoutGrid, "Alt+P"],
   ["chat", MessageSquare, "Alt+C"],
-  ["tasks", ListChecks, undefined], ["files", FileText, undefined], ["settings", Settings, undefined],
+  ["tasks", ListChecks, undefined], ["files", FileText, undefined],
+  ["townhall", Users, undefined], ["recurring", CalendarClock, undefined], ["settings", Settings, undefined],
 ] as const;
 type View = typeof available[number][0];
 
 // Keep the other Huo destinations discoverable without leaving the isolated preview.
 const unavailable = [
   ["inbox", Inbox], ["helpers", Bot], ["pulls", GitPullRequest],
-  ["townhall", Users], ["learn", GraduationCap], ["quotas", ChartNoAxesColumn],
-  ["models", Cpu], ["machines", Monitor], ["ranking", Trophy], ["recurring", CalendarClock],
+  ["learn", GraduationCap], ["quotas", ChartNoAxesColumn],
+  ["machines", Monitor], ["ranking", Trophy],
 ] as const;
 
 export function Places({view, onNavigate}: {view:View|"missing"; onNavigate:(view:View)=>void}) {

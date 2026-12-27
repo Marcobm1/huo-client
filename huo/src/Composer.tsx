@@ -6,7 +6,9 @@ import {ComposerAttachInput} from "./source/ComposerAttachmentStrip";
 import {Button} from "./source/button";
 import {Popover, PopoverPopup, PopoverTitle, PopoverTrigger} from "./source/popover";
 import {workspaceAreaProps} from "./source/workspaceFocus";
-import {Hint,ModelDetails,Tool} from "./Controls";
+import {ModelPicker} from "./ModelPicker";
+import {existingChoice,type Choice} from "./modelSelection";
+import {Hint,Tool} from "./Controls";
 import {useLabels} from "./controlsContext";
 import type {Message,Row} from "./adapter";
 import type {Resources} from "./resources";
@@ -18,16 +20,15 @@ import {accepts,image,serializePrompt,type LocalTurn} from "./prompt";
 
 export type Slot = BufferState & {
   draft:Draft; files:File[]; quote?:string; plain:boolean; older?:Message[];
-  savedId?:string; turns:LocalTurn[];
+  savedId?:string; turns:LocalTurn[]; choice?:Choice;
 };
 
-export function openSlot(row:Row,sample:boolean):Slot {
+export function openSlot(row:Row,sample:boolean,newChat:Choice):Slot {
   const draft=new Draft((sample?"sample:":"history:")+row.id);
-  return {draft,value:draft.text,start:draft.text.length,end:draft.text.length,
+  const choice=row.count ? existingChoice(row.agent,row.model,row.effort) : newChat;
+  return {choice,draft,value:draft.text,start:draft.text.length,end:draft.text.length,
     savedId:sample && !row.count ? undefined : row.id,turns:[],files:[],plain:false};
 }
-
-const providers:Record<string,string>={codex:"Codex","claude-code":"Claude Code",claude:"Claude Code",gemini:"Gemini",opencode:"OpenCode"};
 
 // Only small local raster images get a thumbnail. The readable chip stays in
 // place for every other type and if the browser cannot decode an image.
@@ -196,7 +197,7 @@ export function Composer({slot,row,last,resources,commit}:Props) {
 
   async function send() {
     if (!commit || pending.current || !canSend || composing.current || editor.current?.view.composing || draft.conflict) return;
-    const {value,files,quote}=slot;
+    const {value,files,quote,choice}=slot;
     pending.current=true;
     setBusy(true);
     try {
@@ -208,7 +209,7 @@ export function Composer({slot,row,last,resources,commit}:Props) {
         return;
       }
       const text=[payload.text,...files.map(file=>"["+file.name+"]")].filter(Boolean).join("\n");
-      commit({payload,attachments:files,text,id:(last?.id??0)+1,role:"user",at:Math.floor(Date.now()/1000)});
+      commit({choice,payload,attachments:files,text,id:(last?.id??0)+1,role:"user",at:Math.floor(Date.now()/1000)});
       clear();
     } catch {
       if (pending.current) report("sampleFailure");
@@ -306,7 +307,8 @@ export function Composer({slot,row,last,resources,commit}:Props) {
                 </div>
               </PopoverPopup>
             </Popover>
-            <ModelDetails agent={row.agent} effort={row.effort} model={row.model} provider={providers[row.agent]??row.agent}/>
+            {slot.choice ? <ModelPicker compact value={slot.choice} session={row.count>0} disabled={busy}
+              onChange={choice=>{slot.choice=choice;refresh();}}/> : <bdi className="model">{row.model||t.unknown}</bdi>}
             {hasContent && <Tool label={t.clear} onClick={clear}><Trash2/></Tool>}
             {commit && <Hint label={t.trySend}>
               <Button className="sample-send" size="icon" aria-label={t.trySend} disabled={busy || !canSend || draft.conflict}

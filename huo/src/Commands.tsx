@@ -1,5 +1,5 @@
 import {useEffect, useMemo, useReducer, useRef, type ReactNode} from "react";
-import {ArrowDownToLine, ArrowLeft, ArrowUpToLine, Check, ChevronRight, FileText, Keyboard, LayoutGrid,
+import {ArrowDownToLine, ArrowLeft, ArrowUpToLine, Check, CalendarClock, Cpu, Users, ChevronRight, FileText, Keyboard, LayoutGrid,
   ListChecks, MessageSquare, Palette, Search, Settings} from "lucide-react";
 import {Button} from "./source/button";
 import {AutocompleteEmpty} from "./source/autocomplete";
@@ -18,10 +18,11 @@ import type {Row} from "./adapter";
 import type {Place, Destination} from "./routes";
 import type {ResourceState} from "./WorkspacePages";
 
-type Action = {place:Place}|{browse:Destination}|{move:1|-1};
+type Section=Exclude<Destination,"townhall"|"recurring">;
+type Action = {place:Place}|{browse:Section}|{move:1|-1};
 type Item = {value:string; title:string; icon:ReactNode; keywords?:string[]; note?:string;
   action:Action; ranges?:ReadonlyArray<SearchRange>};
-type Group = {value:Destination|"commands";items:Item[]};
+type Group = {value:Section|"commands";items:Item[]};
 const sections = {chat:MessageSquare,projects:LayoutGrid,tasks:ListChecks,files:FileText,settings:Settings};
 const stringify = (item:unknown) => (item as Item).title;
 
@@ -106,6 +107,8 @@ export function Commands({rows,selected,go,resources,open,setOpen,onSearch}: {
       {value:"settings",items:[
         {value:"appearance",title:t.appearance,icon:<Palette/>,keywords:[t.theme,t.palette,t.contrast],
           action:{place:{view:"settings"}}},
+        {value:"models",title:t.modelDefaults,icon:<Cpu/>,keywords:[t.models,t.reasoning,t.speed],
+          action:{place:{view:"settings",id:"models"}}},
         {value:"shortcuts",title:t.shortcuts,icon:<Keyboard/>,keywords:["F6","Ctrl+K"],
           action:{place:{view:"settings",id:"shortcuts"}}},
       ]},
@@ -120,7 +123,9 @@ export function Commands({rows,selected,go,resources,open,setOpen,onSearch}: {
         group.items.unshift({value:"open:"+view,title:t.allResults+" · "+label,icon:<Icon/>,action:{place:{view}}});
       }
     }
-    commands.push({value:"next",title:t.focusNext,icon:<ArrowDownToLine/>,note:"F6",action:{move:1}},
+    commands.push({value:"townhall",title:t.townhall,icon:<Users/>,action:{place:{view:"townhall"}}},
+      {value:"recurring",title:t.recurring,icon:<CalendarClock/>,action:{place:{view:"recurring"}}},
+      {value:"next",title:t.focusNext,icon:<ArrowDownToLine/>,note:"F6",action:{move:1}},
       {value:"prev",title:t.focusPrev,icon:<ArrowUpToLine/>,note:"Shift+F6",action:{move:-1}});
     return [...groups,{value:"commands",items:commands}];
   },[open,t,rows,resources.data,section]);
