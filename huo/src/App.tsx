@@ -1,8 +1,8 @@
-import {useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode} from "react";
+import {useCallback, useEffect, useLayoutEffect, useRef, useMemo, useState, type ReactNode} from "react";
 import {TextSearch, Globe, LockKeyhole, ArrowLeft, ArrowRight,
-  PanelRight, PanelsTopLeft, PencilLine, Trash2} from "lucide-react";
+  PanelRight, PanelsTopLeft} from "lucide-react";
 import {CSPProvider} from "@base-ui/react/csp-provider";
-import {ComposerSurface, composerMainSurfaceClassName} from "./source/ComposerSurface";
+import {Composer,openSlot,type Slot} from "./Composer";
 import {Button} from "./source/button";
 import {AppSidebarLayout} from "./source/AppSidebarLayout";
 import {SidebarInset, SidebarTrigger, useSidebarMobile} from "./source/sidebar";
@@ -12,7 +12,7 @@ import {Commands} from "./Commands";
 import {useNavigation} from "./useNavigation";
 import {WorkspacePage, useResources} from "./WorkspacePages";
 import {WorkspaceFocus} from "./WorkspaceFocus";
-import {requestWorkspaceFocus,workspaceAreaProps} from "./source/workspaceFocus";
+import {requestWorkspaceFocus} from "./source/workspaceFocus";
 import type {Destination, Place} from "./routes";
 import type {Resources} from "./resources";
 import {Crumbs, FrameKeys} from "./Frame";
@@ -25,7 +25,7 @@ import {Missing, type History, type Message, type Row} from "./adapter";
 import {AppearancePanel} from "./AppearancePanel";
 import {HistoryPane} from "./History";
 import {useHistory} from "./historyState";
-import {ModelDetails, Tool, type Filter} from "./Controls";
+import {Tool, type Filter} from "./Controls";
 import {LabelsContext, useLabels} from "./controlsContext";
 import {Spinner} from "./source/spinner";
 import {TooltipProvider} from "./source/tooltip";
@@ -33,9 +33,7 @@ import catalogue from "./catalogue.json";
 
 type Labels = typeof catalogue.en;
 type Status = "loading" | "missing" | "unavailable" | "ready";
-type Slot = {draft: string; older?: Message[]; start?: number; end?: number};
 type Slots = Map<string, Slot>;
-const providers: Record<string,string> = {codex: "Codex", "claude-code": "Claude Code", claude: "Claude Code", gemini: "Gemini", opencode: "OpenCode"};
 
 function Notice({label, retry, t, loading}: {loading?:boolean; label: string; retry?: () => void; t: Labels}) {
   return <div className="notice" role="status">
@@ -45,13 +43,12 @@ function Notice({label, retry, t, loading}: {loading?:boolean; label: string; re
   </div>;
 }
 
-function Transcript({row, history, slots, t, inlineDetails, covered, tools, closeTools}: {tools:boolean; closeTools:()=>void; inlineDetails:boolean; covered:boolean; row: Row; history: Pick<History,"read"|"older">; slots: Slots; t: Labels}) {
+function Transcript({sample,resources,committed,row, history, slots, t, inlineDetails, covered, tools, closeTools}: {sample:boolean; resources:Resources; committed:()=>void;tools:boolean; closeTools:()=>void; inlineDetails:boolean; covered:boolean; row: Row; history: Pick<History,"read"|"older">; slots: Slots; t: Labels}) {
   const [status,setStatus] = useState<Status>("loading");
   const [messages,setMessages] = useState<Message[]>([]);
   const [attempt,retry] = useState(0);
-  const field = useRef<HTMLTextAreaElement>(null);
-  const [slot] = useState<Slot>(() => slots.get(row.id) ?? {draft:""});
-  const [draft,setDraft] = useState(slot.draft);
+  const [slot]=useState(()=>slots.get(row.id)??openSlot(row,sample));
+  useLayoutEffect(()=>{slots.set(row.id,slot);},[row.id,slot,slots]);
   useEffect(() => {
     const controller = new AbortController();
     const {signal} = controller;
@@ -66,37 +63,18 @@ function Transcript({row, history, slots, t, inlineDetails, covered, tools, clos
     return () => controller.abort();
   }, [history, row.id, attempt]);
 
-  useLayoutEffect(() => {
-    const input=field.current;
-    if (status!=="ready" || !input) return;
-    if (slot.start!==undefined) input.setSelectionRange(slot.start, slot.end ?? slot.start);
-    return ()=>{
-      slots.set(row.id,{...slot,draft:input.value,start:input.selectionStart,end:input.selectionEnd});
-    };
-  },[row.id,status,slot,slots]);
-
   if (status !== "ready") return <Notice loading={status === "loading"} label={t[status]} t={t}
     retry={status === "loading" ? undefined : () => retry(v => v + 1)} />;
   return <div className="thread" data-chat-canvas="" inert={covered}>
     <div className="lane-probe" aria-hidden="true"/>
-    <Timeline row={row} initial={messages} history={history} slot={slot} inlineDetails={inlineDetails}
+    <Timeline row={row} initial={messages} local={slot.turns} history={history} slot={slot} inlineDetails={inlineDetails}
       tools={tools} closeTools={closeTools}/>
-    <div {...workspaceAreaProps("composer",20)} className="dock chat-composer-lane">
-      <ComposerSurface.Shell>
-        <ComposerSurface.Host>
-          <div className={composerMainSurfaceClassName()}>
-            <textarea data-workspace-focus-default="" dir="auto" ref={field} rows={2} placeholder={t.draft} aria-label={t.draft}
-              value={draft} onChange={event => setDraft(event.currentTarget.value)}
-              spellCheck={false} autoComplete="off" />
-            <div className="tools">
-              <PencilLine size={15}/><span className="hint">{t.memory}</span>
-              <ModelDetails model={row.model} provider={providers[row.agent] ?? row.agent}/>
-              <Tool label={t.clear} disabled={!draft} onClick={() => {setDraft("");field.current?.focus();}}><Trash2/></Tool>
-            </div>
-          </div>
-        </ComposerSurface.Host>
-      </ComposerSurface.Shell>
-    </div>
+    <Composer row={row} slot={slot} resources={resources} last={slot.turns.at(-1)??messages.at(-1)}
+      commit={sample ? turn=>{
+        slot.savedId=row.id;
+        slot.turns=[...slot.turns,turn];
+        committed();
+      } : undefined}/>
   </div>;
 }
 
@@ -123,10 +101,19 @@ export function App({history, resources, details, sample = false}: {history:Hist
   const main = useRef<HTMLElement>(null);
   const [query,setQuery] = useState("");
   const model = useHistory(history,query);
+  const [revision,setRevision]=useState(0);
   const {rows,state,retry} = model;
   const [slots] = useState<Slots>(() => new Map());
+  // A new sample thread has a reserved route. Promote it in place, keeping
+  // both the editor key and the read-only source's paging cursor stable.
+  const projected=useMemo(()=>!revision ? rows : rows.map(row=>{
+    const turns=slots.get(row.id)?.turns;
+    if (!turns?.length) return row;
+    return {...row,count:row.count+turns.length,updated:turns.at(-1)!.at,
+      title:row.count ? row.title : turns[0].text.trim().slice(0,80)};
+  }),[rows,revision,slots]);
   const [filter,setFilter] = useState<Filter>("allThreads");
-  const selected = view === "chat" ? (id ? rows.find(row=>row.id === id) : rows[0]) : undefined;
+  const selected = view === "chat" ? (id ? projected.find(row=>row.id===id) : projected[0]) : undefined;
   const [finding,setFinding]=useState(false);
   useEffect(()=>setFinding(false),[selected?.id]);
   const closeTools=useCallback(()=>{
@@ -193,7 +180,7 @@ export function App({history, resources, details, sample = false}: {history:Hist
       </div>
     </SidebarTop>
     <HistoryPane query={query} setQuery={setQuery} filter={filter} setFilter={setFilter}
-      model={model} selected={selected?.id} onSelect={select}/>
+      model={{...model,rows:projected}} selected={selected?.id} onSelect={select}/>
     <footer><span><LockKeyhole size={13}/>{sample ? t.offline : t.readOnly}</span>
       <Tool label={t.language} onClick={() => setLanguage(language === "es" ? "en" : "es")}><Globe/></Tool>
       <AppearancePanel t={t}/>
@@ -246,7 +233,7 @@ export function App({history, resources, details, sample = false}: {history:Hist
               requestWorkspaceFocus({area:"composer",restore:false});
               select(next);
             }}/> :
-          selected ? <Transcript key={selected.id} row={selected} history={model.ahead} slots={slots} t={t} inlineDetails={panel.inline} covered={panel.maximized}
+          selected ? <Transcript key={selected.id} resources={resources} sample={sample} committed={()=>setRevision(n=>n+1)} row={selected} history={model.ahead} slots={slots} t={t} inlineDetails={panel.inline} covered={panel.maximized}
             tools={finding} closeTools={closeTools}/> :
           id ? <Notice t={t} loading={missing === "loading"} label={t[missing]}
             retry={missing === "unavailable" ? ()=>tryAgain(n=>n+1) : undefined}/> :

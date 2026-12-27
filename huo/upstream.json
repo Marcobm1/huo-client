@@ -91,6 +91,15 @@
     "apps/web/src/components/chat/MarkdownTable.tsx": "0547e38dcebbb4ed6e04e65821746b2a2a6c11ab28749c5d2edade49160463d4",
     "packages/client-runtime/src/work-log/presentation.ts": "be04e59483e34126a359555eac5d4c4c9af51caa2452bfa6660fce298fffdc50",
     "packages/client-runtime/src/work-log/syntaxTokens.ts": "521847d4b2a8a8f0179316e29ce9f356101d229380d156721883d64920f775de",
-    "apps/web/src/components/chat/MermaidDiagram.tsx": "d31408acbc3465e4ed8c4e9e059ca20cf5168cd25513c18e72a429ad498ef665"
+    "apps/web/src/components/chat/MermaidDiagram.tsx": "d31408acbc3465e4ed8c4e9e059ca20cf5168cd25513c18e72a429ad498ef665",
+    "apps/web/src/components/ComposerPromptEditorTiptap.tsx": "386811543f5fff1eb2f5a40a04d6318a3bc2c9b4e52fd3c3f2ba24f0f81839a7",
+    "apps/web/src/components/chat/ComposerAttachmentStrip.tsx": "03f018ddf9ff4c19a28ca1a45b13b3cec14229c43e38944f32140ce2794241ae",
+    "packages/client-runtime/src/composerEditor/codeFence.ts": "7fe74db268431886d8a2abaa31f80b51b41b7b2c8f0ad78538fe5faae8bf1629",
+    "packages/client-runtime/src/composerEditor/richText.ts": "2667b11e350e8e2a822d3b809878ad0e389114f81664f2efd421e5747e697e4b",
+    "packages/client-runtime/src/composerEditor/richTextDoc.ts": "149ef2c83976c6634b98ee314b956b53612709b9f59d97941706b0f3a12db38b",
+    "packages/client-runtime/src/composerEditor/listContinuation.ts": "6580397f2b3eb4d7cf054c293e33aeee2d390bcdce8dc5085aa1b02439f37924",
+    "packages/client-runtime/src/composerEditor/markdownSource.ts": "ceafe0231b56c3396154ed3a65faae64f4983e21f852bc1f2f3c43311009fc2e",
+    "packages/client-runtime/src/composerEditor/undoGrouping.ts": "86db5bb0fb4c5316599ffa96df75718e5e6fef2038ec4c6a285f63e1b4d630d7",
+    "packages/client-runtime/src/composerEditor/codeBlock.ts": "ada55860461e1a4c7a1342bde2f1e5dfb2167ed5b3b13c1ddbd7d12c4af302c7"
   }
 }

@@ -1,6 +1,7 @@
 import {useRef, type ReactElement, type ReactNode} from "react";
 import {ChevronDown, ListFilter,
   LockKeyhole, Search, X} from "lucide-react";
+import {ProviderMark} from "./ProviderMark";
 import {Button} from "./source/button";
 import {Tooltip, TooltipPopup, TooltipTrigger} from "./source/tooltip";
 import {Input} from "./source/input";
@@ -68,12 +69,12 @@ export function ConversationSearch({query, setQuery, filter, setFilter, children
   </div>;
 }
 
-export function ModelDetails({model, provider}: {model:string; provider:string}) {
+export function ModelDetails({model,provider,agent,effort}: {model:string; provider:string;agent:string;effort:string}) {
   const t = useLabels();
   return <Popover>
     <PopoverTrigger aria-label={t.modelDetails} className="model"
       render={<Button size="sm" variant="ghost"/>}>
-      <bdi>{model || provider}</bdi><ChevronDown/>
+      <ProviderMark agent={agent}/><bdi>{model || provider}{effort && <span> {effort}</span>}</bdi>
     </PopoverTrigger>
     <PopoverPopup side="top" align="end" width="sm" padding="compact" aria-label={t.modelDetails}>
       <div className="model-info">

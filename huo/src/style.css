@@ -9,6 +9,9 @@
 @import "./source/markdown.css";
 @import "./rich.css";
 @import "./workLog.css";
+@import "./source/editor.css";
+@import "./composer.css";
+@source "./Composer.tsx";
 @source "./RichOutput.tsx";
 @source "./WorkLog.tsx";
 @import "./timelineTools.css";
@@ -132,13 +135,18 @@ footer>span { flex:1; }
 .dock { position:absolute; bottom:0; left:0; right:0; padding-bottom:max(20px,env(safe-area-inset-bottom));
   background:linear-gradient(to bottom,transparent 0%,var(--background) 94%); pointer-events:none; }
 .dock [data-slot=composer-shell] { pointer-events:auto; }
-[data-slot=composer-host]:focus-within { outline:2px solid var(--focus); outline-offset:1px; }
+[data-slot=composer-host]:has(.composer-tiptap:focus,textarea:focus) {
+  outline:1px solid color-mix(in srgb,var(--foreground) 18%,transparent); outline-offset:-1px;
+}
+@media (forced-colors:active) {
+  [data-slot=composer-host]:focus-within { outline:2px solid Highlight; }
+}
 textarea { display:block; width:100%; padding:14px 15px 4px; resize:none; outline:none;
   line-height:1.375rem; font-size:var(--chat-size,.875rem); min-height:4.125rem; color:var(--foreground); }
 textarea::placeholder { color:var(--muted-foreground); }
 .tools { height:2.75rem; padding:0 9px 5px 15px; color:var(--muted-foreground); font-size:0.8125rem; }
 .tools svg { flex-shrink:0; }
-.hint { font-size:0.75rem; min-width:0; }
+
 .model { margin-left:auto; font-weight:600; max-width:45%; min-width:0; }
 .model-info dl { margin:.625rem 0; border-block:1px solid var(--border); padding-block:.5rem; }
 .model-info dl div,.model-info>span { display:flex; align-items:baseline; gap:8px; }
@@ -162,7 +170,7 @@ textarea::placeholder { color:var(--muted-foreground); }
   .dock { padding-bottom:max(10px,env(safe-area-inset-bottom)); }
   textarea { font-size:max(16px,var(--chat-size,.875rem)); }
   .tools { height:auto; min-height:47px; padding-right:5px; gap:6px; }
-  .tools .hint { line-height:1.25; max-width:50%; }
+
   .search { height:44px; }
   .search input { font-size:16px; }
   .search-bar button[data-slot] { min-width:max(44px,2.75rem); }

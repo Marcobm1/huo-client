@@ -15,7 +15,7 @@ const texts = [
   ["How do I check the focus ring?", "Use Tab to reach Details. Open with Enter and return to the conversation."],
   ["What do we need on a small screen?", "Show details as a sheet, leaving more room for the conversation. Escape should close the sheet."],
   ["Which colours work best here?", "Start with a neutral surface. Use a stronger colour for keyboard focus, and make the Huo palette optional."],
-  ["Check all 160 maps and explain the fallback for an unavailable thread.", "**All 160 maps passed.** The [release check](src/atlas.ts#L2) covers both layers.\n\nThe sample uses fictional conversations. Drafts stay in this tab, and there is no action to send a message."],
+  ["Check all 160 maps and explain the fallback for an unavailable thread.", "**All 160 maps passed.** The [release check](src/atlas.ts#L2) covers both layers.\n\nKeep the project open and offer a retry when a saved conversation is missing."],
 ];
 const atlas = [
   {id:"pilot-a",title:"Layout and keyboard navigation",agent:"codex",model:"Astra",text:texts.flat()},
