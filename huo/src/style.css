@@ -11,6 +11,9 @@
 @import "./workLog.css";
 @import "./source/editor.css";
 @import "./composer.css";
+@import "./models.css";
+@source "./ModelPicker.tsx";
+@source "./ModelFields.tsx";
 @source "./Composer.tsx";
 @source "./RichOutput.tsx";
 @source "./WorkLog.tsx";
@@ -81,7 +84,7 @@ body { margin:0; color:var(--foreground); background:var(--background); font: .8
 :where(svg.lucide[stroke-width="2"]) { stroke-width:1.75; }
 button:not(:disabled, [data-slot=sidebar-rail], [data-slot=sidebar-restore-handle]) { cursor:pointer; }
 button:not([data-slot]):focus-visible, .timeline:focus-visible { outline:2px solid var(--focus); outline-offset:-2px; }
-button[aria-pressed=true]:not([data-sidebar=trigger]) { background:var(--sidebar-row-active); color:var(--foreground); }
+button[aria-pressed=true]:not([data-sidebar=trigger], [data-model-id], [data-favorite-id], [data-provider-id]) { background:var(--sidebar-row-active); color:var(--foreground); }
 /* Original window chrome, with the 40px desktop strip of the installed reference. */
 @media (min-width:768px) { :root { --workspace-topbar-height:40px; } }
 [data-slot=sidebar-wrapper] { overflow:hidden; }
@@ -148,11 +151,6 @@ textarea::placeholder { color:var(--muted-foreground); }
 .tools svg { flex-shrink:0; }
 
 .model { margin-left:auto; font-weight:600; max-width:45%; min-width:0; }
-.model-info dl { margin:.625rem 0; border-block:1px solid var(--border); padding-block:.5rem; }
-.model-info dl div,.model-info>span { display:flex; align-items:baseline; gap:8px; }
-.model-info dd { overflow-wrap:anywhere; margin-left:auto; font-weight:500; text-align:end; }
-.model-info dt,.model-info>span,.switch-project { color:var(--muted-foreground); font-size:.75rem; }
-.model-info>span { align-items:center; }
 .switch-title { flex:1; min-width:0; }
 .switch-project { max-width:32%; }
 [data-slot=command-item] svg { flex:none; }

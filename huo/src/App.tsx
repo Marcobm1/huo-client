@@ -10,6 +10,7 @@ import {brandClass, headerClass, titlebarClass} from "./source/chatCanvasLayout"
 import {COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS} from "./source/workspaceTitlebar";
 import {Commands} from "./Commands";
 import {useNavigation} from "./useNavigation";
+import {useModels} from "./ModelWorkspace";
 import {WorkspacePage, useResources} from "./WorkspacePages";
 import {WorkspaceFocus} from "./WorkspaceFocus";
 import {requestWorkspaceFocus} from "./source/workspaceFocus";
@@ -47,7 +48,8 @@ function Transcript({sample,resources,committed,row, history, slots, t, inlineDe
   const [status,setStatus] = useState<Status>("loading");
   const [messages,setMessages] = useState<Message[]>([]);
   const [attempt,retry] = useState(0);
-  const [slot]=useState(()=>slots.get(row.id)??openSlot(row,sample));
+  const {defaults}=useModels();
+  const [slot]=useState(()=>slots.get(row.id)??openSlot(row,sample,defaults.newChat));
   useLayoutEffect(()=>{slots.set(row.id,slot);},[row.id,slot,slots]);
   useEffect(() => {
     const controller = new AbortController();
@@ -109,7 +111,8 @@ export function App({history, resources, details, sample = false}: {history:Hist
   const projected=useMemo(()=>!revision ? rows : rows.map(row=>{
     const turns=slots.get(row.id)?.turns;
     if (!turns?.length) return row;
-    return {...row,count:row.count+turns.length,updated:turns.at(-1)!.at,
+    const choice=turns.at(-1)?.choice;
+    return {...row,...(choice && {agent:choice.provider,model:choice.label,effort:choice.effort}),count:row.count+turns.length,updated:turns.at(-1)!.at,
       title:row.count ? row.title : turns[0].text.trim().slice(0,80)};
   }),[rows,revision,slots]);
   const [filter,setFilter] = useState<Filter>("allThreads");
@@ -162,7 +165,8 @@ export function App({history, resources, details, sample = false}: {history:Hist
     view === "chat" ? selected?.title || t.conversations :
     view === "tasks" ? items.data?.tasks.find(task=>task.id===id)?.title ?? t.tasks :
     view === "files" ? items.data?.files.find(file=>file.id===id)?.path ?? t.files :
-    view === "settings" ? (id === "shortcuts" ? t.shortcuts : t.appearance) : t.notFound;
+    view === "townhall" || view === "recurring" ? t[view] :
+    view === "settings" ? (id === "models" ? t.modelDefaults : id === "shortcuts" ? t.shortcuts : t.appearance) : t.notFound;
   const parent = view === "chat" ? selected?.project : view === "settings" ? t.settings :
     view === "projects" && project !== undefined ? t.projects :
     id && (view === "tasks" || view === "files") ? t[view] : undefined;

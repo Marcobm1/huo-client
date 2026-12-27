@@ -1,12 +1,9 @@
 import {useRef, type ReactElement, type ReactNode} from "react";
-import {ChevronDown, ListFilter,
-  LockKeyhole, Search, X} from "lucide-react";
-import {ProviderMark} from "./ProviderMark";
+import {ListFilter, Search, X} from "lucide-react";
 import {Button} from "./source/button";
 import {Tooltip, TooltipPopup, TooltipTrigger} from "./source/tooltip";
 import {Input} from "./source/input";
 import {Menu, MenuPopup, MenuRadioGroup, MenuRadioItem, MenuRadioItemIndicator, MenuTrigger} from "./source/menu";
-import {Popover, PopoverPopup, PopoverTitle, PopoverTrigger} from "./source/popover";
 import {useLabels} from "./controlsContext";
 import type {Row} from "./adapter";
 
@@ -67,24 +64,4 @@ export function ConversationSearch({query, setQuery, filter, setFilter, children
       </MenuPopup>
     </Menu>
   </div>;
-}
-
-export function ModelDetails({model,provider,agent,effort}: {model:string; provider:string;agent:string;effort:string}) {
-  const t = useLabels();
-  return <Popover>
-    <PopoverTrigger aria-label={t.modelDetails} className="model"
-      render={<Button size="sm" variant="ghost"/>}>
-      <ProviderMark agent={agent}/><bdi>{model || provider}{effort && <span> {effort}</span>}</bdi>
-    </PopoverTrigger>
-    <PopoverPopup side="top" align="end" width="sm" padding="compact" aria-label={t.modelDetails}>
-      <div className="model-info">
-        <PopoverTitle>{t.modelDetails}</PopoverTitle>
-        <dl>
-          <div><dt>{t.provider}</dt><dd dir="auto">{provider || t.unknown}</dd></div>
-          <div><dt>{t.model}</dt><dd dir="auto">{model || t.unknown}</dd></div>
-        </dl>
-        <span><LockKeyhole size={13}/>{t.readOnly}</span>
-      </div>
-    </PopoverPopup>
-  </Popover>;
 }

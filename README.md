@@ -23,7 +23,7 @@ node sample.mjs
 
 Open `huo/dist/Huo.html` in a browser. Choose Atlas in Projects, then open a conversation. Type a draft, select part of it, scroll up, switch conversations and return. The draft, selection and reading position belong to that thread. Reload to clear the tab, including any sample turns and attachments. A chat can remember draft text if you opt in. The sample uses fictional conversations and blocks network access. No account or running server is required.
 
-Use the magnifier in the header or press Ctrl+K (Cmd+K on macOS) outside a text field. Search conversations, projects, tasks, files and settings, then use the arrow keys and Enter. The sidebar can filter by message count. The model button shows details only. On a phone, open Appearance from history and press Escape once to return to history, then again to close it.
+Use the magnifier in the header or press Ctrl+K (Cmd+K on macOS) outside a text field. Search conversations, projects, tasks, files and settings, then use the arrow keys and Enter. The sidebar can filter by message count. The model button opens the shared picker. Changes stay in this tab. On a phone, open Appearance from history and press Escape once to return to history, then again to close it.
 
 The Appearance control is in the sidebar footer. Switch between system, light and dark modes. Choose Neutral for the original web palette or Huo, Mono, Mist or Plum for a Huo look. The optional dark palette follows the active mode. Restore defaults returns to Neutral. Appearance preferences use `huo-client:appearance:v1`. The frame stores its width and visibility under separate keys only after a change. It remains usable if storage is blocked. The offline file never reads a deployed site’s preferences.
 
@@ -110,7 +110,19 @@ Open Atlas → New conversation. Paste a few Markdown lines, type `@` and choose
 
 Draft options offers the plain text editor, the last message as a quote and seven-day text recovery per chat. Text stays in memory by default. If enabled, plain Markdown is stored unencrypted in the browser profile. Leave recovery off on shared devices. Browser support for storage in local HTML files varies. Files, quotes and sample turns remain in memory. An observed edit from another tab pauses saving until you pick a version.
 
-[The editor adapter](huo/prepareComposer.mjs) reads the pinned Tiptap extensions, Markdown document mapping, paste commands, undo, IME handling, editor styles and file input from the inherited source. Local React bindings provide Huo paths, text drafts and synthetic turns. The build checks the source digests, retained code, dependency notices and offline policy. The 50 Node checks cover prompt serialization, storage conflicts and prior client contracts. The paired Baton suite includes keyboard, touch, Chromium composition, failed reads, recovery and promotion. Live sends, the model picker and final visual approval remain separate.
+[The editor adapter](huo/prepareComposer.mjs) reads the pinned Tiptap extensions, Markdown document mapping, paste commands, undo, IME handling, editor styles and file input from the inherited source. Local React bindings provide Huo paths, text drafts and synthetic turns. The build checks the source digests, retained code, dependency notices and offline policy. The 50 Node checks cover prompt serialization, storage conflicts and prior client contracts. The paired Baton suite includes keyboard, touch, Chromium composition, failed reads, recovery and promotion. HF-14 adds the picker below. Live sends and final visual approval remain separate.
+
+## HF-14 | Models and reasoning
+
+Open Atlas → New conversation and start a draft. Open the model button, choose a provider or search across providers, then pick a model. Each row has its own favourite control when available. Choose a supported reasoning level and speed, then Apply. In a conversation with messages, review the change before confirming it. Escape discards the proposed selection. The draft, attachments and editor remain in place. The sample records the choice with the next local turn.
+
+From the search field, use Alt+Up/Down to switch providers, Up/Down and Enter to stage a row, or Ctrl/Cmd+1 through 9 for numbered rows. With an empty search, Left moves to providers and Right moves to reasoning when available. Type an initial to focus a level. Use Space to select it.
+
+Open `#settings/models` to choose defaults for new chats, tasks, schedules, the two debate participants and the moderator. The corresponding fields in `#tasks`, `#recurring` and `#townhall` share that state. An existing draft keeps its own choice. Reloading drops choices and favourites. The task, schedule and debate fields only demonstrate model selection.
+
+[The picker adapter](huo/prepareModels.mjs) draws on seven pinned upstream files for the docked layout, rail, model keys, search, list rows, reasoning and speed. [Huo bindings](huo/src/ModelPicker.tsx) use a synthetic catalogue and per-provider reads. The offline file has no network transport. On loopback, the paired fixture serves fixed data, without consulting signed-in tools. The picker has no account actions, permission switches or write requests.
+
+TypeScript, 106 source checks, 53 package notices and 56 Node tests passed locally. Baton's `tests/hf14_browser.py` and `tests/hf14_workspace_browser.py` exercise touch, keyboard, stale responses, retry, disabled rows, local models, independent defaults and confirmation. HF-15 covers account readiness.
 
 ## Visual acceptance
 

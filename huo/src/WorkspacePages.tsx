@@ -1,6 +1,7 @@
 import {useEffect, useState} from "react";
-import {ArrowLeft, CheckCircle2, ChevronRight, Clock3, FileText, Keyboard, MessageSquare, Palette} from "lucide-react";
+import {ArrowLeft, CheckCircle2, ChevronRight, Clock3, Cpu, FileText, Keyboard, MessageSquare, Palette} from "lucide-react";
 import {useLabels} from "./controlsContext";
+import {ModelFields} from "./ModelFields";
 import {AppearanceOptions} from "./AppearancePanel";
 import {Button} from "./source/button";
 import {Kbd} from "./source/kbd";
@@ -29,16 +30,19 @@ type Page = {place:Place; go:(place:Place)=>void};
 
 function SettingsPage({place,go}:Page) {
   const t = useLabels();
+  const models = place.id === "models";
   const keys = place.id === "shortcuts";
   return <div className="settings-page">
     <nav {...workspaceAreaProps("settings",10)} aria-label={t.settings}>
-      <Button data-settings-section="" variant="ghost" aria-current={!keys ? "page" : undefined}
+      <Button data-settings-section="" variant="ghost" aria-current={!keys && !models ? "page" : undefined}
         onClick={()=>go({view:"settings"})}><Palette/>{t.appearance}</Button>
       <Button data-settings-section="" variant="ghost" aria-current={keys ? "page" : undefined}
         onClick={()=>go({view:"settings",id:"shortcuts"})}><Keyboard/>{t.shortcuts}</Button>
+      <Button data-settings-section="" variant="ghost" aria-current={models ? "page" : undefined}
+        onClick={()=>go({view:"settings",id:"models"})}><Cpu/>{t.modelDefaults}</Button>
     </nav>
-    <div {...workspaceAreaProps("preferences",20,keys ? t.shortcuts : t.appearance)}>
-      {keys ? <dl className="keys">
+    <div {...workspaceAreaProps("preferences",20,models ? t.modelDefaults : keys ? t.shortcuts : t.appearance)}>
+      {models ? <ModelFields view="settings"/> : keys ? <dl className="keys">
         {[[t.quick,"Ctrl+K"],[t.commands,">"],[t.projects,"Alt+P"],[t.chat,"Alt+C"],[t.hide,"Ctrl+B"],
           [t.focusNext,"F6"],[t.focusPrev,"Shift+F6"]].map(([label,key])=>
           <div key={key}><dt>{label}</dt><dd><Kbd>{key}</Kbd></dd></div>)}
@@ -51,11 +55,15 @@ export function WorkspacePage({place,go,resources}:Page & {resources:ResourceSta
   const t = useLabels();
   const {view,id} = place;
   if (view === "settings") return <SettingsPage place={place} go={go}/>;
+  if (view === "townhall" || view === "recurring") return <div className="resources" {...workspaceAreaProps(view,10,t[view])}>
+    <ModelFields view={view}/>
+  </div>;
   if (view !== "tasks" && view !== "files") return <p className="notice" role="status">{t.notFound}</p>;
   const items = resources.data?.[view];
   const selected = id && items?.find(item=>item.id === id);
   const status = (value:string)=>value === "queued" ? t.queued : t.finished;
   return <div className="resources" {...workspaceAreaProps(view,10,t[view])}>
+    {!id && view==="tasks" && <ModelFields view="tasks"/>}
     {id && <Button className="resource-back" variant="ghost" onClick={()=>go({view})}>
       <ArrowLeft/>{t[view]}</Button>}
     {resources.failed ? <div className="notice" role="alert">{t.resourceError}

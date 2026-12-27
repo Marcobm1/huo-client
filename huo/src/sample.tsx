@@ -4,6 +4,8 @@ import {sampleResources} from "./sampleResources";
 import {sampleDetails} from "./sampleDetails";
 import {earlierCount, findEarlier, samplePage} from "./sampleTimeline";
 import {sampleWorkEvents} from "./workEvents";
+import {ModelWorkspace} from "./ModelWorkspace";
+import {sampleModels} from "./sampleModels";
 import {App} from "./App";
 import {rows,messages, type History} from "./adapter";
 
@@ -101,4 +103,4 @@ const demo: History = {
   async read(id,signal) { return readPage(id,signal); },
   async older(id,before,signal) { return readPage(id,signal,before); },
 };
-createRoot(document.getElementById("root")!).render(<App details={sampleDetails} resources={sampleResources} history={demo} sample/>);
+createRoot(document.getElementById("root")!).render(<ModelWorkspace source={sampleModels}><App details={sampleDetails} resources={sampleResources} history={demo} sample/></ModelWorkspace>);
