@@ -14,7 +14,7 @@ test("map only the fields displayed in the pilot", () => {
       found:"Relevant words"}
   ]);
   assert.deepEqual(messages("a",{id:"a",messages:[{id:1,role:"user",content:"<b>hi</b>",reasoning:"omit"}]}),
-    [{id:1,role:"user",text:"<b>hi</b>"}]);
+    [{id:1,role:"user",text:"<b>hi</b>",at:0}]);
   assert.deepEqual(messages("a",{id:"a",messages:[]}),[]);
   assert.deepEqual(rows({threads:[]}),[]);
 });

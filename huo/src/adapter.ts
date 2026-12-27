@@ -25,10 +25,11 @@ export type Card = Readonly<{
   said: {role: "user" | "assistant"; text: string} | null;
   pulls: {number: number; title: string; merged: boolean}[];
 }>;
-export type Message = Readonly<{id: number; role: "user" | "assistant"; text: string}>;
+export type Message = Readonly<{id: number; role: "user" | "assistant"; text: string; at: number}>;
 export type History = {
   list(signal: AbortSignal, archived?: boolean, includeDone?: boolean, onCounts?: (counts: Counts) => void): Promise<Row[]>;
   read(id: string, signal: AbortSignal): Promise<Message[]>;
+  older(id: string, before: number, signal: AbortSignal): Promise<Message[]>;
   card(id: string, signal: AbortSignal): Promise<Card>;
   search(query: string, signal: AbortSignal): Promise<Row[]>;
 };
@@ -117,15 +118,15 @@ export function card(input: unknown): Card {
 export function messages(id: string, input: unknown): Message[] {
   const t = record(input);
   if (t.id !== validId(id) || !Array.isArray(t.messages)) throw new Error("Invalid history");
-  const seen = new Set<number>();
+  let previous = 0;
   return t.messages.map(raw => {
     const m = record(raw);
-    if (typeof m.id !== "number" || !Number.isSafeInteger(m.id) || seen.has(m.id)
+    if (typeof m.id !== "number" || !Number.isSafeInteger(m.id) || m.id <= previous
       || (m.role !== "user" && m.role !== "assistant") || typeof m.content !== "string") {
       throw new Error("Unsupported message");
     }
-    seen.add(m.id);
-    return {id: m.id, role: m.role, text: m.content};
+    previous = m.id;
+    return {id: m.id, role: m.role, text: m.content, at: seconds(m.created_at)};
   });
 }
 async function request(signal: AbortSignal, suffix: string): Promise<unknown> {
@@ -153,6 +154,16 @@ export const history: History = {
     return result;
   },
   async read(id, signal) { return messages(id, await request(signal, "/" + validId(id))); },
+  async older(id, before, signal) {
+    if (!Number.isSafeInteger(before) || before <= 0) throw new Error("Invalid message cursor");
+    const page = record(await request(signal, "/" + validId(id) + "/messages?before=" + before));
+    if (page.before !== before || !Array.isArray(page.messages) || page.messages.length > 100) {
+      throw new Error("Invalid history page");
+    }
+    const items = messages(id, page);
+    if (items.length && items[items.length - 1].id >= before) throw new Error("Overlapping history page");
+    return items;
+  },
   async card(id, signal) { return card(await request(signal, "/" + validId(id) + "/card")); },
   async search(query, signal) {
     const q = query.trim();

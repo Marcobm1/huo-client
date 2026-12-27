@@ -2,6 +2,7 @@
 import {createRoot} from "react-dom/client";
 import {sampleResources} from "./sampleResources";
 import {sampleDetails} from "./sampleDetails";
+import {earlierCount, findEarlier, samplePage} from "./sampleTimeline";
 import {App} from "./App";
 import {rows,messages, type History} from "./adapter";
 
@@ -55,7 +56,7 @@ const samples = [
 ];
 const now = Math.floor(Date.now()/1000);
 const data = rows({threads:samples.map((thread,index)=>({
-  ...thread,msg_count:thread.text.length,branch:({
+  ...thread,msg_count:earlierCount(thread.id)+thread.text.length,branch:({
     "pilot-a":"layout",beacon:"arrivals",orchard:"garden",studio:"portfolio",guide:"accessibility",trail:"maps",
   } as Record<string,string>)[thread.id] ?? "main",
   machine:"STUDIO",group:index < 3 ? "Atlas" : "Ideas",pinned:!index,
@@ -65,6 +66,12 @@ const data = rows({threads:samples.map((thread,index)=>({
   done:thread.id === "northwind",archived:thread.id === "relay",
   snoozed_until:thread.id === "orchard" ? now+3600 : 0,
 }))});
+function readPage(id:string,signal:AbortSignal,before?:number) {
+  signal.throwIfAborted();
+  const index = samples.findIndex(sample=>sample.id === id);
+  if (index < 0) throw new Error("Missing sample");
+  return messages(id,{id,messages:samplePage(id,samples[index].text,data[index].updated,before)});
+}
 const demo: History = {
   async list(signal,archived,includeDone,onCounts) {
     signal.throwIfAborted();
@@ -75,7 +82,7 @@ const demo: History = {
     signal.throwIfAborted();
     const needle = query.toLowerCase();
     return data.flatMap((row,i)=>{
-      const found = samples[i].text.find(text=>text.toLowerCase().includes(needle));
+      const found = samples[i].text.find(text=>text.toLowerCase().includes(needle)) ?? findEarlier(row.id,needle);
       const label = [row.project,row.title,row.model,row.group,row.branch].join(" ").toLowerCase();
       return found || label.includes(needle) ? [{...row,found:found ?? ""}] : [];
     });
@@ -86,10 +93,7 @@ const demo: History = {
     return {said:text ? {role:"assistant",text} : null,
       pulls:(await sampleDetails.read(id,signal)).pulls.slice(0,3)};
   },
-  async read(id) {
-    const item = samples.find(sample => sample.id === id);
-    if (!item) throw new Error("Missing sample");
-    return messages(id,{id,messages:item.text.map((content,i) => ({id:i+1,role:i%2 ? "assistant":"user",content}))});
-  },
+  async read(id,signal) { return readPage(id,signal); },
+  async older(id,before,signal) { return readPage(id,signal,before); },
 };
 createRoot(document.getElementById("root")!).render(<App details={sampleDetails} resources={sampleResources} history={demo} sample/>);

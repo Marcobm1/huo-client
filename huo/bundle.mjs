@@ -1,3 +1,4 @@
+import {webListPlugin} from "./webList.mjs";
 import {build} from "esbuild";
 import {createHash} from "node:crypto";
 import {readFileSync, copyFileSync, writeFileSync, readdirSync} from "node:fs";
@@ -13,7 +14,7 @@ const css = readFileSync("dist/assets/client.css", "utf8");
 const font = '@font-face{font-family:"Inter Variable";font-weight:100 900;font-display:swap;src:url(data:font/woff2;base64,'+inter+') format("woff2")}';
 writeFileSync("dist/assets/client.css", font + css);
 const result = await build({
-  entryPoints: ["src/main.tsx"], outfile: "dist/assets/client.js", bundle: true,
+  plugins:[webListPlugin], entryPoints: ["src/main.tsx"], outfile: "dist/assets/client.js", bundle: true,
   minify: true, legalComments: "inline", target: "es2022", platform: "browser",
   jsx: "automatic", define: {"process.env.NODE_ENV": '"production"'}, metafile: true,
   tsconfig: "tsconfig.json",
@@ -37,7 +38,9 @@ for (const file of inputs) {
   notices.push(pkg + " " + info.version + "\n" + readFileSync(root + license,"utf8"));
 }
 const retained = result.metafile.outputs["dist/assets/client.js"].inputs;
-for (const file of ["ComposerSurface.tsx","button.tsx","threadSidebarWidth.ts","cn.ts",
+assert(retained["node_modules/@legendapp/list/react.mjs"]?.bytesInOutput > 0);
+for (const file of ["MessagesTimeline.tsx","MessagesTimeline.logic.ts","TimelineOverlays.tsx","scrollAnchor.ts",
+  "threadFind.ts","useTimelinePositionRestore.ts","timelineScrollAnchoring.ts","ComposerSurface.tsx","button.tsx","threadSidebarWidth.ts","cn.ts",
   "RightPanelTabs.tsx","panel-tab-close-button.tsx","observeResize.ts","ThreadDetailsControl.tsx",
   "ThreadDetailsSection.tsx","threadDetailsPanelStyles.ts","ThreadDetailsCard.tsx","threadDetailsCardLayout.ts",
   "rightPanelLayout.ts","RightPanelSheet.tsx","SideThreadPane.tsx",
