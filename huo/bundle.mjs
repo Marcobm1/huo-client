@@ -36,7 +36,9 @@ for (const file of inputs) {
   notices.push(pkg + " " + info.version + "\n" + readFileSync(root + license,"utf8"));
 }
 const retained = result.metafile.outputs["dist/assets/client.js"].inputs;
-for (const file of ["ComposerSurface.tsx","button.tsx","threadSidebarWidth.ts","cn.ts"]) {
+for (const file of ["ComposerSurface.tsx","button.tsx","threadSidebarWidth.ts","cn.ts",
+  "command.tsx","autocomplete.tsx","dialog.tsx","menu.tsx","input.tsx","popover.tsx",
+  "sheet.tsx","tooltip.tsx","spinner.tsx","visibleAnimation.ts"]) {
   assert(retained["src/source/" + file]?.bytesInOutput > 0, "Missing component in bundle: " + file);
 }
 for (const output of Object.values(result.metafile.outputs)) assert.equal(output.imports.length,0);

@@ -1,12 +1,13 @@
-import {useRef, useSyncExternalStore} from "react";
-import {Check, Monitor, Moon, Settings2, Sun, X} from "lucide-react";
+import {useSyncExternalStore} from "react";
+import {Check, Monitor, Moon, Settings2, Sun} from "lucide-react";
+import {Hint} from "./Controls";
+import {Dialog, DialogPopup, DialogTitle, DialogTrigger} from "./source/dialog";
 import {Button} from "./source/button";
 import {palettes, sizes, type Preferences} from "./preferences";
 import type catalogue from "./catalogue.json";
 
 const store = window.huoAppearance;
 export function AppearancePanel({t}: {t:typeof catalogue.en}) {
-  const panel = useRef<HTMLDialogElement>(null);
   const {prefs, failed} = useSyncExternalStore(store.subscribe, store.value);
   const labels = {s:t.small, "":t.regular, l:t.large, xl:t.xl};
   const modes = [["auto", t.system, Monitor], ["light", t.day, Sun], ["dark", t.night, Moon]] as const;
@@ -20,15 +21,14 @@ export function AppearancePanel({t}: {t:typeof catalogue.en}) {
       </select>
     </label>;
   }
-  return <>
-    <Button title={t.appearance} aria-label={t.appearance} aria-haspopup="dialog" size="icon" variant="ghost"
-      onClick={() => panel.current?.showModal()}><Settings2/></Button>
-    {/* React propagates the native cancel event to the mobile drawer. Only close this dialog. */}
-    <dialog className="appearance" ref={panel} aria-label={t.appearance} onCancel={e => e.stopPropagation()}>
-      <div className="settings-title">
-        <h2>{t.appearance}</h2>
-        <Button size="icon" variant="ghost" aria-label={t.close} onClick={() => panel.current?.close()}><X/></Button>
-      </div>
+  return <Dialog>
+    <Hint label={t.appearance}>
+      <DialogTrigger aria-label={t.appearance} render={<Button size="icon" variant="ghost"/>}>
+        <Settings2/>
+      </DialogTrigger>
+    </Hint>
+    <DialogPopup className="appearance" aria-label={t.appearance}>
+      <div className="settings-title"><DialogTitle>{t.appearance}</DialogTitle></div>
       <div className="options">
         <fieldset><legend>{t.theme}</legend>
           <div className="modes">
@@ -61,6 +61,6 @@ export function AppearancePanel({t}: {t:typeof catalogue.en}) {
         {failed && <p role="status">{t.unsaved}</p>}
         <Button className="reset" variant="ghost" onClick={store.reset}>{t.reset}</Button>
       </div>
-    </dialog>
-  </>;
+    </DialogPopup>
+  </Dialog>;
 }

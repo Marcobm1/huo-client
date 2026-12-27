@@ -35,14 +35,10 @@
 }
 
 .appearance {
-  color:var(--foreground); background:var(--dialog-surface); padding:0; border:1px solid var(--border);
-  width:min(26rem,calc(100vw - 24px)); max-width:100%; max-height:calc(100dvh - 26px);
-  display:none; margin:auto; border-radius:1rem; box-shadow:0 12px 48px rgb(0 0 0/.2);
+  width:min(26rem,100%); max-height:calc(100dvh - 26px);
   font-size:.875rem; overflow:hidden;
 }
-.appearance[open] { display:flex; flex-direction:column; }
-.settings-title { display:flex; align-items:center; justify-content:space-between; padding:.5rem .75rem .5rem 1rem;
-  border-bottom:1px solid var(--border); }
+.settings-title { padding:1rem 3.25rem 1rem 1rem; border-bottom:1px solid var(--border); }
 .settings-title h2 { font-weight:600; }
 .appearance .options { padding:1rem; min-height:0; overflow:auto; overscroll-behavior:contain; }
 .options fieldset { margin:0 0 .875rem; min-width:0; }

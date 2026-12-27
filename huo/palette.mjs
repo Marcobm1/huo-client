@@ -25,15 +25,24 @@ export function defaultPalette(css) {
   assert(glass, "Original backdrop utility changed");
   const lane = css.match(/\.chat-composer-lane \{[^}]*\}/);
   assert(lane, "Original composer gutter changed");
+  // These utilities contain indented variants. Copy through their top-level brace.
+  const overlays = ["dialog-glass", "dialog-backdrop", "dropdown-glass", "visible-animate-spin"].map(name => {
+    const start = css.indexOf("@utility " + name + " {");
+    const end = css.indexOf("\n}", start);
+    assert(start >= 0 && end > start, "Missing control utility: " + name);
+    return css.slice(start,end+2);
+  });
   return [
-    glass[0], lane[0],
+    glass[0], lane[0], ...overlays,
     ":root {",
+    select(css, "contrast-command-selected contrast-command-highlight"),
+    select(base, "z-sheet command-content-inset command-shell-inset floating-content-inset app-scrollbar-thumb-hover"),
     select(css, "color-zinc-25 font-sans font-mono shadow-composer"),
     select(base, "app-scrollbar-width control-radius sidebar-content-inset sidebar-row-content-inset glass-blur glass-opacity glass-saturation chat-content-max-width thread-details-panel-width appearance-contrast-border-boost app-scrollbar-thumb"),
     select(paper, roles + " primary-foreground ring secondary-label"),
     "}",
     ":root.dark {",
-    select(night, "glass-blur glass-saturation app-scrollbar-thumb"),
+    select(night, "app-scrollbar-thumb-hover glass-blur glass-saturation app-scrollbar-thumb"),
     select(dark, roles),
     "}",
     ':root[data-look="neutral"] [data-app-sidebar] {',
