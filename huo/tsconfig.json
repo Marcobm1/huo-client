@@ -7,7 +7,8 @@
     "lib": [
       "DOM",
       "DOM.Iterable",
-      "ES2022"
+      "ES2022",
+      "ES2023.Array"
     ],
     "noEmit": true,
     "resolveJsonModule": true,

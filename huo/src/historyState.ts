@@ -63,6 +63,7 @@ export function readAhead(history:History) {
   }
   return {
     stop,
+    older: history.older,
     get generation() {return generation;},
     card(id:string) {
       if (preview?.id === id) return preview;

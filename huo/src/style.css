@@ -5,6 +5,10 @@
 @import "./places.css";
 @import "./commands.css";
 @import "./inspector.css";
+@import "./timeline.css";
+@import "./timelineTools.css";
+@source "./Timeline.tsx";
+@source "./TimelineTools.tsx";
 @source "./PanelTabs.tsx";
 @source "./Inspector.tsx";
 @source "./Commands.tsx";
@@ -41,6 +45,8 @@
   --color-placeholder: var(--muted-foreground);
   --color-icon-muted: var(--muted-foreground);
   --color-muted: var(--muted);
+  --color-message: var(--message-surface);
+  --color-message-foreground: var(--foreground);
 }
 @utility shadow-composer { box-shadow:var(--shadow-composer); }
 :root {
@@ -114,38 +120,13 @@ h2 button { margin-left:auto; color:var(--muted-foreground); }
 footer { padding:10px 12px; gap:2px; color:var(--muted-foreground); }
 footer>span { flex:1; }
 .thread { min-height:0; flex:1; position:relative; }
-.timeline { height:100%; overflow:auto; overflow-anchor:none; scroll-padding-bottom:var(--dock-height); }
-.reading { padding-block:22px var(--dock-height); }
 .lane-probe { visibility:hidden; position:absolute; pointer-events:none; height:0;
   box-sizing:content-box; width:var(--chat-content-max-width); padding-left:.75rem; }
 @media (min-width:640px) { .lane-probe { padding-left:3rem; } }
-article { position:relative; margin-bottom:1.25rem; font-size:var(--chat-size,.875rem); line-height:1.625; }
-.body { white-space:pre-wrap; overflow-wrap:anywhere; }
-article[data-role=user] .body { width:fit-content; max-width:88%;
-  padding:10px 15px; background:var(--message-surface); border-radius:16px; }
-.copy { display:flex; gap:4px; align-items:center; color:var(--muted-foreground); width:fit-content; font-size:0.75rem; }
-/* Keep copy reachable without reserving an empty action row under every message. */
-article { display:flex; align-items:flex-start; gap:4px; }
-article[data-role=user] { flex-direction:row-reverse; align-items:center; }
-article .body { min-width:0; }
-article .copy { flex-shrink:0; }
-article .copy span { position:absolute; bottom:100%; right:0; max-width:100%;
-  border-radius:6px; background:var(--card); padding:3px 8px; }
-article[data-role=assistant] .body { color:color-mix(in srgb,var(--foreground) var(--answer-opacity),transparent); }
-article[data-role=assistant] .copy { margin-left:auto; }
-@media (hover:hover) {
-  article[data-role=assistant] { padding-right:40px; }
-  article[data-role=assistant] .copy { position:absolute; top:-5px; right:0; }
-  article:not(:hover):not(:focus-within) .copy { opacity:0; }
-}
-@media (hover:none) {
-  article { margin-bottom:18px; }
-  article .copy button { color:var(--muted-foreground); min-width:44px; min-height:44px; }
-}
 .notice { color:var(--muted-foreground); padding:40px 18px; margin:auto; display:grid; justify-items:center; gap:14px; text-align:center; }
 .dock { position:absolute; bottom:0; left:0; right:0; padding-bottom:max(20px,env(safe-area-inset-bottom));
   background:linear-gradient(to bottom,transparent 0%,var(--background) 94%); pointer-events:none; }
-.dock [data-slot=composer-shell],.jump { pointer-events:auto; }
+.dock [data-slot=composer-shell] { pointer-events:auto; }
 [data-slot=composer-host]:focus-within { outline:2px solid var(--focus); outline-offset:1px; }
 textarea { display:block; width:100%; padding:14px 15px 4px; resize:none; outline:none;
   line-height:1.375rem; font-size:var(--chat-size,.875rem); min-height:4.125rem; color:var(--foreground); }
@@ -164,8 +145,6 @@ textarea::placeholder { color:var(--muted-foreground); }
 [data-slot=command-item] svg { flex:none; }
 [data-slot=command-footer] span { display:inline-flex; gap:4px; align-items:center; font-size:.75rem; }
 [data-slot=command-footer] svg { width:.875rem; height:.875rem; }
-.jump { background:var(--card); border:1px solid var(--border); border-radius:50%;
-  position:absolute; top:-46px; left:calc((100% - var(--chat-lane-inset-end,0px))/2); transform:translateX(-50%); }
 [data-slot=sheet-backdrop] { backdrop-filter:var(--glass-backdrop-filter,blur(4px)); }
 @media (max-width:767px) {
   header { gap:4px; padding-right:calc(var(--workspace-native-controls-inset) + 6px); border-bottom:1px solid var(--border); }
@@ -184,7 +163,6 @@ textarea::placeholder { color:var(--muted-foreground); }
   .search-bar button[data-slot] { min-width:max(44px,2.75rem); }
   button[data-slot] { min-width:44px; min-height:44px; }
   [data-slot=menu-radio-item],[data-slot=command-item] { min-height:44px; }
-  .jump { top:-52px; }
 }
 
 @media (max-width:420px) {

@@ -70,6 +70,16 @@
     "apps/web/src/components/RightPanelSheet.tsx": "940eec8190aa93e5cc551aad28b00e6aa289ad7276c8b91d2b3690ca57276c6f",
     "apps/web/src/components/ui/panel-tab-close-button.tsx": "452eba0643c16a698cac662fe8ec8aada533b863a950490b59d04144d58fee9f",
     "apps/web/src/lib/observeResize.ts": "9990dd2575bece0853a13ddade42c68a5520eacd1b810de88d4aba86a2cb25dc",
-    "apps/web/src/hooks/usePreviewPanelInlineSize.ts": "d28b8eceaf2b4c39be7dc122dffb0bed51ab9a2684dd5af6e7c055fa79a8d1bf"
+    "apps/web/src/hooks/usePreviewPanelInlineSize.ts": "d28b8eceaf2b4c39be7dc122dffb0bed51ab9a2684dd5af6e7c055fa79a8d1bf",
+    "apps/web/src/components/chat/MessagesTimeline.tsx": "b0cc60aef479822e23d77a566bef06238e16dc4e10da620a1fc12b639d549ced",
+    "apps/web/src/components/chat/MessagesTimeline.logic.ts": "4eaeec6f33dde413cdf0fc482771aff63484fb78985a24f34c26e73a5222f612",
+    "apps/web/src/components/chat/TimelineOverlays.tsx": "ff4c364b43d56a9c8c2ee5e35e66c55f95c6efbe2b502afada4251e96a3facdc",
+    "apps/web/src/components/chat/TimelineUserMessageRow.tsx": "ec1f2da19d7f06c6a3916ffa84d24c6013508a0f5fc76abe57244704109ddca9",
+    "apps/web/src/components/chat/TimelineAssistantRows.tsx": "29893e9148ff861345bf242eb0b42dd63517f0fe84dddb4eaf883518950affee",
+    "apps/web/src/components/chat/threadFind.ts": "f202108868223aa706857a979dac1779217c7b78a55e8c431d4194780752eada",
+    "apps/web/src/components/chat/timelineScrollAnchoring.ts": "4bc4497d7ff3effae458be5504c9ca1646597c04bfd17b97c6b42402711e6d09",
+    "patches/@legendapp__list@3.9.0.patch": "560b24cd45180040da0d999cd8beeabf03d840c2ba84d29b3a51869b84b2d3ef",
+    "apps/web/src/components/chat/useTimelinePositionRestore.ts": "2991c4950b682d874d1e9a9f3f82bf3a85c3e78bed6337dd9633226ad891b801",
+    "packages/client-runtime/src/work-log/scrollAnchor.ts": "07b0ce610159dc866567f78a12aa73352670c123315711cd398d38b407a5c9aa"
   }
 }

@@ -35,7 +35,7 @@ export function defaultPalette(css) {
   const geometry = extract("  --workspace-topbar-height: 52px;", "  --workspace-titlebar-scroll-fade-height:");
   const gutters = extract("  --workspace-gutter: 0.75rem;", "  @variant dark {");
   // These utilities contain indented variants. Copy through their top-level brace.
-  const overlays = ["dialog-glass", "dialog-backdrop", "dropdown-glass", "visible-animate-spin"].map(name => {
+  const overlays = ["surface-glass", "dialog-glass", "dialog-backdrop", "dropdown-glass", "visible-animate-spin"].map(name => {
     const start = css.indexOf("@utility " + name + " {");
     const end = css.indexOf("\n}", start);
     assert(start >= 0 && end > start, "Missing control utility: " + name);
