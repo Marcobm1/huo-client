@@ -1,6 +1,7 @@
 // Static sample entry. Never embed profile data or an API in the downloadable preview.
 import {createRoot} from "react-dom/client";
 import {sampleResources} from "./sampleResources";
+import {sampleDetails} from "./sampleDetails";
 import {App} from "./App";
 import {rows,messages, type History} from "./adapter";
 
@@ -83,7 +84,7 @@ const demo: History = {
     signal.throwIfAborted();
     const text = samples.find(item=>item.id === id)?.text.at(-1);
     return {said:text ? {role:"assistant",text} : null,
-      pulls:id === "pilot-a" ? [{number:42,title:"Align the workspace",merged:true}] : []};
+      pulls:(await sampleDetails.read(id,signal)).pulls.slice(0,3)};
   },
   async read(id) {
     const item = samples.find(sample => sample.id === id);
@@ -91,4 +92,4 @@ const demo: History = {
     return messages(id,{id,messages:item.text.map((content,i) => ({id:i+1,role:i%2 ? "assistant":"user",content}))});
   },
 };
-createRoot(document.getElementById("root")!).render(<App resources={sampleResources} history={demo} sample/>);
+createRoot(document.getElementById("root")!).render(<App details={sampleDetails} resources={sampleResources} history={demo} sample/>);

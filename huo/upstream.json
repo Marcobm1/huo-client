@@ -58,6 +58,18 @@
     "apps/web/src/components/CommandPalette.logic.ts": "6ecd57c6be45a73d5535214b02490bb6e9cbdddfbdee59ecf0723087dcaf16d9",
     "apps/web/src/navigationHistory.ts": "1782b87f775c81fe96c95b19d5fe2231fa67b6a1c48b820ab797e8139ade4e83",
     "apps/web/src/components/ui/picker-row-content.tsx": "7e6270336bffc03a67484064600b58ce380711e14ad509e8114c05dd16792ac0",
-    "packages/shared/src/paletteSearch.ts": "fc3634a66aebd45bed5d1b34598e11371aeb2de9b910bcb2fdae83bae3823d54"
+    "packages/shared/src/paletteSearch.ts": "fc3634a66aebd45bed5d1b34598e11371aeb2de9b910bcb2fdae83bae3823d54",
+    "apps/web/src/components/chat/threadDetailsCardLayout.ts": "89b228040c5713505d3bf701a8227e28f42aea537482594af01c8bf9b2cdcaa5",
+    "apps/web/src/components/chat/ThreadDetailsCard.tsx": "cda276d053fcf1707ea9b74428ceec08cdc06d97bd2495a071b493c487021b30",
+    "apps/web/src/components/chat/ThreadDetailsControl.tsx": "2a750f65a34ac92c7ff20ef84f1fb9a79cc7f0b69121ba7f198699befef741cf",
+    "apps/web/src/components/chat/ThreadDetailsSection.tsx": "d7205e0aca501e6233c1e20b37bd389c11e6245123a96cabf3474a5edd50dfff",
+    "apps/web/src/components/chat/threadDetailsPanelStyles.ts": "e1171e5db3e57f96c1b0a8247277dd1f8124099fee2e587f8a4f6359bfb207a6",
+    "apps/web/src/components/chat/SideThreadPane.tsx": "535422debaa704c534cfb6096d4afc7ce75bfb4bf2f33b0abaee2e4f7bb0f59e",
+    "apps/web/src/rightPanelLayout.ts": "d1bfe668c469fd367b280baed21e1528812d2aaf912c32204517a7a3022a7c96",
+    "apps/web/src/components/RightPanelTabs.tsx": "b201f1eee773bc9807e0eb20dccaf1f3c5fbc22aaab9faa861c7cf79a8afb779",
+    "apps/web/src/components/RightPanelSheet.tsx": "940eec8190aa93e5cc551aad28b00e6aa289ad7276c8b91d2b3690ca57276c6f",
+    "apps/web/src/components/ui/panel-tab-close-button.tsx": "452eba0643c16a698cac662fe8ec8aada533b863a950490b59d04144d58fee9f",
+    "apps/web/src/lib/observeResize.ts": "9990dd2575bece0853a13ddade42c68a5520eacd1b810de88d4aba86a2cb25dc",
+    "apps/web/src/hooks/usePreviewPanelInlineSize.ts": "d28b8eceaf2b4c39be7dc122dffb0bed51ab9a2684dd5af6e7c055fa79a8d1bf"
   }
 }

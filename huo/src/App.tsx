@@ -1,6 +1,6 @@
 import {memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode} from "react";
 import {ArrowDown, Check, Copy, Globe, LockKeyhole, ArrowLeft, ArrowRight,
-  PanelRight, PencilLine, Trash2, X} from "lucide-react";
+  PanelRight, PanelsTopLeft, PencilLine, Trash2} from "lucide-react";
 import {CSPProvider} from "@base-ui/react/csp-provider";
 import {ComposerSurface, composerMainSurfaceClassName} from "./source/ComposerSurface";
 import {Button} from "./source/button";
@@ -16,7 +16,9 @@ import {requestWorkspaceFocus,workspaceAreaProps} from "./source/workspaceFocus"
 import type {Destination, Place} from "./routes";
 import type {Resources} from "./resources";
 import {Crumbs, FrameKeys} from "./Frame";
-import {useInterfaceSize} from "./frameSettings";
+import {Inspector} from "./Inspector";
+import {useInspector} from "./useInspector";
+import type {DetailsSource} from "./details";
 import {Places, Projects} from "./Places";
 import {Missing, type History, type Message, type Row} from "./adapter";
 import {AppearancePanel} from "./AppearancePanel";
@@ -24,7 +26,6 @@ import {HistoryPane} from "./History";
 import {useHistory} from "./historyState";
 import {ModelDetails, Tool, type Filter} from "./Controls";
 import {LabelsContext, useLabels} from "./controlsContext";
-import {Sheet, SheetPopup} from "./source/sheet";
 import {Spinner} from "./source/spinner";
 import {TooltipProvider} from "./source/tooltip";
 import catalogue from "./catalogue.json";
@@ -71,12 +72,13 @@ const Reading = memo(function Reading({messages, t}: {messages:Message[]; t:Labe
   </div>;
 });
 
-function Transcript({row, history, slots, t, inlineDetails}: {inlineDetails:boolean; row: Row; history: Pick<History,"read">; slots: Slots; t: Labels}) {
+function Transcript({row, history, slots, t, inlineDetails, covered}: {inlineDetails:boolean; covered:boolean; row: Row; history: Pick<History,"read">; slots: Slots; t: Labels}) {
   const [status,setStatus] = useState<Status>("loading");
   const [messages,setMessages] = useState<Message[]>([]);
   const [attempt,retry] = useState(0);
   const timeline = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
+  const anchor = useRef<{item:Element;offset:number}|null>(null);
   const [jump,setJump] = useState(false);
   const [slot] = useState<Slot>(() => slots.get(row.id) ?? {draft:""});
   const [draft,setDraft] = useState(slot.draft);
@@ -114,8 +116,23 @@ function Transcript({row, history, slots, t, inlineDetails}: {inlineDetails:bool
     if (!area || !canvas) return;
     const card = inlineDetails ? canvas.closest("main")?.querySelector("aside") : null;
     const probe = canvas.querySelector<HTMLElement>(".lane-probe")!;
-    let atEnd = area.scrollHeight - area.clientHeight - area.scrollTop <= 2;
-    const moved = () => { atEnd = area.scrollHeight - area.clientHeight - area.scrollTop <= 2; };
+    // Keep the first visible message in place as a sibling opens or folds.
+    // Use a binary search so scrolling never walks the entire conversation.
+    const messages = area.getElementsByTagName("article");
+    function moved() {
+      if (!area) return;
+      const top = area.getBoundingClientRect().top;
+      let first = 0, end = messages.length;
+      while (first < end) {
+        const mid = (first+end) >>> 1;
+        if (messages[mid].getBoundingClientRect().bottom <= top) first = mid+1;
+        else end = mid;
+      }
+      const item = messages[first];
+      anchor.current = item && area.scrollHeight-area.clientHeight-area.scrollTop > 2
+        ? {item,offset:item.getBoundingClientRect().top-top} : null;
+    }
+    if (!anchor.current) moved();
     const measure = () => {
       const gutter = area.offsetWidth - area.clientWidth;
       const lane = chatLane({width:area.clientWidth},parseFloat(getComputedStyle(probe).paddingLeft),
@@ -123,7 +140,10 @@ function Transcript({row, history, slots, t, inlineDetails}: {inlineDetails:bool
         card ? {left:card.getBoundingClientRect().left - canvas.getBoundingClientRect().left} : null);
       canvas.style.setProperty("--chat-timeline-gutter",gutter+"px");
       canvas.style.setProperty("--chat-lane-inset-end",(lane.insetEnd + gutter)+"px");
-      if (atEnd) area.scrollTop = area.scrollHeight;
+      const saved = anchor.current;
+      if (saved && area.contains(saved.item)) {
+        area.scrollTop += saved.item.getBoundingClientRect().top-area.getBoundingClientRect().top-saved.offset;
+      } else area.scrollTop = area.scrollHeight;
       setJump(area.scrollHeight - area.clientHeight - area.scrollTop > 96);
     };
     measure();
@@ -140,7 +160,7 @@ function Transcript({row, history, slots, t, inlineDetails}: {inlineDetails:bool
 
   if (status !== "ready") return <Notice loading={status === "loading"} label={t[status]} t={t}
     retry={status === "loading" ? undefined : () => retry(v => v + 1)} />;
-  return <div className="thread" data-chat-canvas="">
+  return <div className="thread" data-chat-canvas="" inert={covered}>
     <div className="lane-probe" aria-hidden="true"/>
     <div {...workspaceAreaProps("conversation",10)} className="timeline messages-timeline-scroll" ref={timeline} role="region" tabIndex={0} aria-label={t.messages}>
       <Reading messages={messages} t={t}/>
@@ -178,7 +198,7 @@ function SidebarTop({view,onNavigate,children}: {
   </div>;
 }
 
-export function App({history, resources, sample = false}: {history:History;resources:Resources;sample?:boolean}) {
+export function App({history, resources, details, sample = false}: {history:History;resources:Resources;details:DetailsSource;sample?:boolean}) {
   const [language,setLanguage] = useState<"es"|"en">(() => navigator.language.startsWith("es") ? "es" : "en");
   const t = catalogue[language];
   const {place,go,back,forward} = useNavigation();
@@ -187,15 +207,13 @@ export function App({history, resources, sample = false}: {history:History;resou
   const items = useResources(resources,commands || view === "tasks" || view === "files");
   const lastChat = useRef<string|undefined>(undefined);
   const main = useRef<HTMLElement>(null);
-  const interfaceSize = useInterfaceSize();
-  const [inline,setInline] = useState(false);
-  const [details,setDetails] = useState(false);
   const [query,setQuery] = useState("");
   const model = useHistory(history,query);
   const {rows,state,retry} = model;
   const [slots] = useState<Slots>(() => new Map());
   const [filter,setFilter] = useState<Filter>("allThreads");
   const selected = view === "chat" ? (id ? rows.find(row=>row.id === id) : rows[0]) : undefined;
+  const panel = useInspector(main,selected?.id);
   const select = useCallback((next:string) => go({view:"chat", id:next}),[go]);
   const navigate = (next:Destination) => go({view:next,id:next === "chat" ? lastChat.current : undefined});
   const showProject = (name?:string) => go({view:"projects",project:name});
@@ -247,16 +265,6 @@ export function App({history, resources, sample = false}: {history:History;resou
   };
 
   useLayoutEffect(() => {document.documentElement.lang = language;}, [language]);
-  useLayoutEffect(() => {
-    const pane = main.current!;
-    const observer = new ResizeObserver(() => {
-      // A wide history can leave the chat narrower than the window.
-      setInline(pane.clientWidth >= 60 * interfaceSize);
-    });
-    observer.observe(pane);
-    return () => observer.disconnect();
-  },[interfaceSize]);
-  useLayoutEffect(()=>{setDetails(false);},[inline,view]);
   const sidebar = <>
     <SidebarTop view={view} onNavigate={navigate}>
       <div className="steps">
@@ -271,18 +279,20 @@ export function App({history, resources, sample = false}: {history:History;resou
       <AppearancePanel t={t}/>
     </footer>
   </>;
-  const panel = selected && <aside {...workspaceAreaProps("panel",30)} aria-label={t.details}>
-    <h2>{t.details}<Tool label={t.close} onClick={() => setDetails(false)}><X/></Tool></h2>
-    <dl>{[[t.project,selected.project],[t.provider,providers[selected.agent] ?? selected.agent],
-      [t.model,selected.model],[t.messages,String(selected.count)]].map(([key,val]) =>
-        <div key={key}><dt>{key}</dt><dd dir="auto">{val || t.unknown}</dd></div>)}</dl>
-  </aside>;
   return <CSPProvider disableStyleElements><LabelsContext value={t}><TooltipProvider>
     <AppSidebarLayout sidebar={sidebar}>
       <WorkspaceFocus/>
       <FrameKeys onNavigate={navigate}/>
-      <SidebarInset ref={main}>
-        <header className={[headerClass,titlebarClass,COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS].join(" ")}>
+      <SidebarInset ref={main} style={{paddingRight:panel.inset}} onKeyDown={event=>{
+        if (event.key !== "Escape" || event.defaultPrevented || event.repeat || event.nativeEvent.isComposing ||
+          !(event.target instanceof HTMLElement) || !event.target.closest("[data-thread-details-panel],.child-panel") ||
+          event.target.closest("[role=dialog]")) return;
+        event.preventDefault();
+        if (panel.maximized) panel.toggleMaximize();
+        else panel.dismiss();
+      }}>
+        <div ref={panel.probe} className="card-measure" aria-hidden="true"/>
+        <header inert={panel.maximized} className={[headerClass,titlebarClass,COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS].join(" ")}>
           <Crumbs chat={view === "chat"} title={title} parent={parent} onParent={onParent}/>
           <span className="lock"><LockKeyhole size={13}/><span>{t.readOnly}</span></span>
           <Commands rows={model.stored} selected={selected?.id} open={commands} setOpen={setCommands}
@@ -291,8 +301,10 @@ export function App({history, resources, sample = false}: {history:History;resou
               setQuery("");
               setFilter("allThreads");
             }}/>
-          {view === "chat" && <Tool label={t.details} disabled={!selected} active={details}
-            onClick={() => setDetails(!details)}><PanelRight/></Tool>}
+          {!!panel.state.tabs.length && <Tool label={panel.child ? t.collapsePanel : t.showPanel}
+            onClick={panel.togglePanel} active={panel.child}><PanelsTopLeft/></Tool>}
+          {view === "chat" && <Tool label={t.details} disabled={!selected} active={panel.card}
+            onClick={panel.toggleDetails}><PanelRight/></Tool>}
         </header>
         {view !== "chat" && view !== "projects" ? <WorkspacePage place={place} go={go} resources={items}/> :
           state !== "ready" ? <Notice loading={state === "loading"} t={t} label={t[state]}
@@ -303,17 +315,13 @@ export function App({history, resources, sample = false}: {history:History;resou
               requestWorkspaceFocus({area:"composer",restore:false});
               select(next);
             }}/> :
-          selected ? <Transcript key={selected.id} row={selected} history={model.ahead} slots={slots} t={t} inlineDetails={inline && details}/> :
+          selected ? <Transcript key={selected.id} row={selected} history={model.ahead} slots={slots} t={t} inlineDetails={panel.inline} covered={panel.maximized}/> :
           id ? <Notice t={t} loading={missing === "loading"} label={t[missing]}
             retry={missing === "unavailable" ? ()=>tryAgain(n=>n+1) : undefined}/> :
           <Notice t={t} label={t.noThreads}/>}
-        {inline && details && panel}
+        {selected && (panel.card || panel.child) &&
+          <Inspector key={selected.id} row={selected} panel={panel} source={details}/>}
       </SidebarInset>
-      {!inline && <Sheet open={details} onOpenChange={setDetails}>
-        <SheetPopup className="drawer" side="right" showCloseButton={false} aria-label={t.details}>
-          {panel}
-        </SheetPopup>
-      </Sheet>}
     </AppSidebarLayout>
   </TooltipProvider></LabelsContext></CSPProvider>;
 }

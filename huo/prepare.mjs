@@ -6,6 +6,8 @@ import {prepareMarks} from "./providerMarks.mjs";
 import {prepareHistory} from "./history.mjs";
 import {prepareCommands} from "./commands.mjs";
 import {prepareFocus} from "./focus.mjs";
+import {prepareTabs} from "./tabs.mjs";
+import {prepareDetails} from "./details.mjs";
 import {prepareFrame} from "./frame.mjs";
 import {defaultPalette} from "./palette.mjs";
 
@@ -39,7 +41,7 @@ writeFileSync("src/source/default.css", defaultPalette(source.get("index.css")))
 // Preserve each primitive's markup, focus and portal lifecycle. Only adapt the
 // application-only imports at this boundary. No translation or host runtime.
 for (const [file, text] of source) {
-  if (["button.tsx","sidebar.tsx","sidebarState.ts"].includes(file) || !/\.(ts|tsx)$/.test(file)) continue;
+  if (["button.tsx","sidebar.tsx","sidebarState.ts","panel-tab-close-button.tsx"].includes(file) || !/\.(ts|tsx)$/.test(file)) continue;
   if (!Object.hasOwn(manifest.sha256, "apps/web/src/components/ui/" + file)
       && file !== "visibleAnimation.ts") continue;
   const local = text
@@ -83,3 +85,5 @@ prepareCommands(source,save);
 prepareFocus(source,save);
 prepareMarks(source,save);
 prepareHistory(source,save);
+prepareDetails(source,save);
+prepareTabs(source,save);

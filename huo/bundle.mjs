@@ -38,6 +38,9 @@ for (const file of inputs) {
 }
 const retained = result.metafile.outputs["dist/assets/client.js"].inputs;
 for (const file of ["ComposerSurface.tsx","button.tsx","threadSidebarWidth.ts","cn.ts",
+  "RightPanelTabs.tsx","panel-tab-close-button.tsx","observeResize.ts","ThreadDetailsControl.tsx",
+  "ThreadDetailsSection.tsx","threadDetailsPanelStyles.ts","ThreadDetailsCard.tsx","threadDetailsCardLayout.ts",
+  "rightPanelLayout.ts","RightPanelSheet.tsx","SideThreadPane.tsx",
   "CommandPaletteContent.tsx","CommandPalette.logic.ts","paletteSearch.ts","navigationHistory.ts",
   "workspaceFocus.ts","ownerWindow.ts","picker-row-content.tsx","command.tsx","autocomplete.tsx","dialog.tsx","menu.tsx","input.tsx","popover.tsx",
   "sheet.tsx","tooltip.tsx","spinner.tsx","visibleAnimation.ts",
