@@ -23,8 +23,17 @@ export function defaultPalette(css) {
   const nav = "sidebar foreground muted-foreground border sidebar-row-hover sidebar-row-active";
   const glass = css.match(/@utility glass-backdrop \{[^}]*\}/);
   assert(glass, "Original backdrop utility changed");
-  const lane = css.match(/\.chat-composer-lane \{[^}]*\}/);
-  assert(lane, "Original composer gutter changed");
+  function extract(first,last) {
+    const start = css.indexOf(first);
+    const end = css.indexOf(last,start);
+    assert(start >= 0 && end > start,"Original frame rule changed: " + first);
+    return css.slice(start,end);
+  }
+  const lanes = extract("@layer components {\n  .chat-composer-lane {", "/* A workspace area with no control");
+  const content = extract("  .chat-content-lane {","  /* ChatCanvas sets these");
+  const drag = extract(".drag-region {\n  -webkit-app-region: drag;", "/* Keep parent scrollbar");
+  const geometry = extract("  --workspace-topbar-height: 52px;", "  --workspace-titlebar-scroll-fade-height:");
+  const gutters = extract("  --workspace-gutter: 0.75rem;", "  @variant dark {");
   // These utilities contain indented variants. Copy through their top-level brace.
   const overlays = ["dialog-glass", "dialog-backdrop", "dropdown-glass", "visible-animate-spin"].map(name => {
     const start = css.indexOf("@utility " + name + " {");
@@ -33,8 +42,8 @@ export function defaultPalette(css) {
     return css.slice(start,end+2);
   });
   return [
-    glass[0], lane[0], ...overlays,
-    ":root {",
+    glass[0], lanes, content, drag, ...overlays,
+    ":root {", geometry, gutters,
     select(css, "contrast-command-selected contrast-command-highlight"),
     select(base, "z-sheet command-content-inset command-shell-inset floating-content-inset app-scrollbar-thumb-hover"),
     select(css, "color-zinc-25 font-sans font-mono shadow-composer"),
