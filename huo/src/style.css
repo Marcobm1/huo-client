@@ -3,6 +3,9 @@
 @import "./looks.css";
 @import "./appearance.css";
 @import "./places.css";
+@import "./commands.css";
+@source "./Commands.tsx";
+@source "./WorkspacePages.tsx";
 @source "./source";
 @import "./history.css";
 @source "./Frame.tsx";

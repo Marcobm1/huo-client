@@ -1,5 +1,6 @@
 import {memo, useEffect, useLayoutEffect, useState, type CSSProperties} from "react";
 import {LayoutGrid} from "lucide-react";
+import type {Destination} from "./routes";
 import {ProjectMonogram} from "./source/ProjectMonogram";
 import {deriveProjectIdentity} from "./source/projectIdentity";
 import {useLabels} from "./controlsContext";
@@ -83,8 +84,6 @@ export function SidebarControl() {
     {unsaved && <div className="layout-warning" role="status">{t.sidebarStorage}</div>}
   </>;
 }
-
-export type Destination = "projects"|"chat";
 
 export function FrameKeys({onNavigate}: {onNavigate:(view:Destination)=>void}) {
   const {toggleSidebar,setOpenMobile} = useSidebar();

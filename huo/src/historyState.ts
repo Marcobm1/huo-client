@@ -158,6 +158,9 @@ export function useHistory(history:History, query:string) {
       setExtra(old=>old[section] ? old : {...old,[section]:true});
     }
   };
+  const includeInactive = useCallback(()=>{
+    setExtra(old=>old.settled && old.archived ? old : {settled:true,archived:true});
+  },[]);
   const hits = useMemo(()=>new Map((term && search.query === term ? search.rows : []).map(r=>[r.id,r])),[term,search]);
   // Remember opened search results for tab history, never every query or excerpt.
   const remember = useCallback((row:Row)=>{
@@ -189,7 +192,7 @@ export function useHistory(history:History, query:string) {
     for (const row of items) if (hits.has(row.id)) remember(hits.get(row.id)!);
     dispatch({change,ids:items.map(r=>r.id),now:Date.now()/1000});
   },[hits,remember]);
-  return {state,stale,retry,rows,stored,totals,now,hits,loadSection,remember,ahead,act,dispatch,
+  return {state,stale,retry,rows,stored,totals,now,hits,loadSection,includeInactive,remember,ahead,act,dispatch,
     changed:!!edits.previous,searchError:term === search.query && search.error};
 }
 export type HistoryModel = ReturnType<typeof useHistory>;

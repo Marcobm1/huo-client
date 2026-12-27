@@ -1,11 +1,8 @@
-import {useEffect, useRef, useState, type ReactElement, type ReactNode} from "react";
-import {ArrowDown, ArrowUp, Check, ChevronDown, CornerDownLeft, ListFilter,
-  LockKeyhole, MessageSquare, Search, X} from "lucide-react";
+import {useRef, type ReactElement, type ReactNode} from "react";
+import {ChevronDown, ListFilter,
+  LockKeyhole, Search, X} from "lucide-react";
 import {Button} from "./source/button";
 import {Tooltip, TooltipPopup, TooltipTrigger} from "./source/tooltip";
-import {Command, CommandDialog, CommandDialogPopup, CommandDialogTrigger, CommandFooter,
-  CommandInput, CommandItem, CommandList, CommandPanel} from "./source/command";
-import {AutocompleteEmpty} from "./source/autocomplete";
 import {Input} from "./source/input";
 import {Menu, MenuPopup, MenuRadioGroup, MenuRadioItem, MenuRadioItemIndicator, MenuTrigger} from "./source/menu";
 import {Popover, PopoverPopup, PopoverTitle, PopoverTrigger} from "./source/popover";
@@ -89,55 +86,4 @@ export function ModelDetails({model, provider}: {model:string; provider:string})
       </div>
     </PopoverPopup>
   </Popover>;
-}
-
-// Narrow use of the original command UI. Only loaded conversations are available.
-export function QuickSwitch({rows, selected, onSelect}: {
-  rows:Row[]; selected?:string; onSelect:(id:string)=>void;
-}) {
-  const t = useLabels();
-  const [open,setOpen] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
-  useEffect(()=>{
-    function key(event:KeyboardEvent) {
-      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey ||
-          event.key.toLowerCase() !== "k" || event.defaultPrevented || event.isComposing || event.repeat) return;
-      const target = event.target;
-      if (target instanceof HTMLElement && (target.isContentEditable ||
-          target.closest("input,textarea,select,[role=textbox],[role=dialog]"))) return;
-      if (!rows.length || open) return;
-      event.preventDefault();
-      setOpen(true);
-    }
-    document.addEventListener("keydown",key);
-    return ()=>document.removeEventListener("keydown",key);
-  },[rows.length,open]);
-  return <CommandDialog open={open} onOpenChange={setOpen}>
-    <Hint label={t.quick}>
-      <CommandDialogTrigger aria-label={t.quick} aria-keyshortcuts="Control+k Meta+k" ref={trigger}
-        disabled={!rows.length} render={<Button variant="ghost" size="icon"/>}><Search/></CommandDialogTrigger>
-    </Hint>
-    <CommandDialogPopup aria-label={t.quick} finalFocus={trigger}>
-      <Command items={rows} filter={(row,query)=>matches(row as Row,query)}
-        itemToStringValue={item=>(item as Row).title}>
-        <CommandInput aria-label={t.search} placeholder={t.search}/>
-        <CommandPanel>
-          <AutocompleteEmpty>{t.none}</AutocompleteEmpty>
-          <CommandList aria-label={t.conversations}>
-            {(row: Row) => <CommandItem key={row.id} value={row}
-              onClick={()=>{onSelect(row.id);setOpen(false);}}>
-              <MessageSquare size={15}/>
-              <bdi className="switch-title">{row.title || t.empty}</bdi>
-              <bdi className="switch-project">{row.project}</bdi>
-              {selected === row.id && <Check size={15}/>}
-            </CommandItem>}
-          </CommandList>
-        </CommandPanel>
-        <CommandFooter>
-          <span><ArrowUp/><ArrowDown/>{t.navigate}</span>
-          <span><CornerDownLeft/>{t.choose}</span>
-        </CommandFooter>
-      </Command>
-    </CommandDialogPopup>
-  </CommandDialog>;
 }

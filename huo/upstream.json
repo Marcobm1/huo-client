@@ -52,6 +52,12 @@
     "apps/web/src/lib/safePolygon.ts": "0df65dbe5b5688c04504dd7d702355d2dabe63fbac9b7e8a9c4fda4d6c01c1b4",
     "apps/web/src/components/Icons.tsx": "5779c96c9102bedee488b9ee73f980d2a2eac825f2459d7e01b9a2f40b2af8f1",
     "apps/web/src/components/logoPaths.ts": "7fc1142a095962970b32f6c4f165815a558472fdc91363f1f7c02855df2f3d51",
-    "packages/provider-opencode/src/client.ts": "75a12e8be0ad3abb17581874e29000e2c882e0202f5f3ed32e86b524fac9ff9a"
+    "packages/provider-opencode/src/client.ts": "75a12e8be0ad3abb17581874e29000e2c882e0202f5f3ed32e86b524fac9ff9a",
+    "apps/web/src/lib/workspaceFocus.ts": "f5add2417ce490af663f0e0d4ef387b38b9119faefdc2ac94a2c844e0c186cac",
+    "apps/web/src/components/CommandPaletteContent.tsx": "c9e13d1a1651b24ca72ea5b1d82814f1de4bf355ba8555de9063f9bce74d3959",
+    "apps/web/src/components/CommandPalette.logic.ts": "6ecd57c6be45a73d5535214b02490bb6e9cbdddfbdee59ecf0723087dcaf16d9",
+    "apps/web/src/navigationHistory.ts": "1782b87f775c81fe96c95b19d5fe2231fa67b6a1c48b820ab797e8139ade4e83",
+    "apps/web/src/components/ui/picker-row-content.tsx": "7e6270336bffc03a67484064600b58ce380711e14ad509e8114c05dd16792ac0",
+    "packages/shared/src/paletteSearch.ts": "fc3634a66aebd45bed5d1b34598e11371aeb2de9b910bcb2fdae83bae3823d54"
   }
 }

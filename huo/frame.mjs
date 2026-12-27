@@ -88,12 +88,13 @@ export function prepareFrame(source, save) {
   // Include just the browser layout of the application shell. Its children
   // are the Huo history and page, provided by the read-only adapter.
   const sidebar = section(layout, "            <Sidebar\n", "          </>")
-    .replace("{...sidebarArea}", "")
+    .replace("{...sidebarArea}", "{...workspaceAreaProps('sidebar',0)}")
     .replace("{threadSidebar}", "{sidebar}")
     .replace("<SidebarRail onDoubleClick={resetSidebarWidth} />", "<ResizeRail value={clampThreadSidebarWidth(sidebarWidth, sidebarMinimumWidth, sidebarMaximumWidth)} min={sidebarMinimumWidth} max={sidebarMaximumWidth} onResize={setSidebarWidth} reset={resetSidebarWidth} />");
   save("AppSidebarLayout.tsx", [
     'import {useState, useSyncExternalStore, type CSSProperties, type ReactNode} from "react";',
     section(layout,"import {\n  clampThreadSidebarWidth,", "import {\n  Sidebar,"),
+    'import {workspaceAreaProps} from "./workspaceFocus";',
     'import {SidebarProvider, Sidebar} from "./sidebar";',
     'import {useLabels} from "../controlsContext";',
     'import {ResizeRail, SidebarControl, useWindowGeometry} from "../Frame";',
