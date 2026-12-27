@@ -2,6 +2,7 @@
 import {createHash} from "node:crypto";
 import {readFileSync, mkdirSync, writeFileSync} from "node:fs";
 import assert from "node:assert/strict";
+import {defaultPalette} from "./palette.mjs";
 
 const manifest = JSON.parse(readFileSync("upstream.json", "utf8"));
 const source = new Map();
@@ -27,3 +28,4 @@ assert.equal(imports.length, 2);
 const fn = helpers.match(/const twMerge = extendTailwindMerge\([\s\S]*?\nexport function cn\([\s\S]*?\n\}/);
 assert(fn, "Class helper changed");
 save("cn.ts", [...imports, "", fn[0]].join("\n"));
+writeFileSync("src/source/default.css", defaultPalette(source.get("index.css")));

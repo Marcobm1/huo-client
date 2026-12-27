@@ -3,6 +3,15 @@ import {createHash} from "node:crypto";
 import {readFileSync, copyFileSync, writeFileSync, readdirSync} from "node:fs";
 import assert from "node:assert/strict";
 
+const startup = await build({
+  entryPoints:["src/appearance.ts"], outfile:"dist/assets/appearance.js", bundle:true,
+  minify:true, target:"es2022", platform:"browser", metafile:true,
+});
+assert.deepEqual(Object.keys(startup.metafile.inputs).sort(), ["src/appearance.ts","src/preferences.ts"]);
+const inter = readFileSync("fonts/inter-latin.woff2").toString("base64");
+const css = readFileSync("dist/assets/client.css", "utf8");
+const font = '@font-face{font-family:"Inter Variable";font-weight:100 900;font-display:swap;src:url(data:font/woff2;base64,'+inter+') format("woff2")}';
+writeFileSync("dist/assets/client.css", font + css);
 const result = await build({
   entryPoints: ["src/main.tsx"], outfile: "dist/assets/client.js", bundle: true,
   minify: true, legalComments: "inline", target: "es2022", platform: "browser",
@@ -11,7 +20,7 @@ const result = await build({
 });
 const inputs = Object.keys(result.metafile.inputs);
 const packages = new Set();
-const notices = [readFileSync("../LICENSE","utf8"), readFileSync("LICENSE","utf8")];
+const notices = [readFileSync("../LICENSE","utf8"), readFileSync("LICENSE","utf8"), readFileSync("fonts/Inter-OFL.txt","utf8")];
 for (const file of inputs) {
   assert(!/composerDraftStore|@t3tools|appInit|telemetryFleet|clientErrorReporting|clerk/i.test(file), file);
   if (file.startsWith("src/")) continue;
@@ -35,13 +44,13 @@ copyFileSync("src/huo.svg","dist/assets/huo.svg");
 copyFileSync("index.html","dist/index.html");
 writeFileSync("dist/NOTICES.txt", notices.join("\n\n"));
 const digest = {};
-for (const name of ["assets/client.js","assets/client.css","assets/huo.svg","index.html","NOTICES.txt"]) {
+for (const name of ["assets/appearance.js","assets/client.js","assets/client.css","assets/huo.svg","index.html","NOTICES.txt"]) {
   const content = readFileSync("dist/" + name);
   if (name !== "NOTICES.txt") assert(!/t3-chat|t3\.codes|T3 Code|composerDraftStore/i.test(content.toString()), name);
   digest[name] = createHash("sha256").update(content).digest("hex");
 }
 writeFileSync("dist/manifest.json", JSON.stringify({
   source:JSON.parse(readFileSync("upstream.json","utf8")),
-  sha256:digest, packages:[...packages].sort(), graph:result.metafile,
+  sha256:digest, packages:[...packages].sort(), startup:startup.metafile, graph:result.metafile,
 },null,2)+"\n");
 console.log(inputs.length,"inputs inspected,",packages.size,"packages with notices.");

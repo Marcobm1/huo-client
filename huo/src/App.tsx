@@ -1,14 +1,14 @@
 import {useEffect, useLayoutEffect, useRef, useState, type ReactNode} from "react";
-import {ArrowDown, Check, Copy, Folder, Globe, LockKeyhole, MessageSquare, Moon, PanelLeft,
-  PanelRight, PencilLine, Search, Sun, Trash2, X} from "lucide-react";
+import {ArrowDown, Check, Copy, Folder, Globe, LockKeyhole, MessageSquare, PanelLeft,
+  PanelRight, PencilLine, Search, Trash2, X} from "lucide-react";
 import {ComposerSurface, composerMainSurfaceClassName} from "./source/ComposerSurface";
 import {Button} from "./source/button";
 import {resolveInitialThreadSidebarWidth} from "./source/threadSidebarWidth";
 import {Missing, type History, type Message, type Row} from "./adapter";
+import {AppearancePanel} from "./AppearancePanel";
 import catalogue from "./catalogue.json";
 
 type Labels = typeof catalogue.en;
-type Theme = "dark" | "light";
 type Status = "loading" | "missing" | "unavailable" | "ready";
 type Slot = {draft: string; top?: number; start?: number; end?: number};
 type Slots = Map<string, Slot>;
@@ -72,13 +72,18 @@ function Transcript({row, history, slots, t}: {row: Row; history: History; slots
     if (status !== "ready" || !area || !input) return;
     area.scrollTop = slot.top ?? area.scrollHeight;
     if (slot.start !== undefined) input.setSelectionRange(slot.start, slot.end ?? slot.start);
-    const measure = () => setJump(area.scrollHeight - area.clientHeight - area.scrollTop > 96);
+    const measure = () => {
+      // Overlay scrollbars take no space. Align the composer to the actual reading pane.
+      area.parentElement?.style.setProperty("--chat-lane-inset-end",(area.offsetWidth-area.clientWidth)+"px");
+      checkJump();
+    };
+    const checkJump = () => setJump(area.scrollHeight - area.clientHeight - area.scrollTop > 96);
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(area);
-    area.addEventListener("scroll", measure, {passive:true});
+    area.addEventListener("scroll", checkJump, {passive:true});
     return () => {
-      area.removeEventListener("scroll", measure);
+      area.removeEventListener("scroll", checkJump);
       observer.disconnect();
       slots.set(row.id, {draft:input.value, top:area.scrollTop,
         start:input.selectionStart, end:input.selectionEnd});
@@ -98,7 +103,7 @@ function Transcript({row, history, slots, t}: {row: Row; history: History; slots
         </article>)}
       </div>
     </div>
-    <div className="dock">
+    <div className="dock chat-composer-lane">
       {jump && <div className="jump"><Tool label={t.latest}
         onClick={() => timeline.current?.scrollTo(0,timeline.current.scrollHeight)}><ArrowDown/></Tool></div>}
       <ComposerSurface.Shell>
@@ -121,7 +126,6 @@ function Transcript({row, history, slots, t}: {row: Row; history: History; slots
 
 export function App({history, sample = false}: {history:History;sample?:boolean}) {
   const [language,setLanguage] = useState<"es"|"en">(() => navigator.language.startsWith("es") ? "es" : "en");
-  const [theme,setTheme] = useState<Theme>(() => matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
   const t = catalogue[language];
   const [narrow,setNarrow] = useState(() => matchMedia(mobile).matches);
   const [drawer,setDrawer] = useState(false);
@@ -140,9 +144,8 @@ export function App({history, sample = false}: {history:History;sample?:boolean}
     .toLowerCase().includes(query.trim().toLowerCase()));
   useLayoutEffect(() => {
     document.documentElement.lang = language;
-    document.documentElement.classList.toggle("dark",theme === "dark");
-    document.documentElement.style.setProperty("--sidebar", resolveInitialThreadSidebarWidth(null)+"px");
-  }, [language,theme]);
+    document.documentElement.style.setProperty("--sidebar-width", resolveInitialThreadSidebarWidth(null)+"px");
+  }, [language]);
   useEffect(() => {
     const media = matchMedia(mobile);
     const resize = () => {setNarrow(media.matches); setDrawer(false); setDetails(false);};
@@ -168,7 +171,7 @@ export function App({history, sample = false}: {history:History;sample?:boolean}
     }
   },[narrow,drawer,details]);
   const toggleSidebar = () => narrow ? setDrawer(!drawer) : setCollapsed(!collapsed);
-  const sidebar = <nav aria-label={t.conversations}>
+  const sidebar = <nav data-app-sidebar="" aria-label={t.conversations}>
     <div className="brand"><img alt="" src="./assets/huo.svg" width="21" height="21"/>Huo
       <Tool label={t.close} onClick={toggleSidebar}>{narrow ? <X/> : <PanelLeft/>}</Tool>
     </div>
@@ -186,9 +189,7 @@ export function App({history, sample = false}: {history:History;sample?:boolean}
     </div>
     <footer><span><LockKeyhole size={13}/>{sample ? t.offline : t.readOnly}</span>
       <Tool label={t.language} onClick={() => setLanguage(language === "es" ? "en" : "es")}><Globe/></Tool>
-      <Tool label={theme === "dark" ? t.light : t.dark} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
-        {theme === "dark" ? <Sun/> : <Moon/>}
-      </Tool>
+      <AppearancePanel t={t}/>
     </footer>
   </nav>;
   const panel = selected && <aside aria-label={t.details}>
@@ -213,8 +214,8 @@ export function App({history, sample = false}: {history:History;sample?:boolean}
     </main>
     {!narrow && details && panel}
     {narrow && <>
-      <dialog ref={menu} aria-label={t.conversations} onCancel={() => setDrawer(false)}>{sidebar}</dialog>
-      <dialog ref={info} aria-label={t.details} onCancel={() => setDetails(false)}>{panel}</dialog>
+      <dialog className="drawer" ref={menu} aria-label={t.conversations} onCancel={() => setDrawer(false)}>{sidebar}</dialog>
+      <dialog className="drawer inspector" ref={info} aria-label={t.details} onCancel={() => setDetails(false)}>{panel}</dialog>
     </>}
   </div>;
 }
