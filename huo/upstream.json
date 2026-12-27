@@ -7,6 +7,7 @@
     "apps/web/src/components/threadSidebarWidth.ts": "142c31995218231a1fadaf85a0eede5f1ea232605d17cfd6ab0faad67ef2988d",
     "apps/web/src/lib/utils.ts": "0c86d225f48dec8d53f25d1a1b5fe20da536c4448447f9c9672907701e835f48",
     "LICENSE": "195c926f7e6a72c1f7bbafe20e4902ab17fd4474f5a9715b9d22cd1caaa73ca2",
-    "TRADEMARK.md": "f5c6a51cb79bf1bdc23d9e151773d53061ef3c31e6c784f043c05289648a7f33"
+    "TRADEMARK.md": "f5c6a51cb79bf1bdc23d9e151773d53061ef3c31e6c784f043c05289648a7f33",
+    "apps/web/src/index.css": "fc17e93e4b340f9d0fc582daea031841ff0c595c884933e034c7f06e29eb69dc"
   }
 }
