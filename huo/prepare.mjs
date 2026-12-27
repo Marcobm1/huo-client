@@ -29,3 +29,25 @@ const fn = helpers.match(/const twMerge = extendTailwindMerge\([\s\S]*?\nexport 
 assert(fn, "Class helper changed");
 save("cn.ts", [...imports, "", fn[0]].join("\n"));
 writeFileSync("src/source/default.css", defaultPalette(source.get("index.css")));
+
+// Preserve each primitive's markup, focus and portal lifecycle. Only adapt the
+// application-only imports at this boundary. No translation or host runtime.
+for (const [file, text] of source) {
+  if (file === "button.tsx" || !/\.(ts|tsx)$/.test(file)) continue;
+  if (!Object.hasOwn(manifest.sha256, "apps/web/src/components/ui/" + file)
+      && file !== "visibleAnimation.ts") continue;
+  const local = text
+    .replaceAll('"~/lib/utils"', '"./cn"')
+    .replaceAll('"~/components/ui/', '"./')
+    .replaceAll('"~/lib/visibleAnimation"', '"./visibleAnimation"')
+    .replaceAll('"~/lib/windowControlsOverlay"', '"../controlsContext"')
+    .replace('import { useGT } from "gt-react";','import { useLabels } from "../controlsContext";')
+    .replace('const gt = useGT();','const labels = useLabels();')
+    .replace(/gt\(\{ context: "button, closes the (dialog|panel)" \}\)`Close`/, "labels.close")
+    .replace('gt`Loading`', "labels.loading")
+    // Only the Android Back guard is needed. Never load the client metadata collector.
+    .replace('import { browserClientOs } from "~/connection/clientMetadata";', "")
+    .replace('browserClientOs(navigator) !== "Android"', '!/android/i.test(navigator.userAgent)');
+  assert(!/gt-react|useGT|from "~\/|\bfetch\(|\blocalStorage\b/.test(local), file);
+  save(file, local);
+}

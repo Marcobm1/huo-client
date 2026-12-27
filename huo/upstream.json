@@ -8,6 +8,22 @@
     "apps/web/src/lib/utils.ts": "0c86d225f48dec8d53f25d1a1b5fe20da536c4448447f9c9672907701e835f48",
     "LICENSE": "195c926f7e6a72c1f7bbafe20e4902ab17fd4474f5a9715b9d22cd1caaa73ca2",
     "TRADEMARK.md": "f5c6a51cb79bf1bdc23d9e151773d53061ef3c31e6c784f043c05289648a7f33",
-    "apps/web/src/index.css": "fc17e93e4b340f9d0fc582daea031841ff0c595c884933e034c7f06e29eb69dc"
+    "apps/web/src/index.css": "fc17e93e4b340f9d0fc582daea031841ff0c595c884933e034c7f06e29eb69dc",
+    "apps/web/src/components/ui/autocomplete.tsx": "2a8382fb32f9002ed37a52d4f11cc127356bb51aa38240396c32fba20294e22d",
+    "apps/web/src/components/ui/closing-positioner.tsx": "47359ea41231d23e148ebe71648cb2a9da0a7c66e8b105e4a794dc1a5dfe0761",
+    "apps/web/src/components/ui/command.tsx": "5dd9d2e0a210907a9c9b657ef6ed7837882576cad3e54320537ee553e3695700",
+    "apps/web/src/components/ui/dialog-styles.ts": "d6133005001146c606915fbff7160c8c336cfafacb14bbf988619f5d2dde25f5",
+    "apps/web/src/components/ui/dialog.tsx": "83adb77f5ec97f8808cb8dc0db2640e9477fd81b2eb866190ecc6936fbb759d1",
+    "apps/web/src/components/ui/input.tsx": "8ded8202476a12c5b0cb423481490b3c2ed65e9bb5b72684886add02776f7f90",
+    "apps/web/src/components/ui/kbd.tsx": "f1ecbfbf5a4ee086a08aa6832411215c335914add86d4c420aa84483e567324b",
+    "apps/web/src/components/ui/menu.tsx": "49d674e8557ca954ef55ee3f8e24c62d63012d029edfcc502dc581901e77dc81",
+    "apps/web/src/components/ui/open-popups.tsx": "ab87c80f524873eba281587418c21fd7f1204765cdc598d2215bb5bec32e7b78",
+    "apps/web/src/components/ui/popover.tsx": "6fe2cdbcbaee84feeabbaa4bff8a344524e6971d3b22fa8538b569d96276013d",
+    "apps/web/src/components/ui/portal-container.ts": "241fc41a48bb35eb56d1875242a1d39997948265c75479607cce5e7387ac4fdc",
+    "apps/web/src/components/ui/scroll-area.tsx": "dd8ac94c9d1284538d0ad71a82542d4a4e970fdc536554ba86fc83f74391c513",
+    "apps/web/src/components/ui/sheet.tsx": "1b8abb757be3e08328a4c53d577bff7fac1b68ea36272a375505f29724a8e8fb",
+    "apps/web/src/components/ui/spinner.tsx": "8c5adcba352d02f500da965b7423eb2347e1fad2f57e204ff6cbf1242eeac337",
+    "apps/web/src/components/ui/tooltip.tsx": "189d1c81b7dfd60a91b00438ad95599bacba14574943cf9dd559f94652d86fa1",
+    "apps/web/src/lib/visibleAnimation.ts": "fe5cc9a9a7d8b29f2461195b3bbfc868f2609c475f7859baf54121d4f0c9b4b3"
   }
 }
