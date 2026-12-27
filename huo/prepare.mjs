@@ -2,6 +2,7 @@
 import {createHash} from "node:crypto";
 import {readFileSync, mkdirSync, writeFileSync} from "node:fs";
 import assert from "node:assert/strict";
+import {prepareFrame} from "./frame.mjs";
 import {defaultPalette} from "./palette.mjs";
 
 const manifest = JSON.parse(readFileSync("upstream.json", "utf8"));
@@ -14,13 +15,14 @@ for (const [file, digest] of Object.entries(manifest.sha256)) {
 mkdirSync("src/source", {recursive: true});
 mkdirSync("dist/assets", {recursive: true});
 function save(file, text) {
-  assert(!/composerDraftStore|@t3tools|t3-chat|~\/lib\/utils/.test(text), file);
+  assert(!/composerDraftStore|@t3tools|t3-chat|from "~\/|\bdesktopBridge\b|\bfetch\(/.test(text), file);
   writeFileSync("src/source/" + file, "// Derived from MIT-licensed source. See upstream.json and ../LICENSE.\n" + text + "\n");
 }
 for (const file of ["ComposerSurface.tsx", "button.tsx", "threadSidebarWidth.ts"]) {
   // Neutral palette only. Omit the named theme variants and route cn to the isolated helper.
   const text = source.get(file).split("\n").filter(line => !line.includes("data-theme-id")).join("\n");
-  save(file, text.replace('"~/lib/utils"', '"./cn"'));
+  save(file, text.replace('"~/lib/utils"', '"./cn"')
+    .replace('"chat_thread_sidebar_width"', '"huo-client:sidebar-width:v1"'));
 }
 const helpers = source.get("utils.ts");
 const imports = helpers.split("\n").filter(line => /^import .* from "(?:class-variance-authority|tailwind-merge)";$/.test(line));
@@ -33,7 +35,7 @@ writeFileSync("src/source/default.css", defaultPalette(source.get("index.css")))
 // Preserve each primitive's markup, focus and portal lifecycle. Only adapt the
 // application-only imports at this boundary. No translation or host runtime.
 for (const [file, text] of source) {
-  if (file === "button.tsx" || !/\.(ts|tsx)$/.test(file)) continue;
+  if (["button.tsx","sidebar.tsx","sidebarState.ts"].includes(file) || !/\.(ts|tsx)$/.test(file)) continue;
   if (!Object.hasOwn(manifest.sha256, "apps/web/src/components/ui/" + file)
       && file !== "visibleAnimation.ts") continue;
   const local = text
@@ -51,3 +53,5 @@ for (const [file, text] of source) {
   assert(!/gt-react|useGT|from "~\/|\bfetch\(|\blocalStorage\b/.test(local), file);
   save(file, local);
 }
+
+prepareFrame(source,save);

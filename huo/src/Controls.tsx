@@ -17,7 +17,7 @@ export function Hint({label, children}: {label:string; children:ReactElement}) {
     // A sheet moves focus on entry and on return from a nested dialog. A tip
     // opened by that transfer would consume Escape before the sheet can close.
     if (open && details.reason === "trigger-focus" &&
-        (details.trigger?.closest("[data-slot=sheet-popup]") || matchMedia("(hover:none)").matches)) {
+        (details.trigger?.closest("[data-slot=sheet-popup],[data-sidebar=sidebar][data-mobile]") || matchMedia("(hover:none)").matches)) {
       details.cancel();
     }
   }}>
@@ -50,7 +50,7 @@ export function ConversationSearch({query, setQuery, filter, setFilter}: {
     <div className="search">
       <Search size={16} aria-hidden="true"/>
       <Input unstyled nativeInput dir="auto" ref={field} aria-label={t.search} type="search" value={query}
-        placeholder={t.search} onChange={event=>setQuery(event.currentTarget.value)}/>
+        placeholder={t.searchShort} onChange={event=>setQuery(event.currentTarget.value)}/>
       {query && <Tool label={t.clearSearch} onClick={()=>{setQuery("");field.current?.focus();}}><X/></Tool>}
     </div>
     <Menu>

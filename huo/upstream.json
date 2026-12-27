@@ -24,6 +24,23 @@
     "apps/web/src/components/ui/sheet.tsx": "1b8abb757be3e08328a4c53d577bff7fac1b68ea36272a375505f29724a8e8fb",
     "apps/web/src/components/ui/spinner.tsx": "8c5adcba352d02f500da965b7423eb2347e1fad2f57e204ff6cbf1242eeac337",
     "apps/web/src/components/ui/tooltip.tsx": "189d1c81b7dfd60a91b00438ad95599bacba14574943cf9dd559f94652d86fa1",
-    "apps/web/src/lib/visibleAnimation.ts": "fe5cc9a9a7d8b29f2461195b3bbfc868f2609c475f7859baf54121d4f0c9b4b3"
+    "apps/web/src/lib/visibleAnimation.ts": "fe5cc9a9a7d8b29f2461195b3bbfc868f2609c475f7859baf54121d4f0c9b4b3",
+    "apps/web/src/components/AppSidebarLayout.tsx": "ef5505e8a449d19f4d9defbb859cc0e017b8a201a9d79d91eece33d7b2411dce",
+    "apps/web/src/components/WorkspaceBreadcrumb.tsx": "b9e06e644214058e64fb07e98ffd5f2824e1bf09e2848209a2ed826e99ab1060",
+    "apps/web/src/components/ui/sidebar.tsx": "89039967fbfc6b92e5c7af9b1c10c7dbe221f78228e04538df91d2472e239402",
+    "apps/web/src/components/ui/sidebarState.ts": "61c96583518ac43b6cb9c200f5d55500f54a759adab34f73df619230479ccd64",
+    "apps/web/src/hooks/useResizeDrag.ts": "8d2867e41efd2e4241e7062d807074efcca2b815257fe1221862228d8da559ae",
+    "apps/web/src/lib/pressPointer.ts": "3ed73bfc45e60f6b15e749bd5bb39abfc9c823ab3706a73ba9c51170af8f2ca5",
+    "apps/web/src/hooks/useMediaQuery.ts": "ed5805cbd595c5a9bbbafd7f1783b6193bc2b25b4586a04ab0e67b020d7bd568",
+    "apps/web/src/lib/ownerWindow.ts": "d2994c31250e3de15d42aae357b81014fce47c39e3096d52da7f92e94300184b",
+    "apps/web/src/lib/windowControlsOverlay.ts": "ad45d65e9f17b534aeff9f0eed1bc5e797240b31a5fdd13071c59b37b027419c",
+    "apps/web/src/workspaceTitlebar.ts": "26722f4a0bdac6a6eb2a4d61de1f1c0c616ec0aaa127e0418b117e422e173ca9",
+    "apps/web/src/components/chat/chatCanvasLayout.ts": "2a0402c89306163e0d5d190704547a7baac26513d2410deff41efcf45e2be686",
+    "apps/web/src/components/ChatView.tsx": "0b34cf3eb2215eeaa1910952987b114c1cc90b8f66c6d2897b52b9630afd3d43",
+    "apps/web/src/components/sidebar/SidebarChrome.tsx": "79038a04d4aba692de5d18b1de7ab7576e63189f67a56f34f179b9d30dcd7b8a",
+    "apps/web/src/components/ProjectMonogram.tsx": "cccb7e3e0e2be2e1a533cb12a5dd113df33c05cd61254532d3f9b10b52ef52a1",
+    "apps/web/src/projectIdentity.ts": "fa7cfd289712d2a3b1366afe9e5af2fc53617e631c42cd975bc60e57f094f999",
+    "apps/web/src/projectIconColors.ts": "1c959bc84882a33d2864be97265beeda22d1675474e5229af6c86fdffabb7baa",
+    "packages/shared/src/projectMonogram.ts": "5ea8325a5e824b3ab281737a0963a27a653263045653931aa9967557994862fe"
   }
 }

@@ -15,11 +15,11 @@ npm run build
 node sample.mjs
 ```
 
-Open `huo/dist/Huo.html` in a browser. Type a draft, select part of it, scroll up, switch conversations and return. The draft, selection and reading position belong to that thread. Reload to clear the drafts and reading positions. The sample uses fictional conversations and blocks network access. No account or running server is required.
+Open `huo/dist/Huo.html` in a browser. Choose Atlas in Projects, then open a conversation. Type a draft, select part of it, scroll up, switch conversations and return. The draft, selection and reading position belong to that thread. Reload to clear the drafts and reading positions. The sample uses fictional conversations and blocks network access. No account or running server is required.
 
 Use the magnifier in the header or press Ctrl+K (Cmd+K on macOS) outside a text field. Search by conversation, project, agent or model, then use the arrow keys and Enter. The sidebar can filter by message count. The model button shows details only. On a phone, open Appearance from history and press Escape once to return to history, then again to close it.
 
-The Appearance control is in the sidebar footer. Switch between system, light and dark modes. Choose Neutral for the original web palette or Huo, Mono, Mist or Plum for a Huo look. The optional dark palette follows the active mode. Restore defaults returns to Neutral. The preview stores only validated appearance preferences under `huo-client:appearance:v1` after an explicit change. It remains usable if storage is blocked. The offline file never reads a deployed site’s preferences.
+The Appearance control is in the sidebar footer. Switch between system, light and dark modes. Choose Neutral for the original web palette or Huo, Mono, Mist or Plum for a Huo look. The optional dark palette follows the active mode. Restore defaults returns to Neutral. Appearance preferences use `huo-client:appearance:v1`. The frame stores its width and visibility under separate keys only after a change. It remains usable if storage is blocked. The offline file never reads a deployed site’s preferences.
 
 The other entry, `dist/index.html`, is for the isolated integration tests in [Baton](https://github.com/Marcobm1/baton/pull/598). It reads the saved conversation list and detail from a temporary server. It cannot send messages or run agents. The [pilot record](https://github.com/Marcobm1/baton/blob/f3976632/docs/huo-fork/pilot.md) covers the test matrix and limitations.
 
@@ -28,16 +28,27 @@ The other entry, `dist/index.html`, is for the isolated integration tests in [Ba
 The `huo` branch starts at [pingdotgg/t3code, d43d9ad1](https://github.com/pingdotgg/t3code/tree/d43d9ad183ea79ce10ec74cb86e14270cdf854f7). This fork preserves its Git history. It is independent of T3 Tools, Inc. and has no affiliation or endorsement. See [LICENSE](LICENSE) and [TRADEMARK.md](TRADEMARK.md). The [Huo licence](huo/LICENSE) covers the Huo additions.
 
 - GitHub Actions is disabled in this fork. Review the inherited workflows before changing that setting. Only the dedicated job in Baton builds this pilot at an explicitly pinned commit.
-- [prepare.mjs](huo/prepare.mjs) verifies [23 inputs](huo/upstream.json), isolates the class helper and adapts the composer surface, sidebar width and shared controls. [palette.mjs](huo/palette.mjs) takes semantic colours, type stacks, spacing and the glass and lane rules directly from the pinned web stylesheet. Revisit the import graph and notices before changing pins.
+- [prepare.mjs](huo/prepare.mjs) verifies [40 inputs](huo/upstream.json), isolates the class helper and adapts the composer surface, sidebar width and shared controls. [palette.mjs](huo/palette.mjs) takes semantic colours, type stacks, spacing and the glass and lane rules directly from the pinned web stylesheet. Revisit the import graph and notices before changing pins.
 - [bundle.mjs](huo/bundle.mjs) checks the build graph and writes `dist/manifest.json` and `dist/NOTICES.txt`. The offline file embeds the notices. Use `npm ci --offline` with the same flags above after warming the locked package cache.
 - Huo text, icon, palette and Inter snapshots come from Baton's `baton/i18n.py`, `baton/static/huo-icon.svg`, `baton/static/paper-night.css` and `baton/static/fonts`. The [Inter licence](huo/fonts/Inter-OFL.txt) is embedded with the other notices. Change them there and run `python tests/hf04_export.py PATH_TO_CLIENT/huo` in the Baton development environment. The integration job checks for drift.
 
 
 ## Shared controls (HF-06)
 
-[Control bindings](huo/src/Controls.tsx) use the upstream button, tooltip, input, menu, popover and command components. The history and details drawers use its sheet. Appearance uses its dialog. A visibility-aware spinner marks pending reads. The browser has no native titlebar. Huo provides the translations and keeps the scroll-area style in the stylesheet so the loopback server can retain its content policy. No package or service was added.
+[Control bindings](huo/src/Controls.tsx) use the upstream button, tooltip, input, menu, popover and command components. The history and details drawers use its sheet. Appearance uses its dialog. A visibility-aware spinner marks pending reads. The web build uses browser overlay geometry when available. Huo provides the translations and keeps the scroll-area style in the stylesheet so the loopback server can retain its content policy. No package or service was added.
 
-The local build and six Node checks passed. The Baton integration suite in `tests/hf06_browser.py` checks keyboard and touch, long right-to-left titles, focus restoration, loading, reduced motion and responsive sizing. It records only synthetic data. Next, HF-07 covers the workspace layout. The controls alone cannot establish visual identity across complete screens.
+The local build and six Node checks passed. The Baton integration suite in `tests/hf06_browser.py` checks keyboard and touch, long right-to-left titles, focus restoration, loading, reduced motion and responsive sizing. It records only synthetic data. The controls alone cannot establish visual identity across complete screens.
+
+## One window layout (HF-07)
+
+[The frame adapter](huo/frame.mjs) extracts the upstream layout, sidebar state, pointer handling, breadcrumb, project monogram and chat geometry. [Huo bindings](huo/src/Frame.tsx) connect the controls to the tab, local preferences and the browser title bar. Monograms come from the project label and require no network request. A wide sidebar can make Details open as a sheet even on a large screen.
+
+- Open the Huo menu to switch between Projects and Chat. Alt+P and Alt+C work outside text fields and dialogs. Back and Forward follow the last 100 places visited in this tab. The `#chat` entry starts in Chat.
+- Drag the divider or focus it and use the arrow keys. Shift increases the step. Home and End select the width limits. Double-click or press Enter to reset. Ctrl+B or Cmd+B toggles the sidebar. Dragging from the middle of the left edge also restores it.
+- `huo-client:sidebar-width:v1` and `huo-client:sidebar-open:v1` store desktop choices. Mobile history opens over the page and leaves those choices intact. A failed write displays a notice.
+- Projects groups saved conversations by their display label. Equal labels share a group. Projects without history and other Huo destinations need later adapters. The switcher marks unavailable destinations.
+
+The local TypeScript build and six Node checks passed. Baton's `tests/hf07_browser.py` exercises the frame in both themes at 390, 1440 and 1920px. It simulates native caption bounds, resizing and fullscreen changes in Chromium. Physical desktop hit testing and full visual acceptance remain open. HF-08 covers history rows and previews.
 
 ## Visual acceptance
 
