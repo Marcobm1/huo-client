@@ -23,7 +23,7 @@
   outline:1px solid var(--focus);
 }
 .dock .tools { padding-inline:7px; gap:2px; }
-.dock .tools .model { font-size:.875rem; max-width:60%; gap:6px; padding-inline:6px; color:var(--foreground); }
+.dock .tools .model { flex-shrink:1; font-size:.875rem; max-width:60%; gap:6px; padding-inline:6px; color:var(--foreground); }
 .model bdi span { color:var(--muted-foreground); }
 .dock .tools .sample-send {
   flex-shrink:0; width:32px; height:32px; margin-inline-start:4px; background:var(--foreground); color:var(--background);

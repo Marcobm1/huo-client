@@ -126,7 +126,7 @@ TypeScript, 106 source checks, 53 package notices and 56 Node tests passed local
 
 ## HF-15 | Account readiness
 
-Choose **Connect accounts** in Projects or use the plug in a conversation. One click checks both the computer and the container for Codex, Claude Code and Gemini. Select Claude Code to compare its 5% PC quota with the signed-out container. The copy button copies a fixed setup command for manual use. **Back to chat** restores the draft, attached files and selected model.
+Choose **Connect accounts** in Projects or use the plug in a conversation. One click checks both the computer and the container for Codex, Claude Code and Gemini. Select Claude Code to compare its 5% PC quota with the signed-out container. The copy button copies a fixed setup command for manual use. **Back to chat** restores the draft, attached files and selected model. On narrow screens **Clear draft** moves into **Draft options** to keep the send button reachable.
 
 Settings → Accounts, command search and a direct visit to `#settings/accounts` open the panel without running a check. Use **Check accounts** for all six results or the refresh button next to one provider to check that pair. Leaving cancels pending reads. Completed results last for the tab.
 

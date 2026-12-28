@@ -6,6 +6,7 @@ import {ComposerAttachInput} from "./source/ComposerAttachmentStrip";
 import {Button} from "./source/button";
 import {Popover, PopoverPopup, PopoverTitle, PopoverTrigger} from "./source/popover";
 import {workspaceAreaProps} from "./source/workspaceFocus";
+import {useMediaQuery} from "./source/useMediaQuery";
 import {AccountLink} from "./AccountPanel";
 import {ModelPicker} from "./ModelPicker";
 import {existingChoice,type Choice} from "./modelSelection";
@@ -92,6 +93,8 @@ export function Composer({slot,row,last,resources,commit}:Props) {
       for (const attr of ["aria-autocomplete","aria-controls","aria-activedescendant"]) dom.removeAttribute(attr);
     }
   },[choices.length,index]);
+  // Keep the entire send button reachable on narrow screens with XL text.
+  const clearInMenu=useMediaQuery("max-sm");
   const hasContent=!!(slot.value || slot.files.length || slot.quote);
   const canSend=!!(slot.value.trim() || slot.files.length || slot.quote);
 
@@ -289,6 +292,7 @@ export function Composer({slot,row,last,resources,commit}:Props) {
               <PopoverPopup side="top" align="start" width="sm" padding="compact" aria-label={t.composerOptions}>
                 <div className="draft-actions">
                   <PopoverTitle>{t.composerOptions}</PopoverTitle>
+                  {hasContent && clearInMenu && <button onClick={()=>{setMenu(false);clear();}}><Trash2/>{t.clear}</button>}
                   {last && <button onClick={()=>{setMenu(false);slot.quote=last.text;refresh();focus();}}><Quote/>{t.quoteLast}</button>}
                   {items.failed && <button onClick={items.retry}>{t.resourceError} {t.retry}</button>}
                   {!!relevant?.length && <div className="draft-references">
@@ -311,7 +315,7 @@ export function Composer({slot,row,last,resources,commit}:Props) {
             <AccountLink compact disabled={busy} agent={slot.choice?.provider}/>
             {slot.choice ? <ModelPicker compact value={slot.choice} session={row.count>0} disabled={busy}
               onChange={choice=>{slot.choice=choice;refresh();}}/> : <bdi className="model">{row.model||t.unknown}</bdi>}
-            {hasContent && <Tool label={t.clear} onClick={clear}><Trash2/></Tool>}
+            {hasContent && !clearInMenu && <Tool label={t.clear} onClick={clear}><Trash2/></Tool>}
             {commit && <Hint label={t.trySend}>
               <Button className="sample-send" size="icon" aria-label={t.trySend} disabled={busy || !canSend || draft.conflict}
                 onClick={()=>void send()}><ArrowUp/></Button>
