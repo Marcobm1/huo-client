@@ -7,6 +7,11 @@ export class SampleReplay {
   private parts:string[]=[];
   private answer?:Message;
   private key=0;
+  private shown="";
+  stop() {
+    if (!this.shown) {this.parts=[];return;}
+    this.answer={id:this.key,role:"assistant",at:Math.floor(Date.now()/1000),text:this.shown};
+  }
   get available() {return !this.parts.length;}
   get added() {return this.answer ? 1:0;}
   start(first:string,last:string) {
@@ -24,8 +29,11 @@ export class SampleReplay {
       const timer=setTimeout(resolve,1500);
       signal.addEventListener("abort",()=>{clearTimeout(timer);resolve();},{once:true});
     });
-    const text=(seq:number)=>receive({event:"message",id:String(seq),
+    const text=(seq:number)=>{
+      this.shown=this.parts.slice(0,seq+1).join("");
+      receive({event:"message",id:String(seq),
       data:JSON.stringify({seq,type:"text",text:this.parts[seq]})});
+    };
     if (cursor.next===0) {
       text(0);
       await wait();
@@ -33,7 +41,7 @@ export class SampleReplay {
     }
     if (cursor.next===1) text(1);
     await wait();
-    if (signal.aborted) return;
+    if (signal.aborted || this.answer) return;
     this.answer={id:this.key,role:"assistant",at:Math.floor(Date.now()/1000),text:this.parts.join("")};
     receive({event:"idle",data:"{}"});
   };

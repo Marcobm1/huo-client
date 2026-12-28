@@ -7,6 +7,8 @@ import {Button} from "./source/button";
 import {Popover, PopoverPopup, PopoverTitle, PopoverTrigger} from "./source/popover";
 import {workspaceAreaProps} from "./source/workspaceFocus";
 import {useMediaQuery} from "./source/useMediaQuery";
+import {StopGenerationButton} from "./source/ComposerPrimaryActions";
+import {DecisionTray,StopReply,type Controls} from "./DecisionTray";
 import {AccountLink} from "./AccountPanel";
 import {ModelPicker} from "./ModelPicker";
 import {existingChoice,type Choice} from "./modelSelection";
@@ -49,8 +51,8 @@ function FileChip({file}:{file:File}) {
     <bdi title={file.name}>{file.name}</bdi></>;
 }
 
-type Props={slot:Slot;row:Row;last?:Message;resources:Resources;commit?:(turn:LocalTurn)=>void};
-export function Composer({slot,row,last,resources,commit}:Props) {
+type Props={controls?:Controls;stopDemo?:()=>void;slot:Slot;row:Row;last?:Message;resources:Resources;commit?:(turn:LocalTurn)=>void};
+export function Composer({controls,stopDemo,slot,row,last,resources,commit}:Props) {
   const t=useLabels();
   const {draft}=slot;
   const [plain,setPlain]=useState(slot.plain);
@@ -225,6 +227,7 @@ export function Composer({slot,row,last,resources,commit}:Props) {
   return <div {...workspaceAreaProps("composer",20)} className="dock chat-composer-lane"
     data-draft-state={slot.savedId ? "saved" : "new"}>
     <ComposerSurface.Shell>
+      {controls && <DecisionTray controls={controls}/>}
       <ComposerSurface.Host>
         <div className={composerMainSurfaceClassName()}
           onPasteCapture={paste}
@@ -316,6 +319,8 @@ export function Composer({slot,row,last,resources,commit}:Props) {
             {slot.choice ? <ModelPicker compact value={slot.choice} session={row.count>0} disabled={busy}
               onChange={choice=>{slot.choice=choice;refresh();}}/> : <bdi className="model">{row.model||t.unknown}</bdi>}
             {hasContent && !clearInMenu && <Tool label={t.clear} onClick={clear}><Trash2/></Tool>}
+            {controls && <StopReply controls={controls}/>}
+            {stopDemo && <StopGenerationButton label={t.decisionStop} onStop={stopDemo}/>}
             {commit && <Hint label={t.trySend}>
               <Button className="sample-send" size="icon" aria-label={t.trySend} disabled={busy || !canSend || draft.conflict}
                 onClick={()=>void send()}><ArrowUp/></Button>

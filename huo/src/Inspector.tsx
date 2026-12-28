@@ -4,6 +4,7 @@ import {ArrowUpRight, Bot, ChevronDown, ChevronRight, CircleCheck, CircleDashed,
 import {useLabels} from "./controlsContext";
 import {useMotionDuration} from "./frameSettings";
 import {ProviderMark} from "./ProviderMark";
+import {ParentReview,type Controls} from "./DecisionTray";
 import {PanelTabs} from "./PanelTabs";
 import {workspaceAreaProps} from "./source/workspaceFocus";
 import {ThreadDetailsCard} from "./source/ThreadDetailsCard";
@@ -142,7 +143,7 @@ function WorkerBody({worker,open}:{worker:Worker;open:Open}) {
   </>;
 }
 
-function Surface({data,panel}:{data:Details;panel:InspectorState}) {
+function Surface({data,panel,parent}:{data:Details;panel:InspectorState;parent:ReactNode}) {
   const t = useLabels();
   const {tabs,active} = panel.state;
   const workerFor = (id:string)=>data.workers.find(worker=>"worker-"+worker.id === id);
@@ -159,6 +160,7 @@ function Surface({data,panel}:{data:Details;panel:InspectorState}) {
   return <div {...workspaceAreaProps("panel",40,t.workspacePanel)} className="child-panel"
     data-maximized={panel.maximized} data-side-chat-pane={worker?.id}
     style={panel.sheet || panel.maximized ? undefined : {width:panel.inset}}>
+    {panel.maximized && parent}
     <PanelTabs tabs={tabs.map(id=>({id,title:titleOf(id)}))} active={active} onSelect={panel.open}
       onClose={panel.close} maximized={panel.maximized} onMaximize={panel.toggleMaximize}
       onCollapse={panel.collapse} sheet={panel.sheet}/>
@@ -188,7 +190,7 @@ function Surface({data,panel}:{data:Details;panel:InspectorState}) {
 
 // Keyed by the parent. There is no shared, last-seen PR or decision to
 // accidentally show while a different conversation's read is in flight.
-export function Inspector({row,source,panel,revision}:{revision:number;row:Row; source:DetailsSource; panel:InspectorState}) {
+export function Inspector({controls,stopDemo,row,source,panel,revision}:{controls?:Controls;stopDemo?:()=>void;revision:number;row:Row; source:DetailsSource; panel:InspectorState}) {
   const t = useLabels();
   const duration = useMotionDuration();
   const [data,setData] = useState<Details>();
@@ -209,6 +211,7 @@ export function Inspector({row,source,panel,revision}:{revision:number;row:Row; 
     {failed ? <>{t.detailsError}<Button variant="secondary" onClick={()=>setAttempt(n=>n+1)}>{t.retry}</Button></> :
       <><Spinner size="md" tone="muted" aria-hidden="true"/>{t.loading}</>}
   </div>;
+  const parent=(controls || stopDemo) && <ParentReview controls={controls} stopDemo={stopDemo} title={row.title} back={panel.dismiss}/>;
   const card = panel.card && <aside {...workspaceAreaProps("details",30,t.details)}
     data-thread-details-panel={inline ? "inline" : "sheet"}
     style={inline && placement ? {right:placement.right+panel.inset,top:placement.y+box.top,width:placement.width} : undefined}>
@@ -219,7 +222,7 @@ export function Inspector({row,source,panel,revision}:{revision:number;row:Row; 
       {density=>data ? <CardBody data={data} row={row} panel={panel} density={density}/> : loading}
     </ThreadDetailsCard>
   </aside>;
-  const pane = child && (data ? <Surface data={data} panel={panel}/> :
+  const pane = child && (data ? <Surface data={data} panel={panel} parent={parent}/> :
     <div className="child-panel" style={sheet || panel.maximized ? undefined : {width:panel.inset}}>
       <Button size="icon" variant="ghost" aria-label={t.collapsePanel} onClick={panel.collapse}><X/></Button>
       {loading}
@@ -228,6 +231,7 @@ export function Inspector({row,source,panel,revision}:{revision:number;row:Row; 
     {inline && card}
     {!sheet && pane}
     <RightPanelSheet animationDurationMs={duration} open={cardSheet || (sheet && child)} onClose={panel.dismiss}>
+      {(cardSheet || (sheet && child)) && parent}
       {cardSheet ? card : sheet && pane}
     </RightPanelSheet>
   </SharedTooltipProvider>;
