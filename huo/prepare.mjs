@@ -41,6 +41,9 @@ import {prepareModels} from "./prepareModels.mjs";
 prepareModels(source,save);
 import {prepareAccounts} from "./prepareAccounts.mjs";
 prepareAccounts(source,save);
+save("ConnectionStatusDot.tsx", source.get("ConnectionStatusDot.tsx")
+  .replace(/^import type .*client-runtime\/connection";/,'type EnvironmentConnectionPhase = "connected" | "connecting" | "reconnecting" | "error" | "idle";')
+  .replace('"~/lib/utils"', '"./cn"').replace('"~/components/ui/shared-tooltip"', '"./shared-tooltip"'));
 const helpers = source.get("utils.ts");
 const imports = helpers.split("\n").filter(line => /^import .* from "(?:class-variance-authority|tailwind-merge)";$/.test(line));
 assert.equal(imports.length, 2);

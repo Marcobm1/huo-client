@@ -1,4 +1,5 @@
-import {memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from "react";
+import {prefixBefore} from "./recovery";
+import {type ReactNode,memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from "react";
 import {LegendList, type LegendListRef} from "@legendapp/list/react";
 import {Check, Copy, History as Earlier} from "lucide-react";
 import type {History, Message, Row} from "./adapter";
@@ -22,13 +23,20 @@ import {chatLane} from "./source/chatCanvasLayout";
 
 type Props = {
   row:Row; initial:Message[]; local:Message[]; history:Pick<History,"older">; inlineDetails:boolean;
-  tools:boolean; closeTools:()=>void; slot:{older?:Message[]};
+  live?:ReactNode; tools:boolean; closeTools:()=>void; slot:{older?:Message[]};
 };
 
 function usePages({row,initial,history,slot,tools}:Props) {
   // Retain already requested pages only in this tab, across a switch back to the same parent.
-  const [messages,setMessages] = useState(()=>slot.older?.length && initial.length &&
-    slot.older[slot.older.length-1].id < initial[0].id ? [...slot.older,...initial] : initial);
+  const [pages,setPages]=useState(()=>({before:initial[0]?.id,items:slot.older}));
+  const older=pages.before===initial[0]?.id ? pages.items : undefined;
+  // A page finishing after a live commit may only prepend its older rows.
+  const messages=useMemo(()=>{
+    const prefix=prefixBefore(older,initial,row.count);
+    return prefix.length ? [...prefix,...initial] : initial;
+  },[older,initial,row.count]);
+  const latest=useRef(initial);
+  useLayoutEffect(()=>{latest.current=initial;},[initial]);
   const [state,setState] = useState<"ready"|"loading"|"error">("ready");
   const toolsOpen = useRef(tools);
   useLayoutEffect(()=>{toolsOpen.current=tools;},[tools]);
@@ -75,10 +83,12 @@ function usePages({row,initial,history,slot,tools}:Props) {
       }
       signal.throwIfAborted();
       const combined = pages.reverse().flat().concat(recent);
-      slot.older = combined.slice(0,combined.length-initial.length);
-      setMessages(combined);
+      if (initial[0]?.id!==latest.current[0]?.id) throw new Error("History boundary changed");
+      const prefix=combined.slice(0,combined.length-initial.length);
+      slot.older=prefix;
+      setPages({before:initial[0]?.id,items:prefix});
       setState("ready");
-      return combined;
+      return [...prefix,...latest.current];
     })().catch(error=>{
       if (!signal.aborted && all) setState("error");
       throw error;
@@ -267,6 +277,24 @@ export const Timeline = memo(function Timeline(props:Props) {
   },[tools]);
   // A taller draft must keep the last answer visible without moving a reader
   // who deliberately scrolled up to an earlier turn.
+  // LegendList anchors its rows, but a streamed reply grows inside the footer.
+  // Follow exactly that growth only when the previous end was still visible.
+  useLayoutEffect(()=>{
+    const footer=area?.querySelector<HTMLElement>(".timeline-footer");
+    if (!area || !footer || jump || tools) return;
+    let height=footer.offsetHeight;
+    const observer=new ResizeObserver(()=>{
+      const delta=footer.offsetHeight-height;
+      height=footer.offsetHeight;
+      // Initial dock sizing and ordinary row measurement belong to the list.
+      if (delta>0 && footer.querySelector("[data-live-turn]") &&
+          Math.abs(area.scrollHeight-area.clientHeight-area.scrollTop-delta)<=2) {
+        area.scrollTop=area.scrollHeight;
+      }
+    });
+    observer.observe(footer);
+    return ()=>observer.disconnect();
+  },[area,jump,tools]);
   const lastDock=useRef(dock);
   useLayoutEffect(()=>{
     const delta=dock-lastDock.current;
@@ -312,10 +340,10 @@ export const Timeline = memo(function Timeline(props:Props) {
           </div>}
         </div>}
         ListFooterComponent={<div className="chat-content-lane timeline-footer">
-          {status && <div className="turn-status" data-status={row.state}>{status}</div>}
+          {props.live ?? (status && <div className="turn-status" data-status={row.state}>{status}</div>)}
           <div aria-hidden style={{height:dock}}/>{TIMELINE_LIST_HEADER}
         </div>}/>
-      {!messages.length && <div className="notice" role="status">{t.empty}</div>}
+      {!messages.length && !props.live && <div className="notice" role="status">{t.empty}</div>}
     </div>
     {jump && <ScrollToEndButton bottom={dock} summary={status || null} onScrollToEnd={()=>align()}/>}
     {tools && <TimelineTools messages={messages} total={row.count} loadAll={async()=>[...await load(true),...local]}

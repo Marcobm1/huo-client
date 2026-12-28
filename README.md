@@ -34,7 +34,7 @@ The other entry, `dist/index.html`, is for the isolated integration tests in [Ba
 The `huo` branch starts at [pingdotgg/t3code, d43d9ad1](https://github.com/pingdotgg/t3code/tree/d43d9ad183ea79ce10ec74cb86e14270cdf854f7). This fork preserves its Git history. It is independent of T3 Tools, Inc. and has no affiliation or endorsement. See [LICENSE](LICENSE) and [TRADEMARK.md](TRADEMARK.md). The [Huo licence](huo/LICENSE) covers the Huo additions.
 
 - GitHub Actions is disabled in this fork. Review the inherited workflows before changing that setting. Only the dedicated job in Baton builds this pilot at an explicitly pinned commit.
-- [prepare.mjs](huo/prepare.mjs) verifies [114 inputs](huo/upstream.json), isolates the class helper and adapts the composer surface, sidebar width and shared controls. [palette.mjs](huo/palette.mjs) takes semantic colours, type stacks, spacing and the glass and lane rules directly from the pinned web stylesheet. Revisit the import graph and notices before changing pins.
+- [prepare.mjs](huo/prepare.mjs) verifies [115 inputs](huo/upstream.json), isolates the class helper and adapts the composer surface, sidebar width and shared controls. [palette.mjs](huo/palette.mjs) takes semantic colours, type stacks, spacing and the glass and lane rules directly from the pinned web stylesheet. Revisit the import graph and notices before changing pins.
 - [bundle.mjs](huo/bundle.mjs) checks the build graph and writes `dist/manifest.json` and `dist/NOTICES.txt`. The offline file embeds the notices. Use `npm ci --offline` with the same flags above after warming the locked package cache.
 - Huo text, icon, palette and Inter snapshots come from Baton's `baton/i18n.py`, `baton/static/huo-icon.svg`, `baton/static/paper-night.css` and `baton/static/fonts`. The [Inter licence](huo/fonts/Inter-OFL.txt) is embedded with the other notices. Change them there and run `python tests/hf04_export.py PATH_TO_CLIENT/huo` in the Baton development environment. The integration job checks for drift.
 
@@ -132,7 +132,17 @@ Settings → Accounts, command search and a direct visit to `#settings/accounts`
 
 [The settings adapter](huo/prepareAccounts.mjs) extracts the provider panel, rows, details, group layout, progress and quota controls from eight pinned sources. [The panel](huo/src/AccountPanel.tsx) keeps Confirm in the container. [The controller](huo/src/accountScan.ts) handles independent results, timeouts and late replies. The offline sample uses memory only. Loopback tests use a disposable server with fixed responses. Neither version checks real subscriptions, handles credentials, launches commands or changes permissions.
 
-TypeScript, 114 source checks, 53 package notices and 63 Node tests passed locally. Baton's `tests/hf15_browser.py` adds 18 Chromium cases covering explicit checks, navigation, retry, keyboard, touch and larger type. Live reads and recovery follow in HF-16.
+TypeScript, 114 source checks, 53 package notices and 63 Node tests passed locally. Baton's `tests/hf15_browser.py` adds 18 Chromium cases covering explicit checks, navigation, retry, keyboard, touch and larger type. HF-16 adds live reads and recovery below.
+
+## HF-16 | Live reads and recovery
+
+Open Atlas → Layout and keyboard navigation. Leave a draft in the editor and choose **Replay a disconnection** above it. The sample pauses mid-answer and resumes from the next part. The reply moves into the saved timeline once. Switch conversations and return to check the draft. Reload resets the example. This rehearsal runs in memory, without a network connection. It is available before adding a local turn to this conversation.
+
+The paired loopback replay opts in on the initial thread list. [Workspace and chat readers](huo/src/useLive.ts) share one [visible owner](huo/src/ownership.ts) per stream using Web Locks and BroadcastChannel. Other tabs receive only invalidation names and read their own saved snapshots. Only the owner sees partial text. Where sharing is unavailable, each visible tab manages its own connection. Hiding or leaving a page releases its subscriptions. The ordinary pilot server keeps the saved-history path.
+
+[The event reader](huo/src/networkFeed.ts) validates the same-origin loopback boundary, rejects redirects and resumes with the previous event ID. The [turn cursor](huo/src/live.ts) ignores duplicates and replays gaps. Failed reads leave the previous transcript and editor in place. Idle closes the stream and reconciles with saved history. [Recovery](huo/src/recovery.ts) retains overlapping pages and bridges gaps of up to 1,000 missing messages. Larger gaps use ordinary history paging. The original connection dot uses the active theme's status colours.
+
+This remains a read-only pilot. The synthetic server cannot deliver a prompt or contact an agent. The installed app's notification behaviour and permissions stay in place. Verify with the paired `tests/hf16_browser.py` and `tests/test_hf04_contract.py`. The client build checks TypeScript, 115 upstream inputs and 53 package notices. The Node suite covers framing, aborts, sequence gaps, watchdog recovery, tab ownership and history overlap. Decisions and stop controls follow in HF-17.
 
 ## Visual acceptance
 

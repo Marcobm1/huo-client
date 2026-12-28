@@ -166,7 +166,7 @@ export const RichOutput=memo(function RichOutput({message,match}:{message:Messag
     trigger.current=document.activeElement instanceof HTMLElement ? document.activeElement : null;
     show(value);
   };
-  const tokens=useMemo(()=>parseAnswer(message.text),[message.text]);
+  const tokens=useMemo(()=>match ? null : parseAnswer(message.text),[message.text,!!match]);
   return <>
     {message.work?.length ? <WorkLog events={message.work} onFile={target=>open({type:"file",target})}/> : null}
     {match ?? (tokens ? <div className="chat-markdown">{children(tokens,open)}</div> :
