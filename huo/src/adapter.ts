@@ -29,7 +29,7 @@ export type Card = Readonly<{
   said: {role: "user" | "assistant"; text: string} | null;
   pulls: {number: number; title: string; merged: boolean}[];
 }>;
-export type Message = Readonly<{id: number; role: "user" | "assistant"; text: string; at: number; work?:readonly WorkEvent[]}>;
+export type Message = Readonly<{id: number; role: "user" | "assistant"; text: string; at: number; attachments?:readonly File[]; attachmentId?:string; work?:readonly WorkEvent[]}>;
 export type History = {
   list(signal: AbortSignal, archived?: boolean, includeDone?: boolean, onCounts?: (counts: Counts) => void): Promise<Row[]>;
   read(id: string, signal: AbortSignal): Promise<Snapshot>;
@@ -151,7 +151,8 @@ export function messages(id: string, input: unknown): Message[] {
     }
     previous = m.id;
     const work=m.role==="assistant" && m.tools!=null ? projectTools(m.tools) : [];
-    return {id: m.id, role: m.role, text: m.content, at: seconds(m.created_at), ...(work.length ? {work} : {})};
+    return {id: m.id, role: m.role, text: m.content, at: seconds(m.created_at),
+      ...(m.role==="user" && m.attachment_id ? {attachmentId:validId(m.attachment_id)}:{}), ...(work.length ? {work} : {})};
   });
 }
 export function snapshot(id:string,input:unknown):Snapshot {

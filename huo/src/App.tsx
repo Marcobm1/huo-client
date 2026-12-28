@@ -62,6 +62,8 @@ function Transcript({turns,onReplayControl,controls,replay,refreshList,feed,revi
   const [slot]=useState(()=>slots.get(slotId)??openSlot({...row,id:slotId},sample,defaults.newChat));
   useLayoutEffect(()=>{slots.set(slotId,slot);},[slotId,slot,slots]);
   const {status,page,view,retry,stale,interrupted}=useTranscript(row.id,history,slot,replay?.feed??feed,revision+(turns?.view.changed??0),covered,branch);
+  const hydrated=useMemo(()=>page?.messages.map(m=>m.attachmentId ?
+    {...m,attachments:turns?.session.files(m.attachmentId)}:m),[page,turns?.session,turns?.view.changed]);
   const added=replay?.added;
   const liveDemo=!!(replay && page?.session);
   const stopDemo=useCallback(()=>{replay?.stop();retry();},[replay,retry]);
@@ -73,7 +75,7 @@ function Transcript({turns,onReplayControl,controls,replay,refreshList,feed,revi
   useEffect(()=>{if (added) refreshList();},[added,refreshList]);
   if (!page || status!=="ready") return <Notice loading={status==="loading"} label={t[status==="ready" ? "loading":status]} t={t}
     retry={status==="loading" ? undefined : retry}/>;
-  const messages=page.messages;
+  const messages=hydrated??page.messages;
   const live=(feed || replay) && (page.session || stale || interrupted) ?
     <TurnFooter view={view} stale={stale} retry={retry} interrupted={interrupted}/> :
     turns?.sample && turns.view.data===null && !slot.turns.length ? <Button className="live-replay" size="sm"

@@ -60,7 +60,7 @@ export function createEditor(element:HTMLElement,label:string,slot:BufferState,u
       const {empty,$from}=editor.state.selection;
       const prefix=empty && !$from.parent.type.spec.code
         ? $from.parent.textBetween(Math.max(0,$from.parentOffset-256),$from.parentOffset,"","\uFFFC") : "";
-      trigger(editor.isFocused && !editor.view.composing ? /(?:^|\s)@([^\s"@]*)$/.exec(prefix)?.[1]??null : null);
+      trigger(editor.isFocused && !editor.view.composing ? /(?:^|\s)([@/][^\s"@]*)$/.exec(prefix)?.[1]??null : null);
     },
     onUpdate({editor,transaction}) {
       if (transaction.docChanged) update(serializeEditorDoc(editor.state.doc).value);

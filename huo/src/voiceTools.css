@@ -1,0 +1,10 @@
+.draft-actions [data-slot=voice-input-pill] {
+  height:auto;
+  flex-wrap:wrap;
+  border-radius:12px;
+}
+.draft-actions [data-slot=voice-input-pill] button {
+  width:auto;
+  margin-inline-start:auto;
+  color:var(--foreground);
+}

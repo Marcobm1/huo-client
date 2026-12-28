@@ -13,9 +13,10 @@ function list<T extends {id:string}>(x:unknown,parse:(item:Record<string,unknown
   check(new Set(items.map(item=>item.id)).size===items.length);
   return items;
 }
-function item({id,text}:Record<string,unknown>){
+function item({id,text,attachment_id}:Record<string,unknown>){
   check(key(id) && typeof text==="string" && text.length<=16000);
-  return {id,text};
+  check(attachment_id===undefined || key(attachment_id));
+  return {id,text,...(attachment_id ? {attachmentId:attachment_id}:{})};
 }
 const agent=(x:unknown):x is Agent=>x==="codex" || x==="claude-code" || x==="local";
 export function parseTurns(thread:string,x:unknown):TurnState {
@@ -59,15 +60,37 @@ export const turnApi:Transport={
     if(data.receipt===null) return false;
     record(data.receipt);
     const receipt=data.receipt;
-    check(Object.entries(request).every(([key,value])=>receipt[key]===value));
+    const {files,...plain}=request;
+    check(Object.entries(plain).every(([key,value])=>receipt[key]===value));
+    if(files) {
+      check(Array.isArray(receipt.files) && receipt.files.length===files.length);
+      for(const [i,file] of files.entries()) {
+        const bytes=await crypto.subtle.digest("SHA-256",await file.arrayBuffer());
+        const digest=Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,"0")).join("");
+        const saved:unknown=receipt.files[i];
+        record(saved);
+        check(saved.name===file.name && saved.digest===digest);
+      }
+    } else check(receipt.files===undefined);
     return true;
   },
   async apply(view,request,signal){
     if (!view.write || request.action==="finish" || request.revision!==view.revision) throw new Rejected("turnDenied");
     const local=request.action==="send" && request.target==="local";
+    const payload={...request} as Record<string,unknown>;
+    if(request.files) {
+      try {
+        payload.files=await Promise.all(request.files.map(async file=>{
+          const bytes=new Uint8Array(await file.arrayBuffer());
+          let binary="";
+          for(let offset=0;offset<bytes.length;offset+=8192) binary+=String.fromCharCode(...bytes.subarray(offset,offset+8192));
+          return {name:file.name,data:btoa(binary)};
+        }));
+      } catch {throw new Rejected("turnFailed");}
+    }
     const r=await fetch(path(view.thread)+(local?"/local":""),{...policy,signal,method:"POST",
       headers:{Accept:"application/json","Content-Type":"application/json","X-Baton-CSRF":view.csrf},
-      body:JSON.stringify(request)});
+      body:JSON.stringify(payload)});
     if(r.status===403) throw new Rejected("turnDenied");
     if([404,409].includes(r.status)) throw new Rejected("turnStale");
     if([400,422].includes(r.status)) throw new Rejected("turnInvalid");

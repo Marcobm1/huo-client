@@ -35,16 +35,16 @@ export class SampleTurns implements Transport {
       throw new Rejected("turnStale");
     let data={...view},messages=old.messages;
     const key=()=>"example-"+(++this.sequence);
-    const add=(role:Message["role"],value:string)=>{
-      messages=[...messages,{id:++this.last,role,text:value,at:Math.floor(Date.now()/1000)}];
+    const add=(role:Message["role"],value:string,attachmentId?:string)=>{
+      messages=[...messages,{id:++this.last,role,text:value,attachmentId,at:Math.floor(Date.now()/1000)}];
     };
-    const begin=(value:string)=>{
-      if(value) add("user",value);
+    const begin=(value:string,attachmentId?:string)=>{
+      if(value) add("user",value,attachmentId);
       data.busy=true;data.chat=key();data.canResume=false;
     };
     switch(action) {
-      case "send": data.agent=target==="local"?"local":data.owner;begin(text);break;
-      case "queue":data.queue=[...data.queue,{id:key(),text}];break;
+      case "send": data.agent=target==="local"?"local":data.owner;begin(text,request.files?once:undefined);break;
+      case "queue":data.queue=[...data.queue,{id:key(),text,attachmentId:request.files?once:undefined}];break;
       case "steer":add("user",text);break;
       case "stop":this.held=!!data.queue.length;data.busy=false;data.canResume=true;break;
       case "resume":begin("");break;
@@ -54,7 +54,7 @@ export class SampleTurns implements Transport {
         if(data.queue.length && !this.held) {
           const [first,...rest]=data.queue;
           data.queue=rest;
-          begin(first.text);
+          begin(first.text,first.attachmentId);
         }
         break;
       case "remove":case "now":{
@@ -62,8 +62,8 @@ export class SampleTurns implements Transport {
         data.queue=data.queue.filter(i=>i!==item);
         if(!data.queue.length) this.held=false;
         if(action==="now") {
-          if(data.canSteer) add("user",item.text);
-          else {this.held=false;begin(item.text);}
+          if(data.canSteer) add("user",item.text,item.attachmentId);
+          else {this.held=false;begin(item.text,item.attachmentId);}
         }
         break;
       }

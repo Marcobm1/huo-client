@@ -2,6 +2,7 @@ import {useEffect,useMemo,useState,useSyncExternalStore} from "react";
 import {Bot,ChevronDown,GitBranch,GitFork,ListPlus,Play,RotateCcw,Send,Split,Square,X} from "lucide-react";
 import {ComposerBanner} from "./source/ComposerBanner";
 import {Popover,PopoverPopup,PopoverTitle,PopoverTrigger} from "./source/popover";
+import {messageText} from "./intake";
 import {ProviderMark} from "./ProviderMark";
 import {Button} from "./source/button";
 import {QueueRow,TurnButton} from "./source/TurnActions";
@@ -50,19 +51,19 @@ export function TurnSubmit({turns,route,submit,ready}:Omit<Props,"choose">&{subm
   </>;
 }
 
-export function TurnPanel({turns,route,choose,insert,files}:Props & {insert:(text:string)=>void;files:boolean}) {
+export function TurnPanel({turns,route,choose,insert,files}:Props & {insert:(text:string,files:readonly File[])=>boolean;files:boolean}) {
   const t=useLabels(),{session,view,disabled,sample}=turns;
   const {data:v,pending,error,stale,uncertain}=view;
   const [details,expand]=useState(false);
   const [confirm,review]=useState<BranchAction>();
   const [note,setNote]=useState("");
-  const [removed,restore]=useState<string[]>([]);
+  const [removed,restore]=useState<{text:string;attachmentId?:string}[]>([]);
   if(!v && !stale) return null;
   const target=v?.owner==="codex"?"claude-code":"codex";
   const agents={codex:"Codex","claude-code":"Claude Code",local:t.turnLocal};
   const names={fork:t.turnForkShort,rewind:t.turnRewindShort,handoff:t.turnHandoffShort};
   const title={fork:t.turnFork,rewind:t.turnRewind,handoff:t.turnHandoff};
-  const notice=pending ? t.turnPending:stale ? t.turnRead:error ? t[error]:files ? t.turnFiles:null;
+  const notice=pending ? t.turnPending:stale ? t.turnRead:error ? t[error]:files ? (route==="helper" || route==="steer" ? t.turnFiles:t.mediaSend):null;
   const idle=v && !v.busy && !v.queue.length;
   const toggle=(r:Route)=>choose(r===route?"normal":r);
   const branch=v?.branches.find(b=>b.id===v.branch);
@@ -127,11 +128,14 @@ export function TurnPanel({turns,route,choose,insert,files}:Props & {insert:(tex
           {!!v.queue.length && <ol className="turn-queue" aria-label={t.turnQueued}>
             {v.queue.map(item=><QueueRow key={item.id} text={item.text} disabled={disabled} sendLabel={t.turnNow}
               removeLabel={t.turnRemove} onSend={()=>void session.submit(v,"now","",item.id)}
-              onRemove={()=>void session.submit(v,"remove","",item.id,()=>restore(prev=>[...prev,item.text]))}/>)}
+              onRemove={()=>void session.submit(v,"remove","",item.id,()=>restore(prev=>[...prev,item]))}/>)}
           </ol>}
-          {removed.map((text,i)=><div className="turn-line" key={i}>
+          {removed.map(({text,attachmentId},i)=><div className="turn-line" key={i}>
             <ListPlus/><span title={text}>{t.turnRecovered} · {text}</span>
-            <Button size="sm" variant="outline" onClick={()=>{insert(text);restore(prev=>prev.filter((_,index)=>index!==i));}}>{t.turnInsert}</Button>
+            <Button size="sm" variant="outline" onClick={()=>{
+              const files=session.files(attachmentId);
+              if(insert(messageText(text,files),files??[])) restore(prev=>prev.filter((_,index)=>index!==i));
+            }}>{t.turnInsert}</Button>
             <Button size="icon-sm" variant="ghost" aria-label={t.close} onClick={()=>restore(prev=>prev.filter((_,index)=>index!==i))}><X/></Button>
           </div>)}
           {v.helpers.map(item=><div className="turn-line" key={item.id}><Bot/><span title={item.text}>{item.text}</span>

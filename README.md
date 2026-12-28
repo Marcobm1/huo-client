@@ -158,7 +158,15 @@ In **Beacon → Flight board**, choose **Try sending and queuing**. Send a messa
 
 The [source adapter](huo/prepareTurns.mjs) extracts the upstream primary action and pending message rows. The [composer panel](huo/src/TurnPanel.tsx) shares a [per-thread session](huo/src/turns.ts) with the parent Stop control. A lost acknowledgement triggers a receipt lookup. An explicit retry reuses the same request and cannot clear newer edits. The [offline exercise](huo/src/sampleTurns.ts) has no transport to a provider. Reloading resets it. Opt-in draft storage is separate.
 
-The [loopback adapter](huo/src/turnApi.ts) requires the paired test profile. It sends text only, checks revisions and separates local model requests. No agent runs and no production writes are enabled. Verify the 123 source inputs, 53 package notices and 89 Node tests with the build above. Run Baton's `tests/test_hf18_contract.py` and `tests/hf18_browser.py` for access, queue ordering, duplicate sends, recovery and branch isolation. Files and voice follow in HF-19. The installed client and visual acceptance remain separate.
+The [loopback adapter](huo/src/turnApi.ts) requires the paired test profile. Its initial text exercise checks revisions and separates local model requests. No agent runs and no production writes are enabled. Verify the 123 source inputs, 53 package notices and 89 Node tests with the build above. Run Baton's `tests/test_hf18_contract.py` and `tests/hf18_browser.py` for access, queue ordering, duplicate sends, recovery and branch isolation. HF-19 extends the send and queue actions with files. The installed client and visual acceptance remain separate.
+
+## HF-19 | Files, voice and sharing
+
+In **Atlas → New conversation**, type `/` or `@` to insert a command or project path. Nothing executes when selected. Open **Draft options → Try receiving a share** to inspect invented text and a file. Cancel to leave the draft alone, or insert them, open the chip and press Escape to return. Review long pastes and text with hidden formatting before insertion. Some likely secrets are blocked. Only use invented data.
+
+The [viewer](huo/src/AttachmentViewer.tsx) reuses the upstream file identity and bounded text decoder. Images have fit and actual size controls. HTML stays plain text. The [voice controls](huo/src/VoiceTools.tsx) adapt the original recording pill. Dictation needs installed, on-device browser recognition. Screen capture asks for one frame without sound and releases the tracks. Neither installs a model. Use the speaker on an answer for local playback. The system share button, where available, shares only message text after a click.
+
+On **Beacon → Flight board**, try sending and queuing with an attachment. The portable entry keeps files in this tab. The paired loopback test accepts up to 4 MiB per turn on explicit send or queue, keeps only names and digests for retries and has no provider. A restored draft never restores files. Verify with the 106 Node tests and Baton's `tests/test_hf19_media.py` and `tests/hf19_browser.py`. Real devices, live integration and matched visual review remain open.
 
 ## Visual acceptance
 
