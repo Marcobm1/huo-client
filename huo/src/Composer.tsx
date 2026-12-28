@@ -1,5 +1,5 @@
 import {useEffect,useLayoutEffect,useRef,useState,type ClipboardEvent} from "react";
-import {ArrowUp, Check, Ellipsis, FileText, Paperclip, Quote, Trash2, X} from "lucide-react";
+import {ArrowUp, Check, Command, Share2, Ellipsis, FileText, Paperclip, Quote, Trash2, X} from "lucide-react";
 import type {Editor} from "@tiptap/core";
 import {ComposerSurface, composerMainSurfaceClassName} from "./source/ComposerSurface";
 import {ComposerAttachInput} from "./source/ComposerAttachmentStrip";
@@ -19,6 +19,10 @@ import type {Message,Row} from "./adapter";
 import type {Resources} from "./resources";
 import {useResources} from "./WorkspacePages";
 import {createEditor,readSelection,insertText,replaceDocument,type BufferState} from "./editor";
+import {AttachmentViewer} from "./AttachmentViewer";
+import {VoiceTools} from "./VoiceTools";
+import {IntakeReview} from "./IntakeReview";
+import {intake,sharedDraft,receiveShare,type Intake,type IntakeIssue} from "./intake";
 import {Draft} from "./drafts";
 import {mention} from "./references";
 import {accepts,image,serializePrompt,type LocalTurn} from "./prompt";
@@ -62,7 +66,10 @@ export function Composer({turns,controls,stopDemo,slot,row,last,resources,commit
   const [plain,setPlain]=useState(slot.plain);
   const [menu,setMenu]=useState(false);
   const [restored,restore]=useState(!!draft.text && draft.text===slot.value);
-  const [issue,report]=useState<"richError"|"fileLimit"|"sampleFailure">();
+  const [issue,report]=useState<"richError"|"fileLimit"|"sampleFailure"|"mediaTooLarge"|IntakeIssue>();
+  const [preview,view]=useState<number>();
+  const [review,inspect]=useState<Intake>();
+  const mediaBlocked=!!slot.files.length && (active==="helper" || active==="steer");
   const [busy,setBusy]=useState(false);
   const [,render]=useState(0);
   const refresh=()=>render(n=>n+1);
@@ -75,16 +82,22 @@ export function Composer({turns,controls,stopDemo,slot,row,last,resources,commit
   const pending=useRef(false);
   const [query,search]=useState<string|null>(null);
   const [index,select]=useState(0);
-  const items=useResources(resources,menu || query!==null);
+  const slash=query?.startsWith("/");
+  const items=useResources(resources,menu || !!query && !slash);
   const relevant=items.data?.files.filter(file=>file.project===row.project && !/["\r\n]/.test(file.path));
-  const choices=query===null || menu || plain ? [] :
-    relevant?.filter(file=>file.path.toLowerCase().includes(query.toLowerCase())).slice(0,5)??[];
+  const commands=[
+    {path:"/review",label:t.commandReview},{path:"/explain",label:t.commandExplain},
+    {path:"/plan",label:t.commandPlan},{path:"/test",label:t.commandTest},
+  ];
+  const choices=query===null || menu || plain ? [] : slash ?
+    commands.filter(item=>item.path.startsWith(query.toLowerCase())).map(item=>({...item,id:item.path})) :
+    relevant?.filter(file=>file.path.toLowerCase().includes(query.slice(1).toLowerCase())).slice(0,5)??[];
   function pick(path:string) {
     const live=editor.current;
     if (!live || query===null) return;
     const {from}=live.state.selection;
-    live.commands.setTextSelection({from:from-query.length-1,to:from});
-    insert(mention(path)+" ");
+    live.commands.setTextSelection({from:from-query.length,to:from});
+    insert((slash?path:mention(path))+" ");
     search(null);
   }
   useLayoutEffect(()=>{
@@ -134,13 +147,15 @@ export function Composer({turns,controls,stopDemo,slot,row,last,resources,commit
     replace("");
     flush();
   }
-  function add(files:File[]) {
+  function add(files:readonly File[]) {
     const next=[...slot.files,...files];
-    if (!accepts(next)) {report("fileLimit");return;}
+    if (!accepts(next)) {report("fileLimit");return false;}
     slot.files=next;
+    slot.edit=(slot.edit??0)+1;
     report(undefined);
     refresh();
     focus();
+    return true;
   }
   function insert(value:string) {
     if (editor.current) insertText(editor.current,value);
@@ -151,15 +166,26 @@ export function Composer({turns,controls,stopDemo,slot,row,last,resources,commit
     }
     focus();
   }
+  function insertBundle(text:string,files:readonly File[]) {
+    if(files.length && !add(files)) return false;
+    if(text) insert(text);
+    return true;
+  }
+  function receive(value:Intake|IntakeIssue) {
+    if(typeof value==="string") {report(value);return;}
+    if(!accepts([...slot.files,...value.files])) {report("fileLimit");return;}
+    report(undefined);
+    if(value.text.length>8000 || value.hidden || value.shared) {
+      search(null);
+      inspect(value);
+    } else insertBundle(value.text,value.files);
+  }
+  useEffect(()=>receiveShare(receive),[slot]);
   function paste(event:ClipboardEvent) {
     event.preventDefault();
     event.stopPropagation();
     const files=Array.from(event.clipboardData.files);
-    if (files.length) add(files);
-    else {
-      const value=event.clipboardData.getData("text/plain");
-      if (value) insert(value.replace(/\r\n?/g,"\n"));
-    }
+    receive(intake(files.length?"":event.clipboardData.getData("text/plain"),files));
   }
 
   useLayoutEffect(()=>{
@@ -213,19 +239,23 @@ export function Composer({turns,controls,stopDemo,slot,row,last,resources,commit
     const version=slot.confirmed;
     slot.confirmed=undefined;
     choose("normal");
-    if(version!==(slot.edit??0) || slot.files.length || draft.conflict || composing.current) return;
+    if(version!==(slot.edit??0) || draft.conflict || composing.current) return;
     if(draft.enabled && (!draft.check() || !draft.clear())) {refresh();return;}
     clear();
   },[slot,current,turns?.view.changed]);
 
   async function send() {
+    if(review) return;
     if(current && turns) {
       if((active==="local" && current.busy) || !canSend || turns.disabled || composing.current || editor.current?.view.composing ||
-         draft.conflict || slot.files.length || (draft.enabled && !draft.check())) return;
+         draft.conflict || mediaBlocked || (draft.enabled && !draft.check())) return;
       const version=slot.edit??0;
-      const text=(slot.quote ? slot.quote.replace(/^/gm,"> ")+"\n\n":"")+slot.value;
+      const files=slot.files;
+      if(files.reduce((sum,file)=>sum+file.size,0)>4*1024*1024){report("mediaTooLarge");return;}
+      const text=[(slot.quote ? slot.quote.replace(/^/gm,"> ")+"\n\n":"")+slot.value,
+        ...files.map(file=>"["+file.name+"]")].filter(Boolean).join("\n");
       await turns.session.submit(current,dispatch(current,active),text,active==="local"?"local":"",
-        ()=>{slot.confirmed=version;});
+        ()=>{slot.confirmed=version;},files);
       return;
     }
     if (!commit || pending.current || !canSend || composing.current || editor.current?.view.composing || draft.conflict) return;
@@ -252,8 +282,11 @@ export function Composer({turns,controls,stopDemo,slot,row,last,resources,commit
 
   return <div {...workspaceAreaProps("composer",20)} className="dock chat-composer-lane"
     data-draft-state={slot.savedId ? "saved" : "new"}>
+    {preview!==undefined && <AttachmentViewer files={slot.files} index={preview} onClose={()=>view(undefined)}/>}
+    {review && <IntakeReview value={review} thread={row.title} close={()=>{inspect(undefined);focus();}}
+      apply={(value,files)=>{inspect(undefined);insertBundle(value,files);}}/>}
     <ComposerSurface.Shell>
-      {turns && <TurnPanel turns={turns} route={active} choose={choose} insert={insert} files={!!slot.files.length}/>}
+      {turns && <TurnPanel turns={turns} route={active} choose={choose} insert={insertBundle} files={!!slot.files.length}/>}
       {controls && <DecisionTray controls={controls}/>}
       <ComposerSurface.Host>
         <div className={composerMainSurfaceClassName()}
@@ -263,8 +296,8 @@ export function Composer({turns,controls,stopDemo,slot,row,last,resources,commit
           onDropCapture={event=>{
             event.preventDefault();
             event.stopPropagation();
-            if (event.dataTransfer.files.length) add(Array.from(event.dataTransfer.files));
-            else if (event.dataTransfer.getData("text/plain")) insert(event.dataTransfer.getData("text/plain"));
+            const files=Array.from(event.dataTransfer.files);
+            receive(intake(files.length?"":event.dataTransfer.getData("text/plain"),files));
           }}
           onCompositionStart={()=>{composing.current=true;}} onCompositionEnd={()=>{composing.current=false;}}
           onKeyDownCapture={event=>{
@@ -286,10 +319,10 @@ export function Composer({turns,controls,stopDemo,slot,row,last,resources,commit
               if(!event.repeat) void send();
             }
           }}>
-          {!!choices.length && <div id="draft-paths" className="draft-actions draft-suggestions" role="listbox" aria-label={t.addReference}>
+          {!!choices.length && <div id="draft-paths" className="draft-actions draft-suggestions" role="listbox" aria-label={slash?t.commands:t.addReference}>
             {choices.map((file,i)=><button role="option" aria-selected={i===index} key={file.id} id={"draft-option-"+i}
               onMouseDown={event=>event.preventDefault()} onClick={()=>pick(file.path)}>
-              <FileText/><bdi>{file.path}</bdi>
+              {"label" in file?<Command/>:<FileText/>}<bdi>{file.path}</bdi>{"label" in file && <small>{file.label}</small>}
             </button>)}
           </div>}
           {draft.conflict ? <div role="alert" className="draft-note">{t.draftConflict}
@@ -303,9 +336,9 @@ export function Composer({turns,controls,stopDemo,slot,row,last,resources,commit
             {slot.quote && <div><Quote/><span>{slot.quote}</span>
               <Tool label={t.removeLocal.replace("{name}",t.quoteLast)} onClick={()=>{slot.quote=undefined;slot.edit=(slot.edit??0)+1;refresh();}}><X/></Tool></div>}
             {slot.files.map((file,i)=><div key={i}>
-              <FileChip file={file}/>
+              <button className="draft-preview" aria-label={t.openAttachment.replace("{name}",file.name)} onClick={()=>view(i)}><FileChip file={file}/></button>
               <Tool label={t.removeLocal.replace("{name}",file.name)} onClick={()=>{
-                slot.files=slot.files.filter((_,index)=>index!==i);report(undefined);refresh();
+                slot.files=slot.files.filter((_,index)=>index!==i);slot.edit=(slot.edit??0)+1;report(undefined);refresh();
               }}><X/></Tool>
             </div>)}
           </div>}
@@ -322,6 +355,10 @@ export function Composer({turns,controls,stopDemo,slot,row,last,resources,commit
               <PopoverPopup side="top" align="start" width="sm" padding="compact" aria-label={t.composerOptions}>
                 <div className="draft-actions">
                   <PopoverTitle>{t.composerOptions}</PopoverTitle>
+                  {menu && <VoiceTools thread={row.id} insert={insert} add={add} close={()=>setMenu(false)}/>}
+                  {(commit || turns?.sample) && <button onClick={()=>{setMenu(false);receive(sharedDraft({
+                    title:t.shareSampleText,text:"",url:"",files:[new File(["09:15 · Platform 5"],"schedule.txt",{type:"text/plain"})]
+                  }));}}><Share2/>{t.sampleShare}</button>}
                   {hasContent && clearInMenu && <button onClick={()=>{setMenu(false);clear();}}><Trash2/>{t.clear}</button>}
                   {last && <button onClick={()=>{setMenu(false);slot.quote=last.text;slot.edit=(slot.edit??0)+1;refresh();focus();}}><Quote/>{t.quoteLast}</button>}
                   {items.failed && <button onClick={items.retry}>{t.resourceError} {t.retry}</button>}
@@ -350,7 +387,7 @@ export function Composer({turns,controls,stopDemo,slot,row,last,resources,commit
             {controls && <StopReply controls={controls}/>}
             {stopDemo && <StopGenerationButton label={t.decisionStop} onStop={stopDemo}/>}
             {current && turns && <TurnSubmit turns={turns} route={active} submit={()=>void send()}
-              ready={canSend && !slot.files.length && !draft.conflict}/>}
+              ready={canSend && !mediaBlocked && !draft.conflict}/>}
             {commit && <Hint label={t.trySend}>
               <Button className="sample-send" size="icon" aria-label={t.trySend} disabled={busy || !canSend || draft.conflict}
                 onClick={()=>void send()}><ArrowUp/></Button>

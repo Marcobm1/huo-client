@@ -1,14 +1,14 @@
 export type Agent="codex"|"claude-code"|"local";
 export type BranchAction="fork"|"rewind"|"handoff";
 export type Action=BranchAction|"send"|"queue"|"steer"|"stop"|"resume"|"now"|"remove"|"helper"|"stopHelper"|"switch"|"finish";
-export type Item={id:string;text:string};
+export type Item={id:string;text:string;attachmentId?:string};
 export type TurnState={
   thread:string;revision:number;csrf:string;write:boolean;busy:boolean;chat:string;
   agent:Agent;owner:Agent;queue:Item[];helpers:Item[];
   branches:{id:string;action:BranchAction;agent:Agent}[];branch:string;
   canFork:boolean;canRewind:boolean;canResume:boolean;canSteer:boolean;
 };
-export type Intent={action:Action;text:string;target:string;once:string;revision:number};
+export type Intent={action:Action;text:string;target:string;once:string;revision:number;files?:readonly File[]};
 export type Transport={
   read:(thread:string,signal:AbortSignal)=>Promise<TurnState|null>;
   apply:(view:TurnState,request:Intent,signal:AbortSignal)=>Promise<void>;
@@ -47,6 +47,8 @@ type View={data?:TurnState|null;pending?:boolean;uncertain?:boolean;stale?:boole
 export class TurnSession {
   private view:View={changed:0};
   private request?:Pending;
+  private attachments=new Map<string,readonly File[]>();
+  files=(id?:string)=>id ? this.attachments.get(id):undefined;
   private active?:AbortController;
   private listeners=new Set<()=>void>();
   private source:Transport;
@@ -77,7 +79,7 @@ export class TurnSession {
   };
   start=()=>{this.source.start?.();void this.refresh();};
   dismiss=()=>{if(!this.request)this.patch({error:undefined});};
-  submit=(view:TurnState,action:Action,text="",target="",ack?:()=>void)=>{
+  submit=(view:TurnState,action:Action,text="",target="",ack?:()=>void,files?:readonly File[])=>{
     if (this.request || this.view.pending || this.view.stale || this.view.data!==view ||
         !allowed(view,action,target)) return;
     if (["send","queue","steer","helper","handoff"].includes(action) &&
@@ -85,7 +87,12 @@ export class TurnSession {
       this.patch({error:"turnInvalid"});
       return;
     }
-    const request={action,text,target,revision:view.revision,once:crypto.randomUUID()};
+    if(files?.length && (action!=="send" && action!=="queue" || files.length>10 ||
+        files.reduce((total,file)=>total+file.size,0)>4*1024*1024)) {
+      this.patch({error:"turnInvalid"});
+      return;
+    }
+    const request={action,text,target,revision:view.revision,once:crypto.randomUUID(),...(files?.length?{files}:{})};
     this.request={view,request,ack};
     return this.deliver(this.request);
   };
@@ -109,7 +116,10 @@ export class TurnSession {
         error="turnUnknown";
       }
     }
-    if (!error) p.ack?.();
+    if (!error) {
+      if(p.request.files) this.attachments.set(p.request.once,p.request.files);
+      p.ack?.();
+    }
     if (error!=="turnUnknown") this.request=undefined;
     this.patch({stale:true});
     await this.refresh();

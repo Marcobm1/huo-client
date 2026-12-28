@@ -1,13 +1,15 @@
 import {prefixBefore} from "./recovery";
 import {type ReactNode,memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from "react";
 import {LegendList, type LegendListRef} from "@legendapp/list/react";
-import {Check, Copy, History as Earlier} from "lucide-react";
+import {Check, Copy, History as Earlier, Share2, Volume2, Square, Paperclip} from "lucide-react";
 import type {History, Message, Row} from "./adapter";
 import {Tool} from "./Controls";
 import {useLabels} from "./controlsContext";
 import {Button} from "./source/button";
 import {RichOutput} from "./RichOutput";
-import {TimelineTools} from "./TimelineTools";
+import {messageText} from "./intake";
+import {AttachmentViewer} from "./AttachmentViewer";
+import {TimelineTools,useReading} from "./TimelineTools";
 import {ScrollToEndButton} from "./source/TimelineOverlays";
 import {
   createTimelineKeyExtractor, getItemType, listDefaults, maintainVisibleContentPosition,
@@ -113,12 +115,31 @@ function MessageBody({text,query}:{text:string;query:string}) {
   return <>{text.slice(0,start)}<mark>{text.slice(start,start+query.length)}</mark>{text.slice(start+query.length)}</>;
 }
 
+function ReadAnswer({message}:{message:Message}) {
+  const t=useLabels();
+  const [notice,report]=useState<"readFailed"|"noLocalVoice">();
+  const {reading,speak}=useReading([message],report);
+  return <>
+    <Tool label={reading?t.stopReading:t.readAnswer} onClick={speak}>{reading?<Square/>:<Volume2/>}</Tool>
+    {notice && <span role="status">{t[notice]}</span>}
+  </>;
+}
+
 const Turn = memo(function Turn({message,query,number,total,clock}:{
   message:Message; query:string; number:number; total:number; clock:Intl.DateTimeFormat;
 }) {
   const t = useLabels();
   const user = message.role === "user";
-  const [status,setStatus] = useState<"copy"|"copied"|"copyError">("copy");
+  const [preview,view]=useState<number>();
+  const [status,setStatus] = useState<"copy"|"copied"|"copyError"|"shareFailed">("copy");
+  const shareable=message.attachmentId && !message.attachments ? "":messageText(message.text,message.attachments);
+  async function share() {
+    setStatus("copy");
+    try {await navigator.share({text:shareable});}
+    catch(error) {
+      if(!(error instanceof Error && error.name==="AbortError")) setStatus("shareFailed");
+    }
+  }
   async function copy() {
     try {
       await navigator.clipboard.writeText(message.text);
@@ -133,13 +154,25 @@ const Turn = memo(function Turn({message,query,number,total,clock}:{
     aria-label={user ? t.you : t.agent} aria-posinset={number} aria-setsize={total}>
     <div className={"body "+(user ? styles.bubble+" bg-message p-3" : styles.answer)}
       data-user-message-bubble={user ? "" : undefined} dir="auto">
-      {user ? <MessageBody text={message.text} query={query}/> :
+      {user ? message.attachments?.length ? <>
+        <MessageBody text={shareable} query={query}/>
+        <span className="sent-files">
+          {message.attachments.map((file,i)=><span key={i}>{shareable || i ? "\n":""}<button
+            aria-label={t.openAttachment.replace("{name}",file.name)} onClick={()=>view(i)}>
+            <Paperclip size={14}/><bdi>[<MessageBody text={file.name} query={query}/>]</bdi>
+          </button></span>)}
+        </span>
+      </> : <MessageBody text={message.text} query={query}/> :
         <RichOutput message={message} match={query ? <MessageBody text={message.text} query={query}/> : undefined}/>}
     </div>
+    {preview!==undefined && message.attachments &&
+      <AttachmentViewer files={message.attachments} index={preview} onClose={()=>view(undefined)}/>}
     <div className={"copy "+(user ? "flex justify-end gap-2 pe-1 "+styles.userActions
       : "mt-0.5 px-1 "+styles.answerActions+" "+styles.reveal)}>
       {user && timestamp}
       <Tool label={t.copy} onClick={copy}>{status==="copied" ? <Check/> : <Copy/>}</Tool>
+      {!user && <ReadAnswer message={message}/>}
+      {shareable.trim() && typeof navigator.share==="function" && <Tool label={t.shareText} onClick={share}><Share2/></Tool>}
       {!user && timestamp}
       {status!=="copy" && <span role="status">{t[status]}</span>}
     </div>

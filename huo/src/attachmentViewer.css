@@ -1,0 +1,58 @@
+.attachment-viewer {
+  width:min(calc(100vw - 2rem),52rem);
+  max-width:none;
+  max-height:calc(100dvh - 2rem);
+  overflow:hidden;
+}
+.attachment-heading {
+  padding:.75rem 3.25rem .75rem 1rem;
+  color:var(--muted-foreground);
+  font-size:.75rem;
+  border-bottom:1px solid var(--border);
+}
+.attachment-heading [data-slot=dialog-title] {
+  color:var(--foreground);
+  font-size:1rem;
+}
+.attachment-heading > * { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+.attachment-arrows {
+  display:flex;
+  align-items:center;
+  gap:.25rem;
+  padding:.25rem .5rem;
+  border-bottom:1px solid var(--border);
+}
+.attachment-zoom { position:absolute; inset-inline-end:3rem; top:.5rem; }
+.attachment-viewer:has(.attachment-zoom) .attachment-heading { padding-inline-end:6rem; }
+.attachment-viewer p {
+  display:flex;
+  align-items:center;
+  gap:.5rem;
+  padding:.875rem 1rem;
+  color:var(--muted-foreground);
+  font-size:.875rem;
+}
+.attachment-raster,.attachment-viewer pre {
+  overflow:auto;
+  overscroll-behavior:contain;
+  max-height:72dvh;
+  background:var(--background);
+}
+.attachment-viewer pre {
+  padding:1rem;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  min-height:3rem;
+  font-size:.8125rem;
+}
+.attachment-raster img { margin:auto; max-width:100%; max-height:min(72dvh,calc(100dvh - 11rem)); object-fit:contain; }
+.attachment-raster[data-actual=true] img { max-width:none; max-height:none; }
+.attachment-raster:focus-visible,.attachment-viewer pre:focus-visible {
+  outline:2px solid var(--focus);
+  outline-offset:-2px;
+}
+@media (pointer:coarse),(max-width:767px) {
+  .attachment-viewer button { min-width:44px; min-height:44px; }
+  .attachment-zoom { inset-inline-end:3.375rem; }
+  .attachment-viewer:has(.attachment-zoom) .attachment-heading { padding-inline-end:6.25rem; }
+}

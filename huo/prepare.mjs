@@ -45,6 +45,10 @@ import {prepareDecisions} from "./prepareDecisions.mjs";
 prepareDecisions(source,save);
 import {prepareTurns} from "./prepareTurns.mjs";
 prepareTurns(source,save);
+import {prepareVoice} from "./prepareVoice.mjs";
+import {prepareViewer} from "./prepareViewer.mjs";
+prepareVoice(source,save);
+prepareViewer(source,save);
 save("ConnectionStatusDot.tsx", source.get("ConnectionStatusDot.tsx")
   .replace(/^import type .*client-runtime\/connection";/,'type EnvironmentConnectionPhase = "connected" | "connecting" | "reconnecting" | "error" | "idle";')
   .replace('"~/lib/utils"', '"./cn"').replace('"~/components/ui/shared-tooltip"', '"./shared-tooltip"'));

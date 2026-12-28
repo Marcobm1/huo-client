@@ -1,4 +1,4 @@
-import {useEffect, useEffectEvent, useMemo, useRef, useState} from "react";
+import {useCallback,useEffect, useEffectEvent, useMemo, useRef, useState} from "react";
 import {ArrowRight, Check, ChevronDown, ChevronUp, Copy, ListChecks, Square, SquareDashed, Volume2, X} from "lucide-react";
 import {useLabels} from "./controlsContext";
 import {Button} from "./source/button";
@@ -16,50 +16,30 @@ type Props = {
   onMatch:(id:number|null,query:string)=>void;
 };
 
-function Selection({rows,initial,reveal}:{rows:readonly Message[];initial:number;reveal:Props["reveal"]}) {
-  const t = useLabels();
-  const [first,setFirst] = useState(String(initial));
-  const [last,setLast] = useState(String(initial));
-  const [notice,setNotice] = useState<"copied"|"copyFailed"|"noLocalVoice"|"readFailed">();
+let stopCurrent:(()=>void)|undefined;
+export function useReading(selection:readonly Message[],
+    setNotice:(key?:"readFailed"|"noLocalVoice")=>void,warm=false) {
   const [reading,setReading] = useState(false);
   const current = useRef<SpeechSynthesisUtterance|null>(null);
-  const revision = useRef(0);
-  const selection = useMemo(()=>messageRange(rows,first,last),[rows,first,last]);
 
-  function stop() {
+  const cancel=useCallback(function cancel() {
     if (!current.current) return;
     current.current = null;
+    if(stopCurrent===cancel) stopCurrent=undefined;
     window.speechSynthesis.cancel();
-  }
+    setReading(false);
+  },[]);
   useEffect(()=>{
+    if(!warm) return cancel;
     // Some browsers populate the voice list only after the first request.
     try {window.speechSynthesis?.getVoices();}
     catch {setNotice("readFailed");}
-    return ()=>{revision.current++;stop();};
-  },[]);
-  function change(from:string,to:string) {
-    revision.current++;
-    stop();
-    setReading(false);
-    setNotice(undefined);
-    setFirst(from);
-    setLast(to);
-  }
-  async function copy() {
-    const version = ++revision.current;
-    try {
-      await navigator.clipboard.writeText(selectedText(selection));
-      if (version === revision.current) setNotice("copied");
-    } catch {
-      if (version === revision.current) setNotice("copyFailed");
-    }
-  }
+    return cancel;
+  },[cancel,warm]);
   function speak() {
-    revision.current++;
     setNotice(undefined);
     if (reading) {
-      stop();
-      setReading(false);
+      cancel();
       return;
     }
     const synth = window.speechSynthesis;
@@ -68,8 +48,11 @@ function Selection({rows,initial,reveal}:{rows:readonly Message[];initial:number
     catch {setNotice("readFailed");return;}
     const voice = localVoice(voices,navigator.language);
     if (!voice || !window.SpeechSynthesisUtterance) {setNotice("noLocalVoice");return;}
+    stopCurrent?.();
+    stopCurrent=cancel;
     const chunks = speechChunks(selection);
     function finish(failed:boolean) {
+      if(stopCurrent===cancel) stopCurrent=undefined;
       current.current = null;
       setReading(false);
       if (failed) setNotice("readFailed");
@@ -94,6 +77,34 @@ function Selection({rows,initial,reveal}:{rows:readonly Message[];initial:number
     next();
   }
 
+  return {reading,speak,cancel};
+}
+
+function Selection({rows,initial,reveal}:{rows:readonly Message[];initial:number;reveal:Props["reveal"]}) {
+  const t = useLabels();
+  const [first,setFirst] = useState(String(initial));
+  const [last,setLast] = useState(String(initial));
+  const [notice,setNotice] = useState<"copied"|"copyFailed"|"noLocalVoice"|"readFailed">();
+  const revision = useRef(0);
+  const selection = useMemo(()=>messageRange(rows,first,last),[rows,first,last]);
+  const {reading,speak,cancel}=useReading(selection,setNotice,true);
+  useEffect(()=>()=>{revision.current++;},[]);
+  function change(from:string,to:string) {
+    revision.current++;
+    cancel();
+    setNotice(undefined);
+    setFirst(from);
+    setLast(to);
+  }
+  async function copy() {
+    const version = ++revision.current;
+    try {
+      await navigator.clipboard.writeText(selectedText(selection));
+      if (version === revision.current) setNotice("copied");
+    } catch {
+      if (version === revision.current) setNotice("copyFailed");
+    }
+  }
   const invalid = !selection.length;
   const action = reading ? t.stopReading : t.readSelection;
   function bound(isFirst:boolean) {
@@ -116,7 +127,7 @@ function Selection({rows,initial,reveal}:{rows:readonly Message[];initial:number
       <Button variant="ghost" size="icon-sm" aria-label={t.copySelection} title={t.copySelection}
         disabled={invalid} onClick={copy}>{notice === "copied" ? <Check/> : <Copy/>}</Button>
       <Button variant="ghost" size="icon-sm" aria-label={action} title={action} disabled={invalid}
-        aria-pressed={reading} onClick={speak}>{reading ? <Square/> : <Volume2/>}</Button>
+        aria-pressed={reading} onClick={()=>{revision.current++;speak();}}>{reading ? <Square/> : <Volume2/>}</Button>
     </div>
     <div className="range-note" role="status">{invalid ? t.invalidRange.replace("{n}",String(rows.length)) :
       notice ? t[notice] : null}</div>
