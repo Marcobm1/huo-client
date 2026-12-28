@@ -24,7 +24,7 @@ export type Row = Readonly<{
   found: string;
   pull: Readonly<{number: number; state: string}> | null;
 }>;
-export type Counts = Readonly<{doneCount: number; archivedCount: number; live?:true}>;
+export type Counts = Readonly<{doneCount: number; archivedCount: number; live?:true; decisions?:true}>;
 export type Card = Readonly<{
   said: {role: "user" | "assistant"; text: string} | null;
   pulls: {number: number; title: string; merged: boolean}[];
@@ -173,7 +173,7 @@ export function snapshot(id:string,input:unknown):Snapshot {
   return result;
 }
 
-async function request(signal: AbortSignal, suffix: string, capability?:(live:boolean)=>void): Promise<unknown> {
+async function request(signal: AbortSignal, suffix: string, capability?:(live:boolean,decisions:boolean)=>void): Promise<unknown> {
   signal.throwIfAborted();
   const origin = globalThis.location;
   if (origin && !["127.0.0.1", "[::1]", "localhost"].includes(origin.hostname)) {
@@ -187,17 +187,17 @@ async function request(signal: AbortSignal, suffix: string, capability?:(live:bo
   if (!result.ok) throw new Error("Read failed: " + result.status);
   const data: unknown = await result.json();
   signal.throwIfAborted();
-  capability?.(result.headers?.get("X-Huo-Pilot-Live")==="1");
+  capability?.(result.headers?.get("X-Huo-Pilot-Live")==="1",result.headers?.get("X-Huo-Pilot-Decisions")==="1");
   return data;
 }
 export const history: History = {
   async list(signal, archived = false, includeDone = false, onCounts) {
     const suffix = archived ? "?archived=true" : includeDone ? "?done=1000" : "";
-    let live=false;
-    const data = record(await request(signal, suffix, enabled=>{live=enabled;}));
+    let live=false, decisions=false;
+    const data = record(await request(signal, suffix, (enabled,actions)=>{live=enabled;decisions=enabled && actions;}));
     const result = rows(data);
     signal.throwIfAborted();
-    onCounts?.({doneCount: count(data.done_n), archivedCount: count(data.archived),...(live ? {live:true as const} : {})});
+    onCounts?.({doneCount: count(data.done_n), archivedCount: count(data.archived),...(live ? {live:true as const} : {}),...(decisions ? {decisions:true as const}:{})});
     return result;
   },
   async read(id, signal) { return snapshot(id, await request(signal, "/" + validId(id))); },

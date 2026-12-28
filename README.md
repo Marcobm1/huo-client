@@ -1,6 +1,6 @@
 # Huo client
 
-An independent, unofficial web client for [Huo](https://github.com/Marcobm1/baton). This is a read-only pilot. The installed Huo application, its update feed and its backend stay in place.
+An independent, unofficial web client for [Huo](https://github.com/Marcobm1/baton). The pilot reads synthetic history and rehearses decisions in memory. The installed Huo application, its update feed and its backend stay in place.
 
 ## Try the offline sample
 
@@ -27,14 +27,14 @@ Use the magnifier in the header or press Ctrl+K (Cmd+K on macOS) outside a text 
 
 The Appearance control is in the sidebar footer. Switch between system, light and dark modes. Choose Neutral for the original web palette or Huo, Mono, Mist or Plum for a Huo look. The optional dark palette follows the active mode. Restore defaults returns to Neutral. Appearance preferences use `huo-client:appearance:v1`. The frame stores its width and visibility under separate keys only after a change. It remains usable if storage is blocked. The offline file never reads a deployed site’s preferences.
 
-The other entry, `dist/index.html`, is for the isolated integration tests in [Baton](https://github.com/Marcobm1/baton/pull/598). It reads saved history, message matches, preview cards, details, synthetic sessions and navigation data from a temporary loopback server. It cannot send messages or run agents. The [pilot record](https://github.com/Marcobm1/baton/blob/f3976632/docs/huo-fork/pilot.md) covers the test matrix and limitations.
+The other entry, `dist/index.html`, is for the isolated integration tests in [Baton](https://github.com/Marcobm1/baton/pull/598). It reads saved history, message matches, preview cards, details, synthetic sessions and navigation data from a temporary loopback server. An optional test profile also accepts simulated decisions. It cannot deliver messages or run agents. The [pilot record](https://github.com/Marcobm1/baton/blob/f3976632/docs/huo-fork/pilot.md) covers the test matrix and limitations.
 
 ## How this fork works
 
 The `huo` branch starts at [pingdotgg/t3code, d43d9ad1](https://github.com/pingdotgg/t3code/tree/d43d9ad183ea79ce10ec74cb86e14270cdf854f7). This fork preserves its Git history. It is independent of T3 Tools, Inc. and has no affiliation or endorsement. See [LICENSE](LICENSE) and [TRADEMARK.md](TRADEMARK.md). The [Huo licence](huo/LICENSE) covers the Huo additions.
 
 - GitHub Actions is disabled in this fork. Review the inherited workflows before changing that setting. Only the dedicated job in Baton builds this pilot at an explicitly pinned commit.
-- [prepare.mjs](huo/prepare.mjs) verifies [115 inputs](huo/upstream.json), isolates the class helper and adapts the composer surface, sidebar width and shared controls. [palette.mjs](huo/palette.mjs) takes semantic colours, type stacks, spacing and the glass and lane rules directly from the pinned web stylesheet. Revisit the import graph and notices before changing pins.
+- [prepare.mjs](huo/prepare.mjs) verifies [122 inputs](huo/upstream.json), isolates the class helper and adapts the composer surface, sidebar width and shared controls. [palette.mjs](huo/palette.mjs) takes semantic colours, type stacks, spacing and the glass and lane rules directly from the pinned web stylesheet. Revisit the import graph and notices before changing pins.
 - [bundle.mjs](huo/bundle.mjs) checks the build graph and writes `dist/manifest.json` and `dist/NOTICES.txt`. The offline file embeds the notices. Use `npm ci --offline` with the same flags above after warming the locked package cache.
 - Huo text, icon, palette and Inter snapshots come from Baton's `baton/i18n.py`, `baton/static/huo-icon.svg`, `baton/static/paper-night.css` and `baton/static/fonts`. The [Inter licence](huo/fonts/Inter-OFL.txt) is embedded with the other notices. Change them there and run `python tests/hf04_export.py PATH_TO_CLIENT/huo` in the Baton development environment. The integration job checks for drift.
 
@@ -143,6 +143,14 @@ The paired loopback replay opts in on the initial thread list. [Workspace and ch
 [The event reader](huo/src/networkFeed.ts) validates the same-origin loopback boundary, rejects redirects and resumes with the previous event ID. The [turn cursor](huo/src/live.ts) ignores duplicates and replays gaps. Failed reads leave the previous transcript and editor in place. Idle closes the stream and reconciles with saved history. [Recovery](huo/src/recovery.ts) retains overlapping pages and bridges gaps of up to 1,000 missing messages. Larger gaps use ordinary history paging. The original connection dot uses the active theme's status colours.
 
 This remains a read-only pilot. The synthetic server cannot deliver a prompt or contact an agent. The installed app's notification behaviour and permissions stay in place. Verify with the paired `tests/hf16_browser.py` and `tests/test_hf04_contract.py`. The client build checks TypeScript, 115 upstream inputs and 53 package notices. The Node suite covers framing, aborts, sequence gaps, watchdog recovery, tab ownership and history overlap. Decisions and stop controls follow in HF-17.
+
+## HF-17 | Review requests before sending
+
+Open **Atlas → Release notes → Review sample requests**. Leave a draft, inspect the command and use the arrows to switch between requests. Select more than one layout, ask for a different plan or choose a worker. Sharing its result is off by default. Try the goal control and the permissions menu. Stop ends the simulated reply. Reload to reset the exercise. In **Layout and keyboard navigation**, Stop also keeps the visible part of a replayed answer.
+
+[The adapter](huo/prepareDecisions.mjs) retains the original attached surface, approval buttons, question options, plan frame, badge, checkbox and Stop button. [Huo's controls](huo/src/DecisionTray.tsx) share a [review session](huo/src/reviewSession.ts) between the composer and a covering worker panel. A second click cannot resubmit a pending answer. Stop remains independent. Lost confirmations trigger a state read. The offline exercise has no network transport.
+
+The loopback test profile requires both live updates and a separate decision capability. Its [transport](huo/src/decisionApi.ts) confines commands to a same-origin fixture with a request token. The fixture checks device access, offer, turn, revision and payload again. The installed application's permissions are unchanged. The TypeScript build checks 122 upstream inputs and 53 package notices. The 81 Node tests include malformed offers, cancellation, late replies and failed refreshes. Run Baton's `tests/test_hf17_contract.py` and `tests/hf17_browser.py` for the integrated checks. Real sends and queue recovery belong to HF-18.
 
 ## Visual acceptance
 

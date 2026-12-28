@@ -20,6 +20,8 @@ import type {Destination, Place} from "./routes";
 import type {Resources} from "./resources";
 import {Crumbs, FrameKeys} from "./Frame";
 import {Timeline} from "./Timeline";
+import {useDecisions,DemoRequest,type Controls} from "./DecisionTray";
+import type {DecisionSource} from "./decisions";
 import {Inspector} from "./Inspector";
 import {useInspector} from "./useInspector";
 import type {DetailsSource} from "./details";
@@ -51,18 +53,26 @@ function Notice({label, retry, t, loading}: {loading?:boolean; label: string; re
   </div>;
 }
 
-function Transcript({replay,refreshList,feed,revision,sample,resources,committed,row, history, slots, t, inlineDetails, covered, tools, closeTools}: {replay?:SampleReplay;refreshList:()=>void;feed?:Feed; revision:number; sample:boolean; resources:Resources; committed:()=>void;tools:boolean; closeTools:()=>void; inlineDetails:boolean; covered:boolean; row: Row; history:ReturnType<typeof useHistory>["ahead"]; slots: Slots; t: Labels}) {
+function Transcript({onReplayControl,controls,replay,refreshList,feed,revision,sample,resources,committed,row, history, slots, t, inlineDetails, covered, tools, closeTools}: {onReplayControl:(stop?:()=>void)=>void;controls?:Controls;replay?:SampleReplay;refreshList:()=>void;feed?:Feed; revision:number; sample:boolean; resources:Resources; committed:()=>void;tools:boolean; closeTools:()=>void; inlineDetails:boolean; covered:boolean; row: Row; history:ReturnType<typeof useHistory>["ahead"]; slots: Slots; t: Labels}) {
   const {defaults}=useModels();
   const [slot]=useState(()=>slots.get(row.id)??openSlot(row,sample,defaults.newChat));
   useLayoutEffect(()=>{slots.set(row.id,slot);},[row.id,slot,slots]);
   const {status,page,view,retry,stale,interrupted}=useTranscript(row.id,history,slot,replay?.feed??feed,revision,covered);
   const added=replay?.added;
+  const liveDemo=!!(replay && page?.session);
+  const stopDemo=useCallback(()=>{replay?.stop();retry();},[replay,retry]);
+  useLayoutEffect(()=>{
+    if (!liveDemo) return;
+    onReplayControl(stopDemo);
+    return ()=>onReplayControl();
+  },[liveDemo,stopDemo,onReplayControl]);
   useEffect(()=>{if (added) refreshList();},[added,refreshList]);
   if (!page || status!=="ready") return <Notice loading={status==="loading"} label={t[status==="ready" ? "loading":status]} t={t}
     retry={status==="loading" ? undefined : retry}/>;
   const messages=page.messages;
   const live=(feed || replay) && (page.session || stale || interrupted) ?
     <TurnFooter view={view} stale={stale} retry={retry} interrupted={interrupted}/> :
+    controls?.start && controls.view.review===null ? <DemoRequest start={controls.start}/> :
     replay?.available && !slot.turns.length ? <Button className="live-replay" size="sm" variant="ghost"
       onClick={()=>{replay.start(t.liveDemoText,t.liveDemoEnd);retry();}}><RotateCcw/>{t.liveSample}</Button> : undefined;
   return <div className="thread" data-chat-canvas="" inert={covered}>
@@ -70,8 +80,9 @@ function Transcript({replay,refreshList,feed,revision,sample,resources,committed
     <Timeline row={page.total===undefined ? row : {...row,count:page.total+slot.turns.length}}
       initial={messages} local={slot.turns} history={history} slot={slot} inlineDetails={inlineDetails}
       live={live} tools={tools} closeTools={closeTools}/>
-    <Composer row={row} slot={slot} resources={resources} last={slot.turns.at(-1)??messages.at(-1)}
-      commit={sample && (!replay || replay.available || replay.added) ? turn=>{
+    <Composer controls={controls} stopDemo={liveDemo ? stopDemo:undefined}
+      row={row} slot={slot} resources={resources} last={slot.turns.at(-1)??messages.at(-1)}
+      commit={sample && !controls?.view.review?.busy && (!replay || replay.available || replay.added) ? turn=>{
         slot.savedId=row.id;
         slot.turns=[...slot.turns,turn];
         committed();
@@ -91,7 +102,7 @@ function SidebarTop({view,onNavigate,children}: {
   </div>;
 }
 
-export function App({replay,feed:source,accounts,history, resources, details, sample = false}: {replay?:SampleReplay;feed?:Feed;accounts:AccountSource;history:History;resources:Resources;details:DetailsSource;sample?:boolean}) {
+export function App({decisions,replay,feed:source,accounts,history, resources, details, sample = false}: {decisions?:DecisionSource;replay?:SampleReplay;feed?:Feed;accounts:AccountSource;history:History;resources:Resources;details:DetailsSource;sample?:boolean}) {
   const [language,setLanguage] = useState<"es"|"en">(() => navigator.language.startsWith("es") ? "es" : "en");
   const t = catalogue[language];
   const {place,go,back,forward} = useNavigation();
@@ -118,6 +129,10 @@ export function App({replay,feed:source,accounts,history, resources, details, sa
   }),[rows,revision,slots]);
   const [filter,setFilter] = useState<Filter>("allThreads");
   const selected = view === "chat" ? (id ? projected.find(row=>row.id===id) : projected[0]) : undefined;
+  const actions=sample ? selected?.id==="pilot-b" : model.decisions;
+  const controls=useDecisions(actions?decisions:undefined,selected?.id,live.threads);
+  const [stopReplay,setStopReplay]=useState<()=>void>();
+  const onReplayControl=useCallback((stop?:()=>void)=>setStopReplay(()=>stop),[]);
   const [finding,setFinding]=useState(false);
   useEffect(()=>setFinding(false),[selected?.id]);
   const closeTools=useCallback(()=>{
@@ -216,7 +231,7 @@ export function App({replay,feed:source,accounts,history, resources, details, sa
         <header inert={panel.maximized} className={[headerClass,titlebarClass,COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS].join(" ")}>
           <Crumbs chat={view === "chat"} title={title} parent={parent} onParent={onParent}/>
           {view==="projects" && <AccountLink/>}
-          <span className="lock">{feed ? <LiveDot phase={live.phase}/> : <LockKeyhole size={13}/>}<span>{t.readOnly}</span></span>
+          <span className="lock">{feed ? <LiveDot phase={live.phase}/> : <LockKeyhole size={13}/>}<span>{controls?.view.review?.write ? t.decisionSample:t.readOnly}</span></span>
           <Commands rows={model.stored} selected={selected?.id} open={commands} setOpen={setCommands}
             resources={items} onSearch={includeInactive} go={next=>{
               go(next);
@@ -240,13 +255,13 @@ export function App({replay,feed:source,accounts,history, resources, details, sa
               requestWorkspaceFocus({area:"composer",restore:false});
               select(next);
             }}/> :
-          selected ? <Transcript key={selected.id} replay={selected.id==="pilot-a" ? replay:undefined} refreshList={model.retry} feed={feed} revision={live.threads} resources={resources} sample={sample} committed={()=>setRevision(n=>n+1)} row={selected} history={model.ahead} slots={slots} t={t} inlineDetails={panel.inline} covered={panel.maximized}
+          selected ? <Transcript key={selected.id} onReplayControl={onReplayControl} controls={controls} replay={selected.id==="pilot-a" ? replay:undefined} refreshList={model.retry} feed={feed} revision={live.threads} resources={resources} sample={sample} committed={()=>setRevision(n=>n+1)} row={selected} history={model.ahead} slots={slots} t={t} inlineDetails={panel.inline} covered={panel.maximized}
             tools={finding} closeTools={closeTools}/> :
           id ? <Notice t={t} loading={missing === "loading"} label={t[missing]}
             retry={missing === "unavailable" ? ()=>tryAgain(n=>n+1) : undefined}/> :
           <Notice t={t} label={t.noThreads}/>}
         {selected && (panel.card || panel.child) &&
-          <Inspector key={selected.id} revision={live.tasks} row={selected} panel={panel} source={details}/>}
+          <Inspector controls={controls} stopDemo={selected.id==="pilot-a"?stopReplay:undefined} key={selected.id} revision={live.tasks} row={selected} panel={panel} source={details}/>}
       </SidebarInset>
     </AppSidebarLayout>
     </AccountWorkspace>

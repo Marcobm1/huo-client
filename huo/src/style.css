@@ -11,6 +11,9 @@
 @import "./workLog.css";
 @import "./source/editor.css";
 @import "./composer.css";
+@import "./decisions.css";
+@source "./DecisionTray.tsx";
+@source "./DecisionCard.tsx";
 @import "./models.css";
 @import "./accounts.css";
 @source "./AccountPanel.tsx";
