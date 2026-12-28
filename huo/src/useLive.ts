@@ -50,7 +50,7 @@ type View={phase:Phase; preview?:Message; syncing?:boolean; peer?:boolean};
 type Cache={tail?:Snapshot;older?:Message[]};
 
 export function useTranscript(thread:string,history:ReturnType<typeof readAhead>,cache:Cache,
-    feed:Feed|undefined,revision:number,covered:boolean) {
+    feed:Feed|undefined,revision:number,covered:boolean,branch?:string) {
   const [status,setStatus]=useState<ReadStatus>("loading");
   const [page,setPage]=useState<Snapshot>();
   const [view,setView]=useState<View>({phase:"idle"});
@@ -67,8 +67,9 @@ export function useTranscript(thread:string,history:ReturnType<typeof readAhead>
     const previous=current.current;
     if (!previous) setStatus("loading");
     async function read() {
-      const incoming=await (previous ? history.fresh : history.read)(thread,signal);
+      const incoming=await (previous || branch ? history.fresh : history.read)(thread,signal);
       signal.throwIfAborted();
+      if (branch && incoming.branch!==branch) throw new Error("Conversation version changed");
       const last=previous ?? (cache.older?.length ? cache.tail : undefined);
       const next=feed ? await stitch(thread,last,incoming,history.older,signal) : incoming;
       signal.throwIfAborted();
@@ -92,7 +93,7 @@ export function useTranscript(thread:string,history:ReturnType<typeof readAhead>
       else setStatus(error instanceof Missing ? "missing":"unavailable");
     });
     return ()=>controller.abort();
-  },[history,thread,cache,attempt,revision,feed]);
+  },[history,thread,cache,attempt,revision,feed,branch]);
 
   const id=page?.session?.id, after=page?.session?.after;
   useLayoutEffect(()=>{

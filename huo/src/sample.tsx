@@ -1,6 +1,7 @@
 // Static sample entry. Never embed profile data or an API in the downloadable preview.
 import {createRoot} from "react-dom/client";
 import {sampleDecisions} from "./sampleDecisions";
+import {SampleTurns} from "./sampleTurns";
 import {SampleReplay} from "./sampleLive";
 import {sampleResources} from "./sampleResources";
 import {sampleDetails} from "./sampleDetails";
@@ -10,7 +11,7 @@ import {sampleAccounts} from "./sampleAccounts";
 import {ModelWorkspace} from "./ModelWorkspace";
 import {sampleModels} from "./sampleModels";
 import {App} from "./App";
-import {rows,messages, type History} from "./adapter";
+import {rows,messages, type History,type Row} from "./adapter";
 
 const texts = [
   ["How should we check the conversation list?", "Resize the sidebar without moving the active conversation."],
@@ -83,32 +84,50 @@ function readPage(id:string,signal:AbortSignal,before?:number) {
   return page;
 }
 const replay=new SampleReplay();
+const turns=new SampleTurns(()=>readPage("beacon",new AbortController().signal));
+function currentRow(row:Row):Row {
+  if(row.id!=="beacon" || !turns.page) return row;
+  const {data:state,messages}=turns.page;
+  const updated=messages.at(-1)?.at??row.updated;
+  const model=state.agent==="local" ? "Local" : state.agent==="claude-code" ? "Opus":row.model;
+  return {...row,agent:state.agent,model,count:messages.length,updated,since:updated,
+    state:state.busy?"running":state.canResume || state.queue.length || state.helpers.length?"waiting":"done"};
+}
 const demo: History = {
   async list(signal,archived,includeDone,onCounts) {
     signal.throwIfAborted();
     onCounts?.({doneCount:1,archivedCount:1});
     return data.filter(r=>archived ? r.archived : !r.archived && (!r.done || includeDone))
-      .map(row=>row.id==="pilot-a" && replay.added ? {...row,count:row.count+1,state:""} : row);
+      .map(row=>row.id==="pilot-a" && replay.added ? {...row,count:row.count+1,state:""} : currentRow(row));
   },
   async search(query,signal) {
     signal.throwIfAborted();
     const needle = query.toLowerCase();
-    return data.flatMap((row,i)=>{
-      const found = samples[i].text.find(text=>text.toLowerCase().includes(needle)) ?? findEarlier(row.id,needle);
+    return data.map(currentRow).flatMap((row,i)=>{
+      const texts=row.id==="beacon" && turns.page ? turns.page.messages.map(m=>m.text):samples[i].text;
+      const found = texts.find(text=>text.toLowerCase().includes(needle)) ?? findEarlier(row.id,needle);
       const label = [row.project,row.title,row.model,row.group,row.branch].join(" ").toLowerCase();
       return found || label.includes(needle) ? [{...row,found:found ?? ""}] : [];
     });
   },
   async card(id,signal) {
     signal.throwIfAborted();
+    if(id==="beacon" && turns.page){
+      const last=turns.page.messages.at(-1);
+      return {said:last ? {role:last.role,text:last.text}:null,pulls:[]};
+    }
     const text = samples.find(item=>item.id === id)?.text.at(-1);
     return {said:text ? {role:"assistant",text} : null,
       pulls:(await sampleDetails.read(id,signal)).pulls.slice(0,3)};
   },
   async read(id,signal) {
+    if(id==="beacon" && turns.page) return {messages:turns.page.messages,branch:turns.page.data.branch};
     const items=readPage(id,signal);
     return id==="pilot-a" ? replay.page(items,earlierCount(id)+items.length) : {messages:items};
   },
-  async older(id,before,signal) { return readPage(id,signal,before); },
+  async older(id,before,signal) {
+    if(id==="beacon" && turns.page) return [];
+    return readPage(id,signal,before);
+  },
 };
-createRoot(document.getElementById("root")!).render(<ModelWorkspace source={sampleModels}><App decisions={sampleDecisions} replay={replay} accounts={sampleAccounts} details={sampleDetails} resources={sampleResources} history={demo} sample/></ModelWorkspace>);
+createRoot(document.getElementById("root")!).render(<ModelWorkspace source={sampleModels}><App turnSource={turns} decisions={sampleDecisions} replay={replay} accounts={sampleAccounts} details={sampleDetails} resources={sampleResources} history={demo} sample/></ModelWorkspace>);

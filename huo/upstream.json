@@ -120,6 +120,7 @@
     "apps/web/src/components/chat/ComposerPendingApprovalActions.tsx": "c8e8d21e85cdcfd465b3a32da1d9a5639f6c7fbebbf7102040949c7182007cd5",
     "apps/web/src/components/chat/ComposerPendingUserInputPanel.tsx": "ba00f3c717137f529a20c9267b16037d205ca3f39054755d801156c454609165",
     "apps/web/src/components/chat/ProposedPlanCard.tsx": "05eb3ea26af1c9c3cb184d107055293b5433195c4c02422d81e774dc4af24c7a",
+    "apps/web/src/components/chat/QueuedRunsControl.tsx": "16f153bf2333965229bc77d4333807a2fdc3f97fc466016afc7b8a69fe814ee7",
     "apps/web/src/components/chat/ComposerPrimaryActions.tsx": "d7292346d196ca251630deac9b1b1275aa8ed680f6bc039fb3f6bebc3ea4e5a4",
     "apps/web/src/components/chat/ComposerBanner.tsx": "9c4bef631926590550d288c26b70ca6efdc8a72b29cc961717929739566e39ec",
     "apps/web/src/components/ui/badge.tsx": "18d570e0720dba447e4b275940aba0f69501cfd09d8f49cb191b755800ffd85d",
