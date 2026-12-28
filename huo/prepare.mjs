@@ -39,6 +39,8 @@ import {prepareComposer} from "./prepareComposer.mjs";
 prepareComposer(source,save);
 import {prepareModels} from "./prepareModels.mjs";
 prepareModels(source,save);
+import {prepareAccounts} from "./prepareAccounts.mjs";
+prepareAccounts(source,save);
 const helpers = source.get("utils.ts");
 const imports = helpers.split("\n").filter(line => /^import .* from "(?:class-variance-authority|tailwind-merge)";$/.test(line));
 assert.equal(imports.length, 2);

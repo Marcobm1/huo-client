@@ -1,5 +1,5 @@
 import {useEffect, useMemo, useReducer, useRef, type ReactNode} from "react";
-import {ArrowDownToLine, ArrowLeft, ArrowUpToLine, Check, CalendarClock, Cpu, Users, ChevronRight, FileText, Keyboard, LayoutGrid,
+import {ArrowDownToLine, ArrowLeft, ArrowUpToLine, Check, CalendarClock, Cpu, Plug, Users, ChevronRight, FileText, Keyboard, LayoutGrid,
   ListChecks, MessageSquare, Palette, Search, Settings} from "lucide-react";
 import {Button} from "./source/button";
 import {AutocompleteEmpty} from "./source/autocomplete";
@@ -107,6 +107,8 @@ export function Commands({rows,selected,go,resources,open,setOpen,onSearch}: {
       {value:"settings",items:[
         {value:"appearance",title:t.appearance,icon:<Palette/>,keywords:[t.theme,t.palette,t.contrast],
           action:{place:{view:"settings"}}},
+        {value:"accounts",title:t.accounts,icon:<Plug/>,keywords:[t.connectAccounts,t.checkAccounts,t.quotas],
+          action:{place:{view:"settings",id:"accounts"}}},
         {value:"models",title:t.modelDefaults,icon:<Cpu/>,keywords:[t.models,t.reasoning,t.speed],
           action:{place:{view:"settings",id:"models"}}},
         {value:"shortcuts",title:t.shortcuts,icon:<Keyboard/>,keywords:["F6","Ctrl+K"],

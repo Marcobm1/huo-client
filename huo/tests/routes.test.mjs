@@ -8,7 +8,7 @@ const parse = path=>parsePlace(new URL(path,"http://127.0.0.1/"));
 
 test("portable deep links survive arbitrary project labels and a nested address",()=>{
   for (const place of [{view:"chat",id:"pilot-a"},{view:"projects"},{view:"settings",id:"shortcuts"},
-      {view:"settings",id:"models"},{view:"recurring"},{view:"townhall"},
+      {view:"settings",id:"accounts"},{view:"settings",id:"models"},{view:"recurring"},{view:"townhall"},
       {view:"tasks",id:"pilot-review"},{view:"files",id:"pilot-guide"},
       ...["Atlas","","Café & té / ?# %","النص"].map(project=>({view:"projects",project}))]) {
     const link = href({...place,draft:"unsent",access:"private"});
@@ -28,7 +28,7 @@ test("classic aliases map only to fixed workspace paths",()=>{
   assert.deepEqual(parse("/settings/keybindings"),{view:"settings",id:"shortcuts"});
   assert.deepEqual(parse("/files?id=pilot-guide"),{view:"files",id:"pilot-guide"});
   for (const path of ["/p/unknown/atlas","/settings/permissions","/tasks/a/delete","#//example.invalid",
-      "#chat?thread=","#files/%2Foutside","#projects/%","/chat?thread=../archive","/admin","/recurring/run","/townhall/start"]) {
+      "#chat?thread=","#files/%2Foutside","#projects/%","/chat?thread=../archive","/admin","/recurring/run","/townhall/start","/settings/accounts/check"]) {
     assert.deepEqual(parse(path),{view:"missing"},path);
   }
 });

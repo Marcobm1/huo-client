@@ -33,7 +33,7 @@ export function parsePlace(url:URL):Place {
   if (head === "townhall" || head === "recurring") return raw === undefined ? {view:head} : missing;
   if (head === "settings") {
     const section = raw ?? (!route && hash || "appearance");
-    if (section === "models") return {view:"settings",id:"models"};
+    if (section === "models" || section === "accounts") return {view:"settings",id:section};
     if (section === "appearance") return {view:"settings"};
     return ["shortcuts","keybindings"].includes(section) ? {view:"settings",id:"shortcuts"} : missing;
   }

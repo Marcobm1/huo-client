@@ -12,6 +12,8 @@
 @import "./source/editor.css";
 @import "./composer.css";
 @import "./models.css";
+@import "./accounts.css";
+@source "./AccountPanel.tsx";
 @source "./ModelPicker.tsx";
 @source "./ModelFields.tsx";
 @source "./Composer.tsx";
@@ -36,6 +38,10 @@
   --color-sidebar: var(--sidebar);
   --color-sidebar-row-active: var(--sidebar-row-active);
   --color-sidebar-row-hover: var(--sidebar-row-hover);
+  --color-success: var(--success-foreground);
+  --color-warning: var(--warning-foreground);
+  --color-destructive: var(--error-foreground);
+  --color-card: var(--card);
   --color-sidebar-muted-foreground: var(--muted-foreground);
   --color-secondary-label: var(--secondary-label);
   --color-sidebar-foreground: var(--foreground);
