@@ -6,6 +6,7 @@ import {ComposerAttachInput} from "./source/ComposerAttachmentStrip";
 import {Button} from "./source/button";
 import {Popover, PopoverPopup, PopoverTitle, PopoverTrigger} from "./source/popover";
 import {workspaceAreaProps} from "./source/workspaceFocus";
+import {AccountLink} from "./AccountPanel";
 import {ModelPicker} from "./ModelPicker";
 import {existingChoice,type Choice} from "./modelSelection";
 import {Hint,Tool} from "./Controls";
@@ -307,6 +308,7 @@ export function Composer({slot,row,last,resources,commit}:Props) {
                 </div>
               </PopoverPopup>
             </Popover>
+            <AccountLink compact disabled={busy} agent={slot.choice?.provider}/>
             {slot.choice ? <ModelPicker compact value={slot.choice} session={row.count>0} disabled={busy}
               onChange={choice=>{slot.choice=choice;refresh();}}/> : <bdi className="model">{row.model||t.unknown}</bdi>}
             {hasContent && <Tool label={t.clear} onClick={clear}><Trash2/></Tool>}

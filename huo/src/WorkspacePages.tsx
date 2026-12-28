@@ -1,6 +1,7 @@
 import {useEffect, useState} from "react";
-import {ArrowLeft, CheckCircle2, ChevronRight, Clock3, Cpu, FileText, Keyboard, MessageSquare, Palette} from "lucide-react";
+import {ArrowLeft, CheckCircle2, ChevronRight, Clock3, Cpu, FileText, Keyboard, MessageSquare, Palette, Plug} from "lucide-react";
 import {useLabels} from "./controlsContext";
+import {Accounts} from "./AccountPanel";
 import {ModelFields} from "./ModelFields";
 import {AppearanceOptions} from "./AppearancePanel";
 import {Button} from "./source/button";
@@ -30,19 +31,22 @@ type Page = {place:Place; go:(place:Place)=>void};
 
 function SettingsPage({place,go}:Page) {
   const t = useLabels();
+  const accounts = place.id === "accounts";
   const models = place.id === "models";
   const keys = place.id === "shortcuts";
   return <div className="settings-page">
     <nav {...workspaceAreaProps("settings",10)} aria-label={t.settings}>
-      <Button data-settings-section="" variant="ghost" aria-current={!keys && !models ? "page" : undefined}
+      <Button data-settings-section="" variant="ghost" aria-current={!keys && !models && !accounts ? "page" : undefined}
         onClick={()=>go({view:"settings"})}><Palette/>{t.appearance}</Button>
-      <Button data-settings-section="" variant="ghost" aria-current={keys ? "page" : undefined}
-        onClick={()=>go({view:"settings",id:"shortcuts"})}><Keyboard/>{t.shortcuts}</Button>
-      <Button data-settings-section="" variant="ghost" aria-current={models ? "page" : undefined}
-        onClick={()=>go({view:"settings",id:"models"})}><Cpu/>{t.modelDefaults}</Button>
+      <Button aria-label={t.shortcuts} data-settings-section="" variant="ghost" aria-current={keys ? "page" : undefined}
+        onClick={()=>go({view:"settings",id:"shortcuts"})}><Keyboard/><span className="full-tab">{t.shortcuts}</span><span className="short-tab">{t.shortKeys}</span></Button>
+      <Button aria-label={t.modelDefaults} data-settings-section="" variant="ghost" aria-current={models ? "page" : undefined}
+        onClick={()=>go({view:"settings",id:"models"})}><Cpu/><span className="full-tab">{t.modelDefaults}</span><span className="short-tab">{t.models}</span></Button>
+      <Button data-settings-section="" variant="ghost" aria-current={accounts ? "page" : undefined}
+        onClick={()=>go({view:"settings",id:"accounts"})}><Plug/>{t.accounts}</Button>
     </nav>
-    <div {...workspaceAreaProps("preferences",20,models ? t.modelDefaults : keys ? t.shortcuts : t.appearance)}>
-      {models ? <ModelFields view="settings"/> : keys ? <dl className="keys">
+    <div {...workspaceAreaProps("preferences",20,accounts ? t.accounts : models ? t.modelDefaults : keys ? t.shortcuts : t.appearance)}>
+      {accounts ? <Accounts/> : models ? <ModelFields view="settings"/> : keys ? <dl className="keys">
         {[[t.quick,"Ctrl+K"],[t.commands,">"],[t.projects,"Alt+P"],[t.chat,"Alt+C"],[t.hide,"Ctrl+B"],
           [t.focusNext,"F6"],[t.focusPrev,"Shift+F6"]].map(([label,key])=>
           <div key={key}><dt>{label}</dt><dd><Kbd>{key}</Kbd></dd></div>)}

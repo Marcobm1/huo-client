@@ -10,6 +10,8 @@ import {brandClass, headerClass, titlebarClass} from "./source/chatCanvasLayout"
 import {COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS} from "./source/workspaceTitlebar";
 import {Commands} from "./Commands";
 import {useNavigation} from "./useNavigation";
+import {AccountLink,AccountWorkspace} from "./AccountPanel";
+import type {AccountSource} from "./accounts";
 import {useModels} from "./ModelWorkspace";
 import {WorkspacePage, useResources} from "./WorkspacePages";
 import {WorkspaceFocus} from "./WorkspaceFocus";
@@ -92,7 +94,7 @@ function SidebarTop({view,onNavigate,children}: {
   </div>;
 }
 
-export function App({history, resources, details, sample = false}: {history:History;resources:Resources;details:DetailsSource;sample?:boolean}) {
+export function App({accounts,history, resources, details, sample = false}: {accounts:AccountSource;history:History;resources:Resources;details:DetailsSource;sample?:boolean}) {
   const [language,setLanguage] = useState<"es"|"en">(() => navigator.language.startsWith("es") ? "es" : "en");
   const t = catalogue[language];
   const {place,go,back,forward} = useNavigation();
@@ -166,7 +168,7 @@ export function App({history, resources, details, sample = false}: {history:Hist
     view === "tasks" ? items.data?.tasks.find(task=>task.id===id)?.title ?? t.tasks :
     view === "files" ? items.data?.files.find(file=>file.id===id)?.path ?? t.files :
     view === "townhall" || view === "recurring" ? t[view] :
-    view === "settings" ? (id === "models" ? t.modelDefaults : id === "shortcuts" ? t.shortcuts : t.appearance) : t.notFound;
+    view === "settings" ? (id === "accounts" ? t.accounts : id === "models" ? t.modelDefaults : id === "shortcuts" ? t.shortcuts : t.appearance) : t.notFound;
   const parent = view === "chat" ? selected?.project : view === "settings" ? t.settings :
     view === "projects" && project !== undefined ? t.projects :
     id && (view === "tasks" || view === "files") ? t[view] : undefined;
@@ -191,6 +193,7 @@ export function App({history, resources, details, sample = false}: {history:Hist
     </footer>
   </>;
   return <CSPProvider disableStyleElements><LabelsContext value={t}><TooltipProvider>
+    <AccountWorkspace source={accounts} place={place} go={go} back={back}>
     <AppSidebarLayout sidebar={sidebar}>
       <WorkspaceFocus/>
       <FrameKeys onNavigate={navigate}/>
@@ -213,6 +216,7 @@ export function App({history, resources, details, sample = false}: {history:Hist
         <div ref={panel.probe} className="card-measure" aria-hidden="true"/>
         <header inert={panel.maximized} className={[headerClass,titlebarClass,COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS].join(" ")}>
           <Crumbs chat={view === "chat"} title={title} parent={parent} onParent={onParent}/>
+          {view==="projects" && <AccountLink/>}
           <span className="lock"><LockKeyhole size={13}/><span>{t.readOnly}</span></span>
           <Commands rows={model.stored} selected={selected?.id} open={commands} setOpen={setCommands}
             resources={items} onSearch={includeInactive} go={next=>{
@@ -246,5 +250,6 @@ export function App({history, resources, details, sample = false}: {history:Hist
           <Inspector key={selected.id} row={selected} panel={panel} source={details}/>}
       </SidebarInset>
     </AppSidebarLayout>
+    </AccountWorkspace>
   </TooltipProvider></LabelsContext></CSPProvider>;
 }

@@ -107,6 +107,14 @@
     "apps/web/src/components/chat/ModelPickerSidebar.tsx": "a2df504edf85fa50ee1b726dfa6f36fcc22dd7dfb4365cd3a816e2e31dc4eceb",
     "apps/web/src/components/chat/ProviderModelPicker.tsx": "9208f053d855a5374d62ddda6491f5b1b33be1ef50e764a8d59567a10ca2c5b4",
     "apps/web/src/components/chat/modelPickerKeys.ts": "2d982893d545992d42725dcd83280af1db1c4a37cbb318ad877f86aad06c7153",
-    "apps/web/src/components/ui/combobox.tsx": "444e342228c142a94745f8874d998bbebd5ee95cf1af1224cb86e5b048a0ed8a"
+    "apps/web/src/components/ui/combobox.tsx": "444e342228c142a94745f8874d998bbebd5ee95cf1af1224cb86e5b048a0ed8a",
+    "apps/web/src/components/settings/ProviderInstanceRow.tsx": "6a0331e1d26bfc25e40c3146efdcfbbc1ada7ffbae9bfc82eee72ed91cf96c1f",
+    "apps/web/src/components/settings/ProviderAuthenticationSection.tsx": "7109119614ffc3cc85b1be1d09d089cd7b50ad09e39b4fba4664220374df1bec",
+    "apps/web/src/components/settings/ProviderSetupSection.tsx": "24843df0106982bf3dec63d8e282746e95a16d4b70b8088526a8a3e3ebd6e9d8",
+    "apps/web/src/components/settings/settingsLayout.tsx": "b6dce1243321f9623627855b852518e7bffd3784aefcab2e78928eb82d27423a",
+    "apps/web/src/components/usage/UsageLimits.tsx": "d0a324ed89e1dcb3d64135198cffd7f5e820df86e896420596d1a7ff58ac5159",
+    "apps/web/src/components/settings/ProviderSettingsPanel.tsx": "40fc3d6f65ba164c7c844df14dea85a357eabc301613ecdca688b6341bcab5ba",
+    "apps/web/src/components/settings/SettingsGroup.tsx": "726cb2facedc0468642f8adb8641d0046a0b0cb426fd436a02f111040cbdfee4",
+    "apps/web/src/components/settings/ProviderInstanceDetail.tsx": "42fe85100e2351b9e9473c22c06cf173c30a8f3d4001a613c55cb1171db50abe"
   }
 }

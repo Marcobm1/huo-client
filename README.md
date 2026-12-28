@@ -27,14 +27,14 @@ Use the magnifier in the header or press Ctrl+K (Cmd+K on macOS) outside a text 
 
 The Appearance control is in the sidebar footer. Switch between system, light and dark modes. Choose Neutral for the original web palette or Huo, Mono, Mist or Plum for a Huo look. The optional dark palette follows the active mode. Restore defaults returns to Neutral. Appearance preferences use `huo-client:appearance:v1`. The frame stores its width and visibility under separate keys only after a change. It remains usable if storage is blocked. The offline file never reads a deployed site’s preferences.
 
-The other entry, `dist/index.html`, is for the isolated integration tests in [Baton](https://github.com/Marcobm1/baton/pull/598). It reads saved history, message matches, preview cards, details and synthetic navigation data from a temporary loopback server. It cannot send messages or run agents. The [pilot record](https://github.com/Marcobm1/baton/blob/f3976632/docs/huo-fork/pilot.md) covers the test matrix and limitations.
+The other entry, `dist/index.html`, is for the isolated integration tests in [Baton](https://github.com/Marcobm1/baton/pull/598). It reads saved history, message matches, preview cards, details, synthetic sessions and navigation data from a temporary loopback server. It cannot send messages or run agents. The [pilot record](https://github.com/Marcobm1/baton/blob/f3976632/docs/huo-fork/pilot.md) covers the test matrix and limitations.
 
 ## How this fork works
 
 The `huo` branch starts at [pingdotgg/t3code, d43d9ad1](https://github.com/pingdotgg/t3code/tree/d43d9ad183ea79ce10ec74cb86e14270cdf854f7). This fork preserves its Git history. It is independent of T3 Tools, Inc. and has no affiliation or endorsement. See [LICENSE](LICENSE) and [TRADEMARK.md](TRADEMARK.md). The [Huo licence](huo/LICENSE) covers the Huo additions.
 
 - GitHub Actions is disabled in this fork. Review the inherited workflows before changing that setting. Only the dedicated job in Baton builds this pilot at an explicitly pinned commit.
-- [prepare.mjs](huo/prepare.mjs) verifies [90 inputs](huo/upstream.json), isolates the class helper and adapts the composer surface, sidebar width and shared controls. [palette.mjs](huo/palette.mjs) takes semantic colours, type stacks, spacing and the glass and lane rules directly from the pinned web stylesheet. Revisit the import graph and notices before changing pins.
+- [prepare.mjs](huo/prepare.mjs) verifies [114 inputs](huo/upstream.json), isolates the class helper and adapts the composer surface, sidebar width and shared controls. [palette.mjs](huo/palette.mjs) takes semantic colours, type stacks, spacing and the glass and lane rules directly from the pinned web stylesheet. Revisit the import graph and notices before changing pins.
 - [bundle.mjs](huo/bundle.mjs) checks the build graph and writes `dist/manifest.json` and `dist/NOTICES.txt`. The offline file embeds the notices. Use `npm ci --offline` with the same flags above after warming the locked package cache.
 - Huo text, icon, palette and Inter snapshots come from Baton's `baton/i18n.py`, `baton/static/huo-icon.svg`, `baton/static/paper-night.css` and `baton/static/fonts`. The [Inter licence](huo/fonts/Inter-OFL.txt) is embedded with the other notices. Change them there and run `python tests/hf04_export.py PATH_TO_CLIENT/huo` in the Baton development environment. The integration job checks for drift.
 
@@ -122,7 +122,17 @@ Open `#settings/models` to choose defaults for new chats, tasks, schedules, the 
 
 [The picker adapter](huo/prepareModels.mjs) draws on seven pinned upstream files for the docked layout, rail, model keys, search, list rows, reasoning and speed. [Huo bindings](huo/src/ModelPicker.tsx) use a synthetic catalogue and per-provider reads. The offline file has no network transport. On loopback, the paired fixture serves fixed data, without consulting signed-in tools. The picker has no account actions, permission switches or write requests.
 
-TypeScript, 106 source checks, 53 package notices and 56 Node tests passed locally. Baton's `tests/hf14_browser.py` and `tests/hf14_workspace_browser.py` exercise touch, keyboard, stale responses, retry, disabled rows, local models, independent defaults and confirmation. HF-15 covers account readiness.
+TypeScript, 106 source checks, 53 package notices and 56 Node tests passed locally. Baton's `tests/hf14_browser.py` and `tests/hf14_workspace_browser.py` exercise touch, keyboard, stale responses, retry, disabled rows, local models, independent defaults and confirmation. HF-15 adds account readiness below.
+
+## HF-15 | Account readiness
+
+Choose **Connect accounts** in Projects or use the plug in a conversation. One click checks both the computer and the container for Codex, Claude Code and Gemini. Select Claude Code to compare its 5% PC quota with the signed-out container. The copy button copies a fixed setup command for manual use. **Back to chat** restores the draft, attached files and selected model.
+
+Settings → Accounts, command search and a direct visit to `#settings/accounts` open the panel without running a check. Use **Check accounts** for all six results or the refresh button next to one provider to check that pair. Leaving cancels pending reads. Completed results last for the tab.
+
+[The settings adapter](huo/prepareAccounts.mjs) extracts the provider panel, rows, details, group layout, progress and quota controls from eight pinned sources. [The panel](huo/src/AccountPanel.tsx) keeps Confirm in the container. [The controller](huo/src/accountScan.ts) handles independent results, timeouts and late replies. The offline sample uses memory only. Loopback tests use a disposable server with fixed responses. Neither version checks real subscriptions, handles credentials, launches commands or changes permissions.
+
+TypeScript, 114 source checks, 53 package notices and 63 Node tests passed locally. Baton's `tests/hf15_browser.py` adds 18 Chromium cases covering explicit checks, navigation, retry, keyboard, touch and larger type. Live reads and recovery follow in HF-16.
 
 ## Visual acceptance
 

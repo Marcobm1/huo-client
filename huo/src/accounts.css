@@ -1,0 +1,72 @@
+.account-page { min-width:0; }
+.account-page h2 { margin:0; }
+.account-page progress { margin-inline:1rem; width:calc(100% - 2rem); max-width:none; }
+.account-link { color:var(--muted-foreground); }
+.account-actions,.session-label,.session-label strong,.confirm-scope,.account-row,.account-summary>[data-target] {
+  display:flex;
+  align-items:center;
+  gap:.375rem;
+}
+.account-actions,.session-label { flex-wrap:wrap; justify-content:space-between; }
+.account-row { flex:none; width:15rem; min-width:0; gap:0; }
+.account-row [data-select-account] { flex:1; min-width:0; }
+.account-row:has([aria-current=true]) { border-radius:var(--radius-lg); background:color-mix(in srgb,var(--foreground) 8%,transparent); }
+.account-row [aria-current=true] { background:transparent; }
+.account-row [data-select-account] > span:last-child > span:last-child { align-items:flex-start; }
+.account-row [data-select-account] > span:last-child > span:last-child > span:first-child { margin-top:.375rem; }
+.account-row [data-quota] { margin-inline-start:auto; }
+.account-row [data-select-account] > span:first-child { width:1.75rem; }
+.account-row > button:last-child { flex:none; }
+.account-summary { min-width:0; display:grid; gap:.125rem; }
+.account-summary [data-target] { line-height:1.125rem; }
+.account-summary [data-target] > span:last-child { min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.account-summary svg,.session-label svg,.confirm-scope svg { width:.9375rem; height:.9375rem; flex:none; }
+.account-summary svg { width:.75rem; height:.75rem; }
+.account-summary [data-state=ready] svg,.session[data-session=ready] [role=status] { color:var(--success-foreground); }
+.account-summary [data-state=error] svg,.session[data-session=error] [role=status] { color:var(--error-foreground); }
+.session:is([data-session=signed-out],[data-session=unknown],[data-session=missing],[data-session=unavailable]) [role=status] {
+  color:var(--warning-foreground);
+}
+.account-page [data-provider-detail] { container-type:inline-size; }
+.account-page [data-provider-detail] > div > div:first-child { flex-wrap:wrap; }
+.account-detail,.account-safety { padding-inline:1rem; }
+.account-safety,.account-detail,.confirm-scope { font-size:.8125rem; color:var(--muted-foreground); }
+.account-detail { overflow-wrap:anywhere; }
+.confirm-scope { font-size:.75rem; }
+.session { display:grid; gap:.375rem; padding-block:.875rem; border-bottom:1px solid var(--border); }
+.session:first-child { padding-top:0; }
+.session-label { gap:.375rem 1rem; }
+.session-label strong { color:var(--foreground); font-size:.875rem; font-weight:500; }
+.session-label strong svg { color:var(--muted-foreground); }
+.account-detail > :last-child { margin-top:.875rem; font-variant-numeric:tabular-nums; }
+.account-safety { font-size:.75rem; line-height:1.125rem; }
+.account-detail p { font-size:.75rem; }
+@container providers (min-width:48rem) {
+  .account-row { width:100%; }
+}
+@container providers (max-width:35rem) {
+  .account-page [data-settings-scroll-target] { gap:.5rem; padding-inline:.25rem; }
+  .account-page [data-settings-scroll-target] > div:first-child {
+    position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
+  }
+  .account-page [data-provider-detail] > div > div:first-child > div { min-width:max-content; }
+  .account-row { width:14.25rem; }
+  .account-row > button:last-child { min-width:44px; min-height:44px; }
+  .account-page [data-settings-scroll-target] > div:nth-child(2),.account-actions { width:100%; }
+  .account-actions { justify-content:space-between; }
+  .account-actions > button { font-size:.8125rem; }
+  .account-actions > button:last-child:only-child { flex:1; }
+  .account-detail,.account-safety { padding-inline:.75rem; }
+  .account-page [data-provider-detail] > div { padding-block:.75rem; }
+  .account-page [data-provider-detail] > div > *:not(:last-child) { margin-bottom:1rem; }
+}
+@container providers (max-width:22rem) {
+  .account-back span { display:none; }
+  .account-actions .account-back { width:44px; padding:0; }
+  .account-actions button:last-child { min-width:0; white-space:normal; flex:1; }
+  .account-safety { line-height:1.125rem; }
+}
+@media (width < 48rem) {
+  .account-link span { display:none; }
+  .account-link { width:44px; padding:0; }
+}
