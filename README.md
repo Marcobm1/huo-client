@@ -1,6 +1,6 @@
 # Huo client
 
-An independent, unofficial web client for [Huo](https://github.com/Marcobm1/baton). The pilot reads synthetic history and rehearses decisions in memory. The installed Huo application, its update feed and its backend stay in place.
+An independent, unofficial web client for [Huo](https://github.com/Marcobm1/baton). The pilot reads synthetic history and rehearses decisions and chat turns in memory. The installed Huo application, its update feed and its backend stay in place.
 
 ## Try the offline sample
 
@@ -150,7 +150,15 @@ Open **Atlas → Release notes → Review sample requests**. Leave a draft, insp
 
 [The adapter](huo/prepareDecisions.mjs) retains the original attached surface, approval buttons, question options, plan frame, badge, checkbox and Stop button. [Huo's controls](huo/src/DecisionTray.tsx) share a [review session](huo/src/reviewSession.ts) between the composer and a covering worker panel. A second click cannot resubmit a pending answer. Stop remains independent. Lost confirmations trigger a state read. The offline exercise has no network transport.
 
-The loopback test profile requires both live updates and a separate decision capability. Its [transport](huo/src/decisionApi.ts) confines commands to a same-origin fixture with a request token. The fixture checks device access, offer, turn, revision and payload again. The installed application's permissions are unchanged. The TypeScript build checks 122 upstream inputs and 53 package notices. The 81 Node tests include malformed offers, cancellation, late replies and failed refreshes. Run Baton's `tests/test_hf17_contract.py` and `tests/hf17_browser.py` for the integrated checks. Real sends and queue recovery belong to HF-18.
+The loopback test profile requires both live updates and a separate decision capability. Its [transport](huo/src/decisionApi.ts) confines commands to a same-origin fixture with a request token. The fixture checks device access, offer, turn, revision and payload again. The installed application's permissions are unchanged. The TypeScript build checks 122 upstream inputs and 53 package notices. The 81 Node tests include malformed offers, cancellation, late replies and failed refreshes. Run Baton's `tests/test_hf17_contract.py` and `tests/hf17_browser.py` for the integrated checks. HF-18 adds a separate turn rehearsal.
+
+## HF-18 | Send, queue and resume
+
+In **Beacon → Flight board**, choose **Try sending and queuing**. Send a message, then type another while the answer is running. Finish the sample reply to advance the queue. Stop holds queued messages even after Resume. Use Send now to release one. Try removing a message and inserting it into a draft, steering the running reply, starting or stopping a helper and choosing a local model. Under Original, fork after the last reply, rewind before the last prompt or review a handoff note for the other agent. Switch back to see the original draft and history.
+
+The [source adapter](huo/prepareTurns.mjs) extracts the upstream primary action and pending message rows. The [composer panel](huo/src/TurnPanel.tsx) shares a [per-thread session](huo/src/turns.ts) with the parent Stop control. A lost acknowledgement triggers a receipt lookup. An explicit retry reuses the same request and cannot clear newer edits. The [offline exercise](huo/src/sampleTurns.ts) has no transport to a provider. Reloading resets it. Opt-in draft storage is separate.
+
+The [loopback adapter](huo/src/turnApi.ts) requires the paired test profile. It sends text only, checks revisions and separates local model requests. No agent runs and no production writes are enabled. Verify the 123 source inputs, 53 package notices and 89 Node tests with the build above. Run Baton's `tests/test_hf18_contract.py` and `tests/hf18_browser.py` for access, queue ordering, duplicate sends, recovery and branch isolation. Files and voice follow in HF-19. The installed client and visual acceptance remain separate.
 
 ## Visual acceptance
 

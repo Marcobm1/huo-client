@@ -9,6 +9,7 @@ import {workspaceAreaProps} from "./source/workspaceFocus";
 import {useMediaQuery} from "./source/useMediaQuery";
 import {StopGenerationButton} from "./source/ComposerPrimaryActions";
 import {DecisionTray,StopReply,type Controls} from "./DecisionTray";
+import {TurnPanel,TurnTarget,TurnSubmit,dispatch,type TurnControls,type Route} from "./TurnPanel";
 import {AccountLink} from "./AccountPanel";
 import {ModelPicker} from "./ModelPicker";
 import {existingChoice,type Choice} from "./modelSelection";
@@ -24,6 +25,7 @@ import {accepts,image,serializePrompt,type LocalTurn} from "./prompt";
 
 export type Slot = BufferState & {
   tail?:import("./live").Snapshot; draft:Draft; files:File[]; quote?:string; plain:boolean; older?:Message[];
+  edit?:number; confirmed?:number;
   savedId?:string; turns:LocalTurn[]; choice?:Choice;
 };
 
@@ -51,10 +53,12 @@ function FileChip({file}:{file:File}) {
     <bdi title={file.name}>{file.name}</bdi></>;
 }
 
-type Props={controls?:Controls;stopDemo?:()=>void;slot:Slot;row:Row;last?:Message;resources:Resources;commit?:(turn:LocalTurn)=>void};
-export function Composer({controls,stopDemo,slot,row,last,resources,commit}:Props) {
+type Props={turns?:TurnControls;controls?:Controls;stopDemo?:()=>void;slot:Slot;row:Row;last?:Message;resources:Resources;commit?:(turn:LocalTurn)=>void};
+export function Composer({turns,controls,stopDemo,slot,row,last,resources,commit}:Props) {
   const t=useLabels();
   const {draft}=slot;
+  const [active,choose]=useState<Route>("normal");
+  const current=turns?.view.data;
   const [plain,setPlain]=useState(slot.plain);
   const [menu,setMenu]=useState(false);
   const [restored,restore]=useState(!!draft.text && draft.text===slot.value);
@@ -105,6 +109,7 @@ export function Composer({controls,stopDemo,slot,row,last,resources,commit}:Prop
     if (draft.enabled && !draft.conflict && draft.text!==slot.value) draft.save(slot.value);
   }
   function change(text:string) {
+    slot.edit=(slot.edit??0)+1;
     slot.value=text;
     restore(false);
     clearTimeout(timer.current);
@@ -201,7 +206,28 @@ export function Composer({controls,stopDemo,slot,row,last,resources,commit}:Prop
     editor.current?.view.dom.setAttribute("aria-label",t.draft);
   },[t.draft]);
 
+  useLayoutEffect(()=>{
+    // A reply may arrive after an edit, a thread change or an uncertain POST.
+    // Only clear the version that was actually accepted.
+    if(slot.confirmed===undefined || !current) return;
+    const version=slot.confirmed;
+    slot.confirmed=undefined;
+    choose("normal");
+    if(version!==(slot.edit??0) || slot.files.length || draft.conflict || composing.current) return;
+    if(draft.enabled && (!draft.check() || !draft.clear())) {refresh();return;}
+    clear();
+  },[slot,current,turns?.view.changed]);
+
   async function send() {
+    if(current && turns) {
+      if((active==="local" && current.busy) || !canSend || turns.disabled || composing.current || editor.current?.view.composing ||
+         draft.conflict || slot.files.length || (draft.enabled && !draft.check())) return;
+      const version=slot.edit??0;
+      const text=(slot.quote ? slot.quote.replace(/^/gm,"> ")+"\n\n":"")+slot.value;
+      await turns.session.submit(current,dispatch(current,active),text,active==="local"?"local":"",
+        ()=>{slot.confirmed=version;});
+      return;
+    }
     if (!commit || pending.current || !canSend || composing.current || editor.current?.view.composing || draft.conflict) return;
     const {value,files,quote,choice}=slot;
     pending.current=true;
@@ -227,6 +253,7 @@ export function Composer({controls,stopDemo,slot,row,last,resources,commit}:Prop
   return <div {...workspaceAreaProps("composer",20)} className="dock chat-composer-lane"
     data-draft-state={slot.savedId ? "saved" : "new"}>
     <ComposerSurface.Shell>
+      {turns && <TurnPanel turns={turns} route={active} choose={choose} insert={insert} files={!!slot.files.length}/>}
       {controls && <DecisionTray controls={controls}/>}
       <ComposerSurface.Host>
         <div className={composerMainSurfaceClassName()}
@@ -256,7 +283,7 @@ export function Composer({controls,stopDemo,slot,row,last,resources,commit}:Prop
                 event.target.closest("textarea,[contenteditable=true]")) {
               event.preventDefault();
               event.stopPropagation();
-              void send();
+              if(!event.repeat) void send();
             }
           }}>
           {!!choices.length && <div id="draft-paths" className="draft-actions draft-suggestions" role="listbox" aria-label={t.addReference}>
@@ -274,7 +301,7 @@ export function Composer({controls,stopDemo,slot,row,last,resources,commit}:Prop
             <button aria-label={t.close} onClick={()=>report(undefined)}><X size={14}/></button></div>}
           {(slot.quote || slot.files.length>0) && <div className="draft-files">
             {slot.quote && <div><Quote/><span>{slot.quote}</span>
-              <Tool label={t.removeLocal.replace("{name}",t.quoteLast)} onClick={()=>{slot.quote=undefined;refresh();}}><X/></Tool></div>}
+              <Tool label={t.removeLocal.replace("{name}",t.quoteLast)} onClick={()=>{slot.quote=undefined;slot.edit=(slot.edit??0)+1;refresh();}}><X/></Tool></div>}
             {slot.files.map((file,i)=><div key={i}>
               <FileChip file={file}/>
               <Tool label={t.removeLocal.replace("{name}",file.name)} onClick={()=>{
@@ -296,7 +323,7 @@ export function Composer({controls,stopDemo,slot,row,last,resources,commit}:Prop
                 <div className="draft-actions">
                   <PopoverTitle>{t.composerOptions}</PopoverTitle>
                   {hasContent && clearInMenu && <button onClick={()=>{setMenu(false);clear();}}><Trash2/>{t.clear}</button>}
-                  {last && <button onClick={()=>{setMenu(false);slot.quote=last.text;refresh();focus();}}><Quote/>{t.quoteLast}</button>}
+                  {last && <button onClick={()=>{setMenu(false);slot.quote=last.text;slot.edit=(slot.edit??0)+1;refresh();focus();}}><Quote/>{t.quoteLast}</button>}
                   {items.failed && <button onClick={items.retry}>{t.resourceError} {t.retry}</button>}
                   {!!relevant?.length && <div className="draft-references">
                     <span>{t.addReference}</span>
@@ -315,12 +342,15 @@ export function Composer({controls,stopDemo,slot,row,last,resources,commit}:Prop
                 </div>
               </PopoverPopup>
             </Popover>
-            <AccountLink compact disabled={busy} agent={slot.choice?.provider}/>
+            {current && turns ? <TurnTarget turns={turns} route={active} choose={choose}/> :
+              <><AccountLink compact disabled={busy} agent={slot.choice?.provider}/>
             {slot.choice ? <ModelPicker compact value={slot.choice} session={row.count>0} disabled={busy}
-              onChange={choice=>{slot.choice=choice;refresh();}}/> : <bdi className="model">{row.model||t.unknown}</bdi>}
+              onChange={choice=>{slot.choice=choice;refresh();}}/> : <bdi className="model">{row.model||t.unknown}</bdi>}</>}
             {hasContent && !clearInMenu && <Tool label={t.clear} onClick={clear}><Trash2/></Tool>}
             {controls && <StopReply controls={controls}/>}
             {stopDemo && <StopGenerationButton label={t.decisionStop} onStop={stopDemo}/>}
+            {current && turns && <TurnSubmit turns={turns} route={active} submit={()=>void send()}
+              ready={canSend && !slot.files.length && !draft.conflict}/>}
             {commit && <Hint label={t.trySend}>
               <Button className="sample-send" size="icon" aria-label={t.trySend} disabled={busy || !canSend || draft.conflict}
                 onClick={()=>void send()}><ArrowUp/></Button>

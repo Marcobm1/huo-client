@@ -1,7 +1,7 @@
 import {projectTools, type Message} from "./adapter.ts";
 
 export type Session = {id:string; after:number};
-export type Snapshot = {messages:Message[]; total?:number; session?:Session};
+export type Snapshot = {branch?:string; messages:Message[]; total?:number; session?:Session};
 export type Cursor = {id:string; next:number};
 export type Frame = {event:string; data:string; id?:string};
 export type Feed = (cursor:Cursor|undefined,signal:AbortSignal,receive:(frame:Frame)=>void)=>Promise<void>;

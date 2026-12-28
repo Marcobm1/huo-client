@@ -12,6 +12,8 @@
 @import "./source/editor.css";
 @import "./composer.css";
 @import "./decisions.css";
+@import "./turns.css";
+@source "./TurnPanel.tsx";
 @source "./DecisionTray.tsx";
 @source "./DecisionCard.tsx";
 @import "./models.css";

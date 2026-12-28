@@ -43,6 +43,8 @@ import {prepareAccounts} from "./prepareAccounts.mjs";
 prepareAccounts(source,save);
 import {prepareDecisions} from "./prepareDecisions.mjs";
 prepareDecisions(source,save);
+import {prepareTurns} from "./prepareTurns.mjs";
+prepareTurns(source,save);
 save("ConnectionStatusDot.tsx", source.get("ConnectionStatusDot.tsx")
   .replace(/^import type .*client-runtime\/connection";/,'type EnvironmentConnectionPhase = "connected" | "connecting" | "reconnecting" | "error" | "idle";')
   .replace('"~/lib/utils"', '"./cn"').replace('"~/components/ui/shared-tooltip"', '"./shared-tooltip"'));
