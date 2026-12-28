@@ -10,19 +10,20 @@ import {workspaceAreaProps} from "./source/workspaceFocus";
 import type {Place} from "./routes";
 import type {Resources} from "./resources";
 
-export function useResources(source:Resources, enabled:boolean) {
+export function useResources(source:Resources, enabled:boolean,revision=0) {
   const [data,setData] = useState<Awaited<ReturnType<Resources["list"]>>>();
+  const [loaded,setLoaded] = useState(-1);
   const [failed,setFailed] = useState(false);
   const [attempt,setAttempt] = useState(0);
   useEffect(()=>{
-    if (!enabled || data) return;
+    if (!enabled || loaded===revision) return;
     const controller = new AbortController();
     const {signal} = controller;
     setFailed(false);
-    source.list(signal).then(value=>{if (!signal.aborted) setData(value);},
+    source.list(signal).then(value=>{if (!signal.aborted) {setData(value);setLoaded(revision);}},
       ()=>{if (!signal.aborted) setFailed(true);});
     return ()=>controller.abort();
-  },[enabled,data,source,attempt]);
+  },[enabled,loaded,source,attempt,revision]);
   return {data,failed,retry:()=>setAttempt(n=>n+1)};
 }
 export type ResourceState = ReturnType<typeof useResources>;

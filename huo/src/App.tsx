@@ -1,8 +1,8 @@
-import {useCallback, useEffect, useLayoutEffect, useRef, useMemo, useState, type ReactNode} from "react";
-import {TextSearch, Globe, LockKeyhole, ArrowLeft, ArrowRight,
+import {memo,useCallback, useEffect, useLayoutEffect, useRef, useMemo, useState, type ReactNode} from "react";
+import {RotateCcw,TextSearch, Globe, LockKeyhole, ArrowLeft, ArrowRight,
   PanelRight, PanelsTopLeft} from "lucide-react";
 import {CSPProvider} from "@base-ui/react/csp-provider";
-import {Composer,openSlot,type Slot} from "./Composer";
+import {Composer as DraftComposer,openSlot,type Slot} from "./Composer";
 import {Button} from "./source/button";
 import {AppSidebarLayout} from "./source/AppSidebarLayout";
 import {SidebarInset, SidebarTrigger, useSidebarMobile} from "./source/sidebar";
@@ -24,7 +24,11 @@ import {Inspector} from "./Inspector";
 import {useInspector} from "./useInspector";
 import type {DetailsSource} from "./details";
 import {Places, Projects} from "./Places";
-import {Missing, type History, type Message, type Row} from "./adapter";
+import type {History,Row} from "./adapter";
+import type {Feed} from "./live";
+import type {SampleReplay} from "./sampleLive";
+import {useTranscript,useWorkspace} from "./useLive";
+import {LiveDot,TurnFooter} from "./LiveStatus";
 import {AppearancePanel} from "./AppearancePanel";
 import {HistoryPane} from "./History";
 import {useHistory} from "./historyState";
@@ -34,8 +38,9 @@ import {Spinner} from "./source/spinner";
 import {TooltipProvider} from "./source/tooltip";
 import catalogue from "./catalogue.json";
 
+const Composer=memo(DraftComposer);
+
 type Labels = typeof catalogue.en;
-type Status = "loading" | "missing" | "unavailable" | "ready";
 type Slots = Map<string, Slot>;
 
 function Notice({label, retry, t, loading}: {loading?:boolean; label: string; retry?: () => void; t: Labels}) {
@@ -46,35 +51,27 @@ function Notice({label, retry, t, loading}: {loading?:boolean; label: string; re
   </div>;
 }
 
-function Transcript({sample,resources,committed,row, history, slots, t, inlineDetails, covered, tools, closeTools}: {sample:boolean; resources:Resources; committed:()=>void;tools:boolean; closeTools:()=>void; inlineDetails:boolean; covered:boolean; row: Row; history: Pick<History,"read"|"older">; slots: Slots; t: Labels}) {
-  const [status,setStatus] = useState<Status>("loading");
-  const [messages,setMessages] = useState<Message[]>([]);
-  const [attempt,retry] = useState(0);
+function Transcript({replay,refreshList,feed,revision,sample,resources,committed,row, history, slots, t, inlineDetails, covered, tools, closeTools}: {replay?:SampleReplay;refreshList:()=>void;feed?:Feed; revision:number; sample:boolean; resources:Resources; committed:()=>void;tools:boolean; closeTools:()=>void; inlineDetails:boolean; covered:boolean; row: Row; history:ReturnType<typeof useHistory>["ahead"]; slots: Slots; t: Labels}) {
   const {defaults}=useModels();
   const [slot]=useState(()=>slots.get(row.id)??openSlot(row,sample,defaults.newChat));
   useLayoutEffect(()=>{slots.set(row.id,slot);},[row.id,slot,slots]);
-  useEffect(() => {
-    const controller = new AbortController();
-    const {signal} = controller;
-    setStatus("loading");
-    history.read(row.id, signal).then(data => {
-      if (signal.aborted) return;
-      setMessages(data);
-      setStatus("ready");
-    }, err => {
-      if (!signal.aborted) setStatus(err instanceof Missing ? "missing" : "unavailable");
-    });
-    return () => controller.abort();
-  }, [history, row.id, attempt]);
-
-  if (status !== "ready") return <Notice loading={status === "loading"} label={t[status]} t={t}
-    retry={status === "loading" ? undefined : () => retry(v => v + 1)} />;
+  const {status,page,view,retry,stale,interrupted}=useTranscript(row.id,history,slot,replay?.feed??feed,revision,covered);
+  const added=replay?.added;
+  useEffect(()=>{if (added) refreshList();},[added,refreshList]);
+  if (!page || status!=="ready") return <Notice loading={status==="loading"} label={t[status==="ready" ? "loading":status]} t={t}
+    retry={status==="loading" ? undefined : retry}/>;
+  const messages=page.messages;
+  const live=(feed || replay) && (page.session || stale || interrupted) ?
+    <TurnFooter view={view} stale={stale} retry={retry} interrupted={interrupted}/> :
+    replay?.available && !slot.turns.length ? <Button className="live-replay" size="sm" variant="ghost"
+      onClick={()=>{replay.start(t.liveDemoText,t.liveDemoEnd);retry();}}><RotateCcw/>{t.liveSample}</Button> : undefined;
   return <div className="thread" data-chat-canvas="" inert={covered}>
     <div className="lane-probe" aria-hidden="true"/>
-    <Timeline row={row} initial={messages} local={slot.turns} history={history} slot={slot} inlineDetails={inlineDetails}
-      tools={tools} closeTools={closeTools}/>
+    <Timeline row={page.total===undefined ? row : {...row,count:page.total+slot.turns.length}}
+      initial={messages} local={slot.turns} history={history} slot={slot} inlineDetails={inlineDetails}
+      live={live} tools={tools} closeTools={closeTools}/>
     <Composer row={row} slot={slot} resources={resources} last={slot.turns.at(-1)??messages.at(-1)}
-      commit={sample ? turn=>{
+      commit={sample && (!replay || replay.available || replay.added) ? turn=>{
         slot.savedId=row.id;
         slot.turns=[...slot.turns,turn];
         committed();
@@ -94,17 +91,19 @@ function SidebarTop({view,onNavigate,children}: {
   </div>;
 }
 
-export function App({accounts,history, resources, details, sample = false}: {accounts:AccountSource;history:History;resources:Resources;details:DetailsSource;sample?:boolean}) {
+export function App({replay,feed:source,accounts,history, resources, details, sample = false}: {replay?:SampleReplay;feed?:Feed;accounts:AccountSource;history:History;resources:Resources;details:DetailsSource;sample?:boolean}) {
   const [language,setLanguage] = useState<"es"|"en">(() => navigator.language.startsWith("es") ? "es" : "en");
   const t = catalogue[language];
   const {place,go,back,forward} = useNavigation();
   const {view,project,id} = place;
   const [commands,setCommands] = useState(false);
-  const items = useResources(resources,commands || view === "tasks" || view === "files");
   const lastChat = useRef<string|undefined>(undefined);
   const main = useRef<HTMLElement>(null);
   const [query,setQuery] = useState("");
   const model = useHistory(history,query);
+  const feed=model.live ? source : undefined;
+  const live=useWorkspace(feed,model.retry);
+  const items = useResources(resources,commands || view === "tasks" || view === "files",live.tasks);
   const [revision,setRevision]=useState(0);
   const {rows,state,retry} = model;
   const [slots] = useState<Slots>(() => new Map());
@@ -217,7 +216,7 @@ export function App({accounts,history, resources, details, sample = false}: {acc
         <header inert={panel.maximized} className={[headerClass,titlebarClass,COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS].join(" ")}>
           <Crumbs chat={view === "chat"} title={title} parent={parent} onParent={onParent}/>
           {view==="projects" && <AccountLink/>}
-          <span className="lock"><LockKeyhole size={13}/><span>{t.readOnly}</span></span>
+          <span className="lock">{feed ? <LiveDot phase={live.phase}/> : <LockKeyhole size={13}/>}<span>{t.readOnly}</span></span>
           <Commands rows={model.stored} selected={selected?.id} open={commands} setOpen={setCommands}
             resources={items} onSearch={includeInactive} go={next=>{
               go(next);
@@ -241,13 +240,13 @@ export function App({accounts,history, resources, details, sample = false}: {acc
               requestWorkspaceFocus({area:"composer",restore:false});
               select(next);
             }}/> :
-          selected ? <Transcript key={selected.id} resources={resources} sample={sample} committed={()=>setRevision(n=>n+1)} row={selected} history={model.ahead} slots={slots} t={t} inlineDetails={panel.inline} covered={panel.maximized}
+          selected ? <Transcript key={selected.id} replay={selected.id==="pilot-a" ? replay:undefined} refreshList={model.retry} feed={feed} revision={live.threads} resources={resources} sample={sample} committed={()=>setRevision(n=>n+1)} row={selected} history={model.ahead} slots={slots} t={t} inlineDetails={panel.inline} covered={panel.maximized}
             tools={finding} closeTools={closeTools}/> :
           id ? <Notice t={t} loading={missing === "loading"} label={t[missing]}
             retry={missing === "unavailable" ? ()=>tryAgain(n=>n+1) : undefined}/> :
           <Notice t={t} label={t.noThreads}/>}
         {selected && (panel.card || panel.child) &&
-          <Inspector key={selected.id} row={selected} panel={panel} source={details}/>}
+          <Inspector key={selected.id} revision={live.tasks} row={selected} panel={panel} source={details}/>}
       </SidebarInset>
     </AppSidebarLayout>
     </AccountWorkspace>

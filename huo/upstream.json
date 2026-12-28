@@ -115,6 +115,7 @@
     "apps/web/src/components/usage/UsageLimits.tsx": "d0a324ed89e1dcb3d64135198cffd7f5e820df86e896420596d1a7ff58ac5159",
     "apps/web/src/components/settings/ProviderSettingsPanel.tsx": "40fc3d6f65ba164c7c844df14dea85a357eabc301613ecdca688b6341bcab5ba",
     "apps/web/src/components/settings/SettingsGroup.tsx": "726cb2facedc0468642f8adb8641d0046a0b0cb426fd436a02f111040cbdfee4",
-    "apps/web/src/components/settings/ProviderInstanceDetail.tsx": "42fe85100e2351b9e9473c22c06cf173c30a8f3d4001a613c55cb1171db50abe"
+    "apps/web/src/components/settings/ProviderInstanceDetail.tsx": "42fe85100e2351b9e9473c22c06cf173c30a8f3d4001a613c55cb1171db50abe",
+    "apps/web/src/components/ConnectionStatusDot.tsx": "daed5e237630194589a1c11d965365f4fede3b2f855df6bd0edc5a8f107e53fb"
   }
 }

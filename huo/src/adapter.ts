@@ -1,6 +1,8 @@
 import {parseWorkEvents, type WorkEvent} from "./workEvents.ts";
 
-// The pilot only reads saved history. Never use a server-supplied URL.
+import type {Snapshot} from "./live.ts";
+
+// The pilot uses only fixed read routes. Never use a server-supplied URL.
 export type Row = Readonly<{
   id: string;
   title: string;
@@ -22,7 +24,7 @@ export type Row = Readonly<{
   found: string;
   pull: Readonly<{number: number; state: string}> | null;
 }>;
-export type Counts = Readonly<{doneCount: number; archivedCount: number}>;
+export type Counts = Readonly<{doneCount: number; archivedCount: number; live?:true}>;
 export type Card = Readonly<{
   said: {role: "user" | "assistant"; text: string} | null;
   pulls: {number: number; title: string; merged: boolean}[];
@@ -30,7 +32,7 @@ export type Card = Readonly<{
 export type Message = Readonly<{id: number; role: "user" | "assistant"; text: string; at: number; work?:readonly WorkEvent[]}>;
 export type History = {
   list(signal: AbortSignal, archived?: boolean, includeDone?: boolean, onCounts?: (counts: Counts) => void): Promise<Row[]>;
-  read(id: string, signal: AbortSignal): Promise<Message[]>;
+  read(id: string, signal: AbortSignal): Promise<Snapshot>;
   older(id: string, before: number, signal: AbortSignal): Promise<Message[]>;
   card(id: string, signal: AbortSignal): Promise<Card>;
   search(query: string, signal: AbortSignal): Promise<Row[]>;
@@ -152,7 +154,26 @@ export function messages(id: string, input: unknown): Message[] {
     return {id: m.id, role: m.role, text: m.content, at: seconds(m.created_at), ...(work.length ? {work} : {})};
   });
 }
-async function request(signal: AbortSignal, suffix: string): Promise<unknown> {
+export function snapshot(id:string,input:unknown):Snapshot {
+  const page=record(input);
+  const items=messages(id,page);
+  const total=page.msg_count;
+  if (total!==undefined && (typeof total!=="number" || !Number.isSafeInteger(total) || total<items.length)) {
+    throw new Error("Inconsistent history count");
+  }
+  const result:Snapshot={messages:items,total};
+  if (page.live!=null) {
+    const live=record(page.live);
+    const {events,after}=live;
+    if (live.thread_id!==id || typeof live.alive!=="boolean" || typeof live.busy!=="boolean" ||
+        typeof after!=="number" || typeof events!=="number" || !Number.isSafeInteger(after) ||
+        !Number.isSafeInteger(events) || after<0 || events<after) throw new Error("Invalid live session");
+    if (live.alive && (live.busy || after<events)) result.session={id:validId(live.id),after};
+  }
+  return result;
+}
+
+async function request(signal: AbortSignal, suffix: string, capability?:(live:boolean)=>void): Promise<unknown> {
   signal.throwIfAborted();
   const origin = globalThis.location;
   if (origin && !["127.0.0.1", "[::1]", "localhost"].includes(origin.hostname)) {
@@ -166,17 +187,20 @@ async function request(signal: AbortSignal, suffix: string): Promise<unknown> {
   if (!result.ok) throw new Error("Read failed: " + result.status);
   const data: unknown = await result.json();
   signal.throwIfAborted();
+  capability?.(result.headers?.get("X-Huo-Pilot-Live")==="1");
   return data;
 }
 export const history: History = {
   async list(signal, archived = false, includeDone = false, onCounts) {
     const suffix = archived ? "?archived=true" : includeDone ? "?done=1000" : "";
-    const data = record(await request(signal, suffix));
+    let live=false;
+    const data = record(await request(signal, suffix, enabled=>{live=enabled;}));
     const result = rows(data);
-    onCounts?.({doneCount: count(data.done_n), archivedCount: count(data.archived)});
+    signal.throwIfAborted();
+    onCounts?.({doneCount: count(data.done_n), archivedCount: count(data.archived),...(live ? {live:true as const} : {})});
     return result;
   },
-  async read(id, signal) { return messages(id, await request(signal, "/" + validId(id))); },
+  async read(id, signal) { return snapshot(id, await request(signal, "/" + validId(id))); },
   async older(id, before, signal) {
     if (!Number.isSafeInteger(before) || before <= 0) throw new Error("Invalid message cursor");
     const page = record(await request(signal, "/" + validId(id) + "/messages?before=" + before));

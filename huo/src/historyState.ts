@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useMemo, useReducer, useState} from "react";
-import type {History, Row, Counts, Card, Message} from "./adapter";
+import type {History, Row, Counts, Card} from "./adapter";
+import type {Snapshot} from "./live";
 
 export type Section = "active" | "settled" | "archived" | "snoozed";
 export type Change = "pin" | "unpin" | "restore" | "settle" | "archive" | "snooze";
@@ -42,7 +43,7 @@ function reconcile(previous:Row[], next:Row[]) {
 export function readAhead(history:History) {
   type Pending<T> = {id:string;data:Promise<T>;stop:()=>void};
   let preview: Pending<Card> | undefined;
-  let thread: Pending<Message[]> | undefined;
+  let thread: Pending<Snapshot> | undefined;
   let timer: ReturnType<typeof setTimeout>;
   let generation = 0;
   function start<T>(id:string, read:(signal:AbortSignal)=>Promise<T>) {
@@ -64,6 +65,7 @@ export function readAhead(history:History) {
   return {
     stop,
     older: history.older,
+    fresh: history.read,
     get generation() {return generation;},
     card(id:string) {
       if (preview?.id === id) return preview;
@@ -125,10 +127,10 @@ export function useHistory(history:History, query:string) {
         setState(value=>value === "ready" ? value : "error");
         setStale(true);
       }
-      if (!signal.aborted) timer = setTimeout(()=>{if (!document.hidden) retry();},30000);
+      if (!signal.aborted && !summary?.live) timer = setTimeout(()=>{if (!document.hidden) retry();},30000);
     };
     void load();
-    const visible = ()=>{if (!document.hidden) retry();};
+    const visible = ()=>{if (!document.hidden && !summary?.live) retry();};
     document.addEventListener("visibilitychange",visible);
     return ()=>{
       clearTimeout(timer);
@@ -193,7 +195,7 @@ export function useHistory(history:History, query:string) {
     for (const row of items) if (hits.has(row.id)) remember(hits.get(row.id)!);
     dispatch({change,ids:items.map(r=>r.id),now:Date.now()/1000});
   },[hits,remember]);
-  return {state,stale,retry,rows,stored,totals,now,hits,loadSection,includeInactive,remember,ahead,act,dispatch,
+  return {live:counts.live,state,stale,retry,rows,stored,totals,now,hits,loadSection,includeInactive,remember,ahead,act,dispatch,
     changed:!!edits.previous,searchError:term === search.query && search.error};
 }
 export type HistoryModel = ReturnType<typeof useHistory>;

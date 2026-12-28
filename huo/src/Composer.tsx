@@ -21,7 +21,7 @@ import {mention} from "./references";
 import {accepts,image,serializePrompt,type LocalTurn} from "./prompt";
 
 export type Slot = BufferState & {
-  draft:Draft; files:File[]; quote?:string; plain:boolean; older?:Message[];
+  tail?:import("./live").Snapshot; draft:Draft; files:File[]; quote?:string; plain:boolean; older?:Message[];
   savedId?:string; turns:LocalTurn[]; choice?:Choice;
 };
 

@@ -188,7 +188,7 @@ function Surface({data,panel}:{data:Details;panel:InspectorState}) {
 
 // Keyed by the parent. There is no shared, last-seen PR or decision to
 // accidentally show while a different conversation's read is in flight.
-export function Inspector({row,source,panel}:{row:Row; source:DetailsSource; panel:InspectorState}) {
+export function Inspector({row,source,panel,revision}:{revision:number;row:Row; source:DetailsSource; panel:InspectorState}) {
   const t = useLabels();
   const duration = useMotionDuration();
   const [data,setData] = useState<Details>();
@@ -202,7 +202,7 @@ export function Inspector({row,source,panel}:{row:Row; source:DetailsSource; pan
       if (!signal.aborted) setData(result);
     },()=>{if (!signal.aborted) setFailed(true);});
     return ()=>controller.abort();
-  },[row.id,source,attempt]);
+  },[row.id,source,attempt,revision]);
   const {placement,box,inline,child,sheet} = panel;
   const cardSheet = panel.card && !inline;
   const loading = <div role="status" className="inspector-notice">

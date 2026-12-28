@@ -1,5 +1,6 @@
 // Static sample entry. Never embed profile data or an API in the downloadable preview.
 import {createRoot} from "react-dom/client";
+import {SampleReplay} from "./sampleLive";
 import {sampleResources} from "./sampleResources";
 import {sampleDetails} from "./sampleDetails";
 import {earlierCount, findEarlier, samplePage} from "./sampleTimeline";
@@ -80,11 +81,13 @@ function readPage(id:string,signal:AbortSignal,before?:number) {
   }
   return page;
 }
+const replay=new SampleReplay();
 const demo: History = {
   async list(signal,archived,includeDone,onCounts) {
     signal.throwIfAborted();
     onCounts?.({doneCount:1,archivedCount:1});
-    return data.filter(r=>archived ? r.archived : !r.archived && (!r.done || includeDone));
+    return data.filter(r=>archived ? r.archived : !r.archived && (!r.done || includeDone))
+      .map(row=>row.id==="pilot-a" && replay.added ? {...row,count:row.count+1,state:""} : row);
   },
   async search(query,signal) {
     signal.throwIfAborted();
@@ -101,7 +104,10 @@ const demo: History = {
     return {said:text ? {role:"assistant",text} : null,
       pulls:(await sampleDetails.read(id,signal)).pulls.slice(0,3)};
   },
-  async read(id,signal) { return readPage(id,signal); },
+  async read(id,signal) {
+    const items=readPage(id,signal);
+    return id==="pilot-a" ? replay.page(items,earlierCount(id)+items.length) : {messages:items};
+  },
   async older(id,before,signal) { return readPage(id,signal,before); },
 };
-createRoot(document.getElementById("root")!).render(<ModelWorkspace source={sampleModels}><App accounts={sampleAccounts} details={sampleDetails} resources={sampleResources} history={demo} sample/></ModelWorkspace>);
+createRoot(document.getElementById("root")!).render(<ModelWorkspace source={sampleModels}><App replay={replay} accounts={sampleAccounts} details={sampleDetails} resources={sampleResources} history={demo} sample/></ModelWorkspace>);
