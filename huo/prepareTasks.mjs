@@ -15,7 +15,7 @@ export function prepareTasks(source,save){
   const filter=issues.slice(issues.indexOf("function FilterMenu<Value"))
     .replace("function FilterMenu","export function FilterMenu")
     .replace("PullRequestFilterOption<Value>","{value:Value;label:string}")
-    .replace('disabled={option.unavailable !== undefined}',"")
+    .replace('disabled={option.unavailable !== undefined}',"closeOnClick")
     .replace('<PullRequestFilterOptionIcon option={current} />','<ChevronDown/>')
     .replace('<PullRequestFilterOptionIcon option={option} />','<MenuRadioItemIndicator/>')
     .replace('variant="outline"','variant="outline" size="compact"');

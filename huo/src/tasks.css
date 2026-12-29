@@ -31,7 +31,7 @@
 .tk-find { min-width:0; position:relative; flex:1 1 11rem; max-width:23rem; margin-right:2px; }
 .tk-find>svg { position:absolute; top:50%; transform:translateY(-50%); left:9px; color:var(--muted-foreground); z-index:1; pointer-events:none; }
 .tk-find input { padding-left:1.85rem; width:100%; }
-.tk-list { overflow:auto; overscroll-behavior:contain; scrollbar-gutter:stable; }
+.tk-list { overflow:auto; scroll-padding-block-start:2rem; overscroll-behavior:contain; scrollbar-gutter:stable; }
 .tk-grid {
   display:grid; align-items:center; gap:.875rem; padding:0 1rem; font-variant-numeric:tabular-nums;
   grid-template-columns:2rem minmax(0,1fr) minmax(6rem,12%) minmax(9rem,16%) minmax(6.75rem,11%) 4rem 5.5rem;
@@ -72,7 +72,7 @@
 .tk-empty { flex-direction:column; padding:2rem 1rem; text-align:center; gap:.75rem; }
 .tk-detail header { position:sticky; top:0; z-index:1; gap:.75rem; background:var(--background); }
 .tk-detail header .tk-time { margin-left:auto; }
-.tk-detail article { gap:.875rem; overflow-wrap:anywhere; align-items:stretch; }
+.tk-detail article { min-width:0; gap:.875rem; overflow-wrap:anywhere; align-items:stretch; }
 .tk-detail h2 { line-height:1.4; }
 .tk-detail .tk-tabs { padding-block:.5rem; border-block:1px solid var(--border); }
 .tk-detail .tk-tabs button { font-size:.75rem; }
@@ -94,6 +94,7 @@
 }
 @container task-list (width < 45rem) {
   .tk-columns { display:none; }
+  .tk-list { scroll-padding-block-start:0; }
   .tk-list[data-queue] .tk-row { grid-template-columns:4.25rem minmax(0,1fr) auto; align-items:center; gap:4px .625rem; padding:10px 12px; }
   .tk-open { grid-column:1/3; grid-row:1; }
   .tk-open bdi { white-space:normal; overflow-wrap:anywhere; }
@@ -123,6 +124,10 @@
   .tk-model bdi span,.tk-pages div>span:first-child,.tk-pages div>span:last-child { display:none; }
   .tk-list[data-queue=false] .tk-open { grid-column:1/-1; }
   .tk-list[data-queue=false] .tk-time { display:none; }
+}
+@media (max-height:34rem) {
+  .tk-pane { overflow:auto; }
+  .tk-list { flex:none; }
 }
 @media (pointer:coarse) {
   .tk-root button:not(.tk-open),.tk-dialog button { min-height:44px; }

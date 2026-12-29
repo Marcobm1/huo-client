@@ -38,17 +38,16 @@ export class TaskBook {
     else void this.run({action:"read"},this.view.error);
   };
   start=()=>{
-    if(session && !isStale()){
-      if(typeof BroadcastChannel!=="undefined"){
-        try {
-          this.channel=new BroadcastChannel("huo:pilot:tasks:"+session.digest);
-          this.channel.onmessage=event=>{if(event.data==="invalidate") this.invalidate();};
-        } catch {console.warn("Task sync unavailable. Refresh on focus.");}
-      }
-      window.addEventListener(updateEvent,this.reset);
-      window.addEventListener("focus",this.invalidate);
-      document.addEventListener("visibilitychange",this.invalidate);
+    if(!session || isStale()) return this.reset;
+    if(typeof BroadcastChannel!=="undefined"){
+      try {
+        this.channel=new BroadcastChannel("huo:pilot:tasks:"+session.digest);
+        this.channel.onmessage=event=>{if(event.data==="invalidate") this.invalidate();};
+      } catch {console.warn("Task sync unavailable. Refresh on focus.");}
     }
+    window.addEventListener(updateEvent,this.reset);
+    window.addEventListener("focus",this.invalidate);
+    document.addEventListener("visibilitychange",this.invalidate);
     return ()=>{
       window.removeEventListener(updateEvent,this.reset);
       window.removeEventListener("focus",this.invalidate);

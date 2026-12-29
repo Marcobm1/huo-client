@@ -235,6 +235,8 @@ export function Tasks({book,id,go}:Props){
   const [target,drop]=useState("");
   const list=useRef<HTMLDivElement>(null);
   const root=useRef<HTMLDivElement>(null);
+  const mounted=useRef(true);
+  useEffect(()=>{mounted.current=true;return ()=>{mounted.current=false;};},[]);
   const last=useRef<string|undefined>(undefined);
   const full=!!data && data.order.length>=capacity;
   const disabled=!data || busy || error==="tkError";
@@ -257,8 +259,9 @@ export function Tasks({book,id,go}:Props){
   },[selected,detail,queued,data]);
   async function move(key:string,index:number,revision:number){
     if(!data || filtered || disabled || index<0 || index>=queue.length || data.order[index]===key) return;
+    announce("");
     const updated=await book.write({action:"move",id:key,index,revision});
-    if(!updated) return;
+    if(!updated || !mounted.current) return;
     announce(t.tkMoved.replace("{n}",String(index+1)));
     list.current?.querySelector<HTMLButtonElement>('[data-task-row="'+key+'"] .tk-open')?.focus();
   }
@@ -322,6 +325,7 @@ export function Tasks({book,id,go}:Props){
                   drag.current={id:row.id,revision:data.revision};
                 }} onDragEnd={()=>{drag.current=undefined;drop("");}}><GripVertical size={14}/></span>}{queued?index+1:row.number}</span>
               <button className="tk-open" aria-current={row.id===id?"true":undefined}
+                aria-keyshortcuts={movable?"Alt+ArrowUp Alt+ArrowDown":undefined}
                 aria-label={t.tkOpen+" #"+row.number+" · "+row.title+" · "+t[row.status]}
                 onClick={()=>open(row.id)} onKeyDown={event=>{
                   if(!movable || !event.altKey || !["ArrowUp","ArrowDown"].includes(event.key)) return;
