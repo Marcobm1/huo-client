@@ -184,6 +184,14 @@ In **Beacon** → **Flight board**, enable **Try sending and queuing**. Choose *
 
 Create a handoff with **Conversation actions**. Only the selected version shows its own recent messages. Return to the original, find the handoff in **Details** and use **Open this version** to restore its draft. The panel reuses the existing details controls, tab strip, child header, composer surface and mobile sheet. The active application and visual approval remain separate.
 
+## HF-22 | First signed-in rehearsal
+
+The paired Baton test harness can serve this web build under `/pilot/` on loopback. It uses the application login, synthetic saved history and a private, versioned asset directory. Only that entry carries the contract, release digest and server build. The portable file and the standalone test adapter keep their original transports. A server-side switch for the installed app is outside this rehearsal.
+
+Start from the classic chat menu in the disposable profile or open `/pilot/?thread=pilot-a`. Change conversations, open **Details**, choose **Classic chat** and use browser Back. The address retains the current thread ID for another login or fallback. A draft, quote or attachment in any open editor keeps the tab alive when opening the other client. A changed build prompts for an explicit reopen. The preview never sends an agent command.
+
+The matching [Baton workflow](https://github.com/Marcobm1/baton/blob/main/.github/workflows/hf04.yml) builds from the full source revision and lockfile, checks the output manifest and packages the six web assets with provenance and licences. Serve the verified bytes with Python. No Node process or network download is part of serving. Verification covers the TypeScript build, 130 Node tests, the real login form, keyboard navigation, rollback and a tab holding local files. Visual sign-off, real device tests and production deployment remain open.
+
 ## Visual acceptance
 
 The goal is full fidelity for shared surfaces in the neutral appearance. Match the reference at the same viewport, scale, theme and state. Compare layout, typography, colours, controls and interaction states. Keep identity, additional Huo features and explicit accessibility choices separate from that comparison. Record open gaps even if the build passes. Private reference images and real conversations must stay out of version control.

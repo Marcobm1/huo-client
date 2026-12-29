@@ -1,6 +1,7 @@
 import {useCallback, useLayoutEffect, useRef, useState} from "react";
 import {navigateHistory} from "./source/navigationHistory";
-import {href, parsePlace, type Place} from "./routes";
+import {address,href, parsePlace, type Place} from "./routes";
+import {session} from "./pilotSession";
 
 // Native history handles browser buttons and swipe gestures. Only enable our
 // own arrows within the contiguous set of entries created by this workspace.
@@ -31,7 +32,7 @@ export function useNavigation() {
   const go = useCallback((next:Place)=>{
     if (href(next) === href(parsePlace(new URL(location.href)))) return;
     const index = history.state?.key === trail.current.key ? history.state.index+1 : 0;
-    history.pushState({key:trail.current.key,index},"",href(next));
+    history.pushState({key:trail.current.key,index},"",address(next,!!session));
     trail.current.last = index;
     setPosition(index);
     setPlace(next);

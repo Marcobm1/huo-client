@@ -4,6 +4,7 @@ import {RotateCcw,TextSearch, Globe, LockKeyhole, ArrowLeft, ArrowRight,
 import {CSPProvider} from "@base-ui/react/csp-provider";
 import {Composer as DraftComposer,openSlot,type Slot} from "./Composer";
 import {Button} from "./source/button";
+import {useClassicChat} from "./ClassicChat";
 import {AppSidebarLayout} from "./source/AppSidebarLayout";
 import {SidebarInset, SidebarTrigger, useSidebarMobile} from "./source/sidebar";
 import {brandClass, headerClass, titlebarClass} from "./source/chatCanvasLayout";
@@ -147,6 +148,7 @@ export function App({debateSource,turnSource,decisions,replay,feed:source,accoun
   }),[rows,revision,slots]);
   const [filter,setFilter] = useState<Filter>("allThreads");
   const selected = view === "chat" ? (id ? projected.find(row=>row.id===id) : projected[0]) : undefined;
+  const classic=useClassicChat(selected?.id,slots,t);
   const turns=useTurns((sample ? selected?.id==="beacon":model.turns) ? turnSource:undefined,selected?.id,live.threads);
   const sampleRevision=turns?.sample ? turns.view.changed:0;
   useEffect(()=>{if(sampleRevision) model.retry();},[sampleRevision,model.retry]);
@@ -253,7 +255,7 @@ export function App({debateSource,turnSource,decisions,replay,feed:source,accoun
         <header inert={panel.maximized} className={[headerClass,titlebarClass,COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS].join(" ")}>
           <Crumbs chat={view === "chat"} title={title} parent={parent} onParent={onParent}/>
           {view==="projects" && <AccountLink/>}
-          <span className="lock">{feed ? <LiveDot phase={live.phase}/> : <LockKeyhole size={13}/>}<span>{controls?.view.review?.write || turns?.view.data?.write ? t.decisionSample:t.readOnly}</span></span>
+          {classic?.button ?? <span className="lock">{feed ? <LiveDot phase={live.phase}/> : <LockKeyhole size={13}/>}<span>{controls?.view.review?.write || turns?.view.data?.write ? t.decisionSample:t.readOnly}</span></span>}
           <Commands rows={model.stored} selected={selected?.id} open={commands} setOpen={setCommands}
             resources={items} onSearch={includeInactive} go={next=>{
               go(next);
@@ -268,6 +270,7 @@ export function App({debateSource,turnSource,decisions,replay,feed:source,accoun
           {view === "chat" && <Tool label={t.details} disabled={!selected} active={panel.card}
             onClick={panel.toggleDetails}><PanelRight/></Tool>}
         </header>
+        {classic?.notice}
         {view !== "chat" && view !== "projects" ? <WorkspacePage recent={recent} place={place} go={go} resources={items}/> :
           state !== "ready" ? <Notice loading={state === "loading"} t={t} label={t[state]}
             retry={state === "error" ? retry : undefined}/> :

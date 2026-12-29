@@ -1,3 +1,4 @@
+import {session} from "./pilotSession";
 import {useLayoutEffect, useMemo, useRef} from "react";
 import {
   ArrowLeft, Bot, CalendarClock, ChartNoAxesColumn, Check, ChevronDown, ChevronRight,
@@ -32,7 +33,7 @@ export function Places({view, onNavigate}: {view:View|"missing"; onNavigate:(vie
   return <Menu>
     <MenuTrigger aria-label={t.places} className="places-trigger"
       render={<Button variant="ghost" size="sm"/>}>
-      <img alt="" src={location.protocol === "file:" ? "./assets/huo.svg" : "/assets/huo.svg"} width="18" height="18"/>
+      <img alt="" src={location.protocol === "file:" ? "./assets/huo.svg" : (session?"/pilot/"+session.digest:"")+"/assets/huo.svg"} width="18" height="18"/>
       Huo<ChevronDown aria-hidden="true"/>
     </MenuTrigger>
     <MenuPopup align="start" aria-label={t.places} className="places-menu">

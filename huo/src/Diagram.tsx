@@ -1,5 +1,6 @@
 import {useEffect, useRef, useState} from "react";
 import {diagramFrame,expandDiagram} from "./source/markdownStyles";
+import {session} from "./pilotSession";
 import {useLabels} from "./controlsContext";
 
 declare const __DIAGRAM_HTML__:string|null;
@@ -65,7 +66,7 @@ async function draw(text:string,signal:AbortSignal,finish:(src:string|null)=>voi
   window.addEventListener("message",receive);
   signal.addEventListener("abort",close);
   if (offline) frame.srcdoc=offline;
-  else frame.src="/assets/diagram.html";
+  else frame.src=(session?"/pilot/"+session.digest:"")+"/assets/diagram.html";
   document.body.append(frame);
 }
 

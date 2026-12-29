@@ -134,6 +134,14 @@ h1 { font-weight:600; color:var(--foreground); flex:1; min-width:0; }
 .crumb button:hover { color:var(--foreground); }
 .crumb svg { flex:none; }
 .lock,footer { font-size:0.75rem; }
+.preview-notice {
+  flex:none; margin:.375rem auto; width:fit-content;
+  max-width:calc(100% - 1.5rem); display:flex; align-items:center; flex-wrap:wrap; gap:.5rem;
+  padding:.5rem .75rem; color:var(--foreground); font-size:.8125rem; line-height:1.5;
+  background:var(--card); border:1px solid var(--border); border-radius:.75rem;
+}
+header [data-classic-chat] { flex:none; }
+@media (max-width:767px) { header [data-classic-chat] { padding-inline:0; } .classic-label { display:none; } }
 h2 button { margin-left:auto; color:var(--muted-foreground); }
 .search-bar { display:flex; align-items:center; gap:4px; margin:6px 8px 10px; color:var(--muted-foreground); }
 .search { flex:1; min-width:0; border-radius:8px; padding:0 2px 0 9px; min-height:32px; }

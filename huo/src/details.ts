@@ -1,3 +1,4 @@
+import {pilotRead} from "./pilotSession.ts";
 // The pilot reads a fixed projection of the selected thread. No URLs or actions cross this boundary.
 export type Pull = Readonly<{
   number:number;
@@ -137,7 +138,7 @@ export const details:DetailsSource = {
         !["127.0.0.1", "[::1]", "localhost"].includes(origin.hostname)) {
       throw new Error("The details pilot requires a loopback host");
     }
-    const response = await fetch("/api/pilot-details/"+identifier(id), {
+    const response = await pilotRead("/api/pilot-details/"+identifier(id), {
       signal, mode:"same-origin", redirect:"error", cache:"no-store", credentials:"omit",
       headers:{Accept:"application/json"},
     });

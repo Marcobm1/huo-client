@@ -1,3 +1,4 @@
+import {pilotRead} from "./pilotSession.ts";
 import {parseWorkEvents, type WorkEvent} from "./workEvents.ts";
 
 import type {Snapshot} from "./live.ts";
@@ -181,7 +182,7 @@ async function request(signal: AbortSignal, suffix: string, capability?:(live:bo
   if (origin && !["127.0.0.1", "[::1]", "localhost"].includes(origin.hostname)) {
     throw new Error("The history pilot requires a loopback host");
   }
-  const result = await fetch("/api/chat-threads" + suffix, {
+  const result = await pilotRead("/api/chat-threads" + suffix, {
     signal, mode: "same-origin", redirect: "error", cache: "no-store",
     headers: {Accept: "application/json"},
   });

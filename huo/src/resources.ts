@@ -1,3 +1,4 @@
+import {pilotRead} from "./pilotSession.ts";
 // Only navigation metadata and short plain-text excerpts cross this boundary.
 export type Task = Readonly<{
   id: string;
@@ -65,7 +66,7 @@ export const resources: Resources = {
         !["127.0.0.1", "[::1]", "localhost"].includes(origin.hostname)) {
       throw new Error("The resource pilot requires a loopback host");
     }
-    const response = await fetch("/api/pilot-resources", {
+    const response = await pilotRead("/api/pilot-resources", {
       signal, mode:"same-origin", redirect:"error", cache:"no-store", credentials:"omit",
       headers:{Accept:"application/json"},
     });
