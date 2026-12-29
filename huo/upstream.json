@@ -179,6 +179,10 @@
     "apps/web/src/components/ProjectPinButton.tsx": "4d54dc2a6e31447675c06011806659a70efb744cdb1778a4a8095437191db962",
     "apps/web/src/components/workflows/WorkflowInbox.tsx": "c4aab298f66541c4ba325173f381f465f8725dbc772a9f90940cf338f735058c",
     "apps/web/src/components/workflows/workflowInbox.logic.ts": "8a76709fcfcacaaae72ec4f348575c620c6cefd8d570178c4a1ae41782fb5a00",
-    "apps/web/src/components/ThreadNotificationCoordinator.logic.ts": "d8b266b682eef58de6bb97563cf72c3ea077dbbfe0646b71800f6889c4ad083d"
+    "apps/web/src/components/ThreadNotificationCoordinator.logic.ts": "d8b266b682eef58de6bb97563cf72c3ea077dbbfe0646b71800f6889c4ad083d",
+    "apps/web/src/components/workflows/WorkflowRunFeed.tsx": "0c4c0cb9f42d5a98148ab0f82197df14e6484a23c8a1f67d10f799b970536eb1",
+    "apps/web/src/components/chat/ThreadDetailsTasks.tsx": "f1d678d6af2a38b47e051010165e771108489da1be77a12a38d5cf4f6180ca0c",
+    "apps/web/src/components/issue/IssuesPage.tsx": "b3a34b5dc24ee411bb1ab6bc788c0795a7c116d16ebee73d8df503d7c678fc11",
+    "packages/client-runtime/src/state/threadWorkflows.ts": "db7cea61a43c12cd17cde648ffca27b30df7a555f2138388471e7591930d57ee"
   }
 }

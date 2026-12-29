@@ -1,3 +1,6 @@
+import {TaskBook} from "./taskBook";
+import {Tasks} from "./Tasks";
+import type {TaskWorkspace} from "./taskWorkspace";
 import {InboxBook} from "./inboxBook";
 import {InboxAlert,InboxBadge,InboxPage} from "./Inbox";
 import type {InboxWorkspace} from "./inboxWorkspace";
@@ -145,7 +148,7 @@ function SidebarTop({view,onNavigate,children,inbox}: {
   </div>;
 }
 
-export function App({inboxSource,projectSource,browserSource,browserDocs,terminalSource,pullSource,gitSource,reviewSource,fileSource,debateSource,turnSource,decisions,replay,feed:source,accounts,history, resources, details, sample = false}: {inboxSource?:InboxWorkspace;projectSource?:ProjectWorkspace;browserSource?:BrowserWorkspace;browserDocs?:Record<BrowserRequest["url"],string>;terminalSource?:TerminalWorkspace;pullSource?:PullWorkspace;gitSource?:GitWorkspace;reviewSource?:ReviewWorkspace;fileSource?:FileWorkspace;debateSource?:DebateSource;turnSource?:Transport;decisions?:DecisionSource;replay?:SampleReplay;feed?:Feed;accounts:AccountSource;history:History;resources:Resources;details:DetailsSource;sample?:boolean}) {
+export function App({taskSource,inboxSource,projectSource,browserSource,browserDocs,terminalSource,pullSource,gitSource,reviewSource,fileSource,debateSource,turnSource,decisions,replay,feed:source,accounts,history, resources, details, sample = false}: {taskSource?:TaskWorkspace;inboxSource?:InboxWorkspace;projectSource?:ProjectWorkspace;browserSource?:BrowserWorkspace;browserDocs?:Record<BrowserRequest["url"],string>;terminalSource?:TerminalWorkspace;pullSource?:PullWorkspace;gitSource?:GitWorkspace;reviewSource?:ReviewWorkspace;fileSource?:FileWorkspace;debateSource?:DebateSource;turnSource?:Transport;decisions?:DecisionSource;replay?:SampleReplay;feed?:Feed;accounts:AccountSource;history:History;resources:Resources;details:DetailsSource;sample?:boolean}) {
   const [language,setLanguage] = useState<"es"|"en">(() => navigator.language.startsWith("es") ? "es" : "en");
   const t = catalogue[language];
   const {place,go,back,forward} = useNavigation();
@@ -158,11 +161,13 @@ export function App({inboxSource,projectSource,browserSource,browserDocs,termina
   const feed=model.live ? source : undefined;
   const live=useWorkspace(feed,model.retry);
   const {defaults}=useModels();
+  const [tasks]=useState(()=>taskSource && new TaskBook(taskSource));
+  useEffect(()=>tasks?.start(),[tasks]);
   const [inbox]=useState(()=>inboxSource && new InboxBook(inboxSource));
   useEffect(()=>inbox?.start(),[inbox]);
   const [projects]=useState(()=>new ProjectBook(projectSource));
   const [book]=useState(()=>fileSource?new FileBook(fileSource):undefined);
-  const items = useResources(resources,commands || view === "tasks" || (!book && view === "files"),live.tasks);
+  const items = useResources(resources,commands || (!tasks && view === "tasks") || (!book && view === "files"),live.tasks);
   const [revision,setRevision]=useState(0);
   const {rows,state,retry} = model;
   const [recent]=useState(()=>new Map<string,DebateRoom>());
@@ -185,8 +190,8 @@ export function App({inboxSource,projectSource,browserSource,browserDocs,termina
     "pilot-a":new TerminalBook("pilot-a",terminalSource),
     "pilot-b":new TerminalBook("pilot-b",terminalSource),
   }:undefined);
-  const localWork=useMemo(()=>!review && !git && !pulls && !rooms ? book?.pending :
-    ()=>!!rooms?.["pilot-a"].pending() || !!rooms?.["pilot-b"].pending() || !!pulls?.pending() || !!git?.pending() || !!review?.pending() || !!book?.pending(),[rooms,pulls,git,review,book]);
+  const localWork=useMemo(()=>!tasks && !review && !git && !pulls && !rooms ? book?.pending :
+    ()=>!!tasks?.pending() || !!rooms?.["pilot-a"].pending() || !!rooms?.["pilot-b"].pending() || !!pulls?.pending() || !!git?.pending() || !!review?.pending() || !!book?.pending(),[tasks,rooms,pulls,git,review,book]);
   const classic=useClassicChat(selected?.id,slots,t,localWork);
   const openFile=useCallback((path:string,line:number)=>{
     if(!book) return;
@@ -272,13 +277,14 @@ export function App({inboxSource,projectSource,browserSource,browserDocs,termina
     view === "inbox" && inbox ? t.inbox :
     view === "git" && git ? t.git :
     view === "changes" && review ? t.changes :
+    view === "tasks" && tasks ? (id==="pilot-review" ? t.tkLayout : id==="pilot-notes" ? t.tkNotes : t.tasks) :
     view === "tasks" ? items.data?.tasks.find(task=>task.id===id)?.title ?? t.tasks :
     view === "files" ? (id && book?.handles.get(id)) || items.data?.files.find(file=>file.id===id)?.path || t.files :
     view === "townhall" || view === "recurring" ? t[view] :
     view === "settings" ? (id === "accounts" ? t.accounts : id === "models" ? t.modelDefaults : id === "shortcuts" ? t.shortcuts : t.appearance) : t.notFound;
   const parent = view === "changes" && review ? "Atlas" : view === "chat" ? selected?.project : view === "settings" ? t.settings :
     view === "projects" && project !== undefined ? t.projects :
-    id && (view === "tasks" || view === "files") ? t[view] : undefined;
+    id && (view === "tasks" && (!tasks || id.startsWith("pilot-")) || view === "files") ? t[view] : undefined;
   const onParent = () => {
     if (view === "changes") showProject("Atlas");
     else if (view === "chat") showProject(selected?.project);
@@ -329,7 +335,7 @@ export function App({inboxSource,projectSource,browserSource,browserDocs,termina
         <header data-chat-header="" inert={panel.maximized} className={[headerClass,titlebarClass,COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS].join(" ")}>
           <Crumbs chat={view === "chat"} title={title} parent={parent} onParent={onParent}/>
           {view==="projects" && <AccountLink/>}
-          {view==="inbox" && inbox ? <span className="lock">{t.decisionSample}</span> : (view==="pulls" || view==="issues") && pulls ? <span className="lock pr-sample" title={t.prSample}>
+          {view==="inbox" && inbox || view==="tasks" && tasks ? <span className="lock">{t.decisionSample}</span> : (view==="pulls" || view==="issues") && pulls ? <span className="lock pr-sample" title={t.prSample}>
             <bdi>{t.prSample}</bdi><bdi>{t.decisionSample}</bdi>
           </span> : view==="git" && git ? <span className="lock">{t.gitPilot}</span> : view==="files" && book ? <span className="lock"><FileText size={13}/><span>Atlas</span></span> : classic?.button ?? <span className="lock">{feed ? <LiveDot phase={live.phase}/> : <LockKeyhole size={13}/>}<span>{controls?.view.review?.write || turns?.view.data?.write ? t.decisionSample:t.readOnly}</span></span>}
           <Commands inbox={!!inbox} browser={browser?panel.toggleBrowser:undefined} terminal={terminal} rows={model.stored} selected={selected?.id} open={commands} setOpen={setCommands}
@@ -352,7 +358,8 @@ export function App({inboxSource,projectSource,browserSource,browserDocs,termina
         </header>
         {classic?.notice}
         {inbox && <InboxAlert book={inbox} go={go}/>}
-        {view==="inbox" && inbox ? <InboxPage book={inbox} go={go} id={id}/> :
+        {view==="tasks" && tasks ? <Tasks book={tasks} go={go} id={id}/> :
+          view==="inbox" && inbox ? <InboxPage book={inbox} go={go} id={id}/> :
           view==="pulls" || view==="issues" ? (pulls ? <PullPage key={view} kind={view==="pulls"?"pr":"issue"} id={id}/> : <p role="status">{t.notFound}</p>) :
           view==="git" ? (git ? <GitPage project={id==="folder" || id==="beacon"?id:"atlas"}/> : <p role="status">{t.notFound}</p>) :
           view==="changes" && review ? <Review book={review} initial={id==="turn"?"turn":"task"} navigate={scope=>go({view:"changes",id:scope})}/> :
