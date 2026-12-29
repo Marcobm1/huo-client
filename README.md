@@ -208,6 +208,14 @@ Select a line number to write a private note. Ctrl+Enter or Cmd+Enter saves it i
 
 The client takes the tree header and ordering, lazy query index, view controls, load status, comment UI and keyboard gesture from seven additional pinned sources. Huo supplies bounded line records and the accessible tree and patch rows. No new dependency. Run the build and sample checks above (140 pinned sources, 53 package notices and 156 Node tests). See [Baton's signed-in and portable checks](https://github.com/Marcobm1/baton/blob/main/tests/hf24_browser.py). Real Git data, physical devices and full visual acceptance remain open.
 
+## HF-25 | Git and worktrees
+
+In the portable example open **Huo → Git** or click the branch under an Atlas chat. Atlas starts with two changes. Commit just the guide or create a worktree from a committed base without changing the local edits. Setup waits for confirmation, fails once in Atlas and succeeds on retry. Try a clean branch switch in Beacon, then open the work folder without Git. Removing a clean worktree keeps the branch. Project checks and setup are simulations throughout.
+
+Nine more pinned files supply the toolbar and checkout labels, branch search and badges, setup row, script label and commit controls. The client can send only typed actions to an opted-in rehearsal. The [Baton fixture](https://github.com/Marcobm1/baton/blob/main/tests/hf25_fixture.py) owns Git, temporary repositories, revision checks and cleanup. No host paths, provider credentials, shell commands or repository scripts cross that boundary. The portable sample keeps all Git state in memory.
+
+The build checks 149 sources and 53 package notices. All 174 Node tests passed. The [browser checks](https://github.com/Marcobm1/baton/blob/main/tests/hf25_browser.py) cover both themes, keyboard and touch, partial commits and stale state. Production adoption, real project permissions and visual sign-off are still pending.
+
 ## Visual acceptance
 
 The goal is full fidelity for shared surfaces in the neutral appearance. Match the reference at the same viewport, scale, theme and state. Compare layout, typography, colours, controls and interaction states. Keep identity, additional Huo features and explicit accessibility choices separate from that comparison. Record open gaps even if the build passes. Private reference images and real conversations must stay out of version control.

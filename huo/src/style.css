@@ -42,6 +42,8 @@
 @source "./Files.tsx";
 @import "./files.css";
 @import "./review.css";
+@import "./git.css";
+@source "./Git.tsx";
 @source "./Review.tsx";
 @source "./source";
 @import "./history.css";

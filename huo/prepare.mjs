@@ -39,6 +39,8 @@ import {prepareFiles} from "./prepareFiles.mjs";
 prepareFiles(source,save);
 import {prepareReview} from "./prepareReview.mjs";
 prepareReview(source,save);
+import {prepareGit} from "./prepareGit.mjs";
+prepareGit(source,save);
 import {prepareComposer} from "./prepareComposer.mjs";
 prepareComposer(source,save);
 import {prepareModels} from "./prepareModels.mjs";
