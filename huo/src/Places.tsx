@@ -3,7 +3,7 @@ import {useGit} from "./Git";
 import {useReview} from "./Review";
 import {session} from "./pilotSession";
 import {
-  Bot, CalendarClock, ChartNoAxesColumn, Check, ChevronDown,
+  AlarmClock, Workflow, Bot, CalendarClock, ChartNoAxesColumn, Check, ChevronDown,
   CircleDot, GitBranch, FileDiff, FileText, GitPullRequest, GraduationCap, Inbox, LayoutGrid, ListChecks,
   MessageSquare, Monitor, Settings, Trophy, Users,
 } from "lucide-react";
@@ -17,7 +17,8 @@ const available = [
   ["chat", MessageSquare, "Alt+C"], ["inbox", Inbox, "Alt+I"],
   ["tasks", ListChecks, undefined], ["helpers", Bot, "Alt+H"], ["files", FileText, undefined], ["changes", FileDiff, undefined], ["git", GitBranch, undefined],
   ["pulls", GitPullRequest, undefined], ["issues", CircleDot, undefined],
-  ["townhall", Users, undefined], ["recurring", CalendarClock, undefined], ["settings", Settings, undefined],
+  ["townhall", Users, undefined], ["recurring", CalendarClock, undefined],
+  ["reminders", AlarmClock, undefined], ["workflows", Workflow, undefined], ["settings", Settings, undefined],
 ] as const;
 type View = typeof available[number][0];
 
@@ -28,7 +29,7 @@ const unavailable = [
   ["machines", Monitor], ["ranking", Trophy],
 ] as const;
 
-export function Places({view, onNavigate,inbox,helpers}: {helpers:boolean;inbox:boolean;view:View|"missing"; onNavigate:(view:View)=>void}) {
+export function Places({view, onNavigate,inbox,helpers,automations}: {automations:boolean;helpers:boolean;inbox:boolean;view:View|"missing"; onNavigate:(view:View)=>void}) {
   const t = useLabels();
   const review=useReview(),git=useGit(),pulls=usePulls();
   return <Menu>
@@ -38,7 +39,7 @@ export function Places({view, onNavigate,inbox,helpers}: {helpers:boolean;inbox:
       Huo<ChevronDown aria-hidden="true"/>
     </MenuTrigger>
     <MenuPopup align="start" aria-label={t.places} className="places-menu">
-      {available.filter(([key])=>key==="helpers"?helpers:key==="inbox"?inbox:key==="pulls" || key==="issues"?pulls:key==="git"?git:key!=="changes" || review).map(([name, Icon, shortcut]) =>
+      {available.filter(([key])=>key==="workflows" || key==="reminders"?automations:key==="helpers"?helpers:key==="inbox"?inbox:key==="pulls" || key==="issues"?pulls:key==="git"?git:key!=="changes" || review).map(([name, Icon, shortcut]) =>
         <MenuItem key={name} aria-keyshortcuts={shortcut} aria-current={view === name ? "page" : undefined}
           onClick={() => onNavigate(name)}>
           <Icon aria-hidden="true"/>

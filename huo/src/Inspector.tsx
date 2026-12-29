@@ -1,5 +1,5 @@
 import {useEffect, useState, type ReactNode} from "react";
-import {Bot, CircleCheck, CircleDashed, CircleHelp,
+import {AlarmClock, Bot, CircleCheck, CircleDashed, CircleHelp,
   CircleX, FileDiff, Folder, GitBranch, GitMerge, GitPullRequest, Server, X} from "lucide-react";
 import {OpenPull,LinkedItems} from "./Pulls";
 import {Review,useReview} from "./Review";
@@ -55,7 +55,7 @@ function Metadata({icon,children}:{icon:ReactNode;children:ReactNode}) {
   return <div className={locked+" meta-row"}>{icon}<bdi className="truncate">{children}</bdi></div>;
 }
 
-function CardBody({row,data,panel,density,separate}:{separate:boolean;row:Row;data:Details;panel:InspectorState;
+function CardBody({row,data,panel,density,separate,reminders}:{reminders?:()=>void;separate:boolean;row:Row;data:Details;panel:InspectorState;
   density:"full"|"compact"|"essential"}) {
   const t = useLabels();
   const [more,setMore] = useState(false);
@@ -72,6 +72,9 @@ function CardBody({row,data,panel,density,separate}:{separate:boolean;row:Row;da
     </Section>}
     <Section headingId="version-info" title={t.changes} showHeading={false}>
       <div>
+        {reminders && <Control variant="ghost" onClick={reminders}>
+          <AlarmClock/><span className="flex-1 truncate">{t.reminders}</span>
+        </Control>}
         {row.branch && <Metadata icon={<GitBranch/>}>{row.branch}</Metadata>}
         {first && <PullRow pull={first} open={panel.open}/>}
         {rest.length > 0 && <>
@@ -149,7 +152,7 @@ function Surface({data,panel,parent,turns}:{data:Details;panel:InspectorState;pa
 
 // Keyed by the parent. There is no shared, last-seen PR or decision to
 // accidentally show while a different conversation's read is in flight.
-export function Inspector({turns,controls,stopDemo,row,source,panel,revision}:{turns?:TurnControls;controls?:Controls;stopDemo?:()=>void;revision:number;row:Row; source:DetailsSource; panel:InspectorState}) {
+export function Inspector({reminders,turns,controls,stopDemo,row,source,panel,revision}:{reminders?:()=>void;turns?:TurnControls;controls?:Controls;stopDemo?:()=>void;revision:number;row:Row; source:DetailsSource; panel:InspectorState}) {
   const t = useLabels();
   const duration = useMotionDuration();
   const [saved,setData] = useState<Details>();
@@ -195,7 +198,7 @@ export function Inspector({turns,controls,stopDemo,row,source,panel,revision}:{t
       onClick={panel.dismiss}><X/></Button></h2>}
     <ThreadDetailsCard height={inline && placement ? placement.height : Math.max(100,box.height-12)}
       measurementKey={[row.id,data?.id,data?.workers.length,box.card,t.details,inline].join(":")}>
-      {density=>data ? <CardBody data={data} separate={!!separate} row={row} panel={panel} density={density}/> : loading}
+      {density=>data ? <CardBody reminders={reminders} data={data} separate={!!separate} row={row} panel={panel} density={density}/> : loading}
     </ThreadDetailsCard>
   </aside>;
   const pane = child && (data ? <Surface data={data} turns={turns} panel={panel} parent={parent}/> :

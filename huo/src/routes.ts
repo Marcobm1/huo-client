@@ -1,4 +1,4 @@
-export type Destination = "helpers"|"inbox"|"projects"|"chat"|"tasks"|"pulls"|"issues"|"git"|"changes"|"files"|"settings"|"townhall"|"recurring";
+export type Destination = "helpers"|"inbox"|"projects"|"chat"|"tasks"|"pulls"|"issues"|"git"|"changes"|"files"|"settings"|"townhall"|"recurring"|"workflows"|"reminders";
 export type Place = {view:Destination|"missing"; id?:string; project?:string};
 const missing:Place = {view:"missing"};
 
@@ -26,7 +26,7 @@ export function parsePlace(url:URL):Place {
   // A login form submission drops the fragment. Signed-out preview links
   // use the ordinary thread query until the first client navigation.
   const path = url.pathname === "/pilot/" ? "chat" : local ? "" : url.pathname.slice(1).replace(/\/$/,"");
-  const route = /^(helpers|inbox|projects|tasks|pulls|issues|git|changes|townhall|recurring|files|chat|settings|workbench|agents|p|missing)([/?]|$)/.test(hash);
+  const route = /^(helpers|inbox|projects|tasks|pulls|issues|git|changes|townhall|recurring|reminders|workflows|files|chat|settings|workbench|agents|p|missing)([/?]|$)/.test(hash);
   if (!route && hash && !path) return missing;
   const [name,query] = route ? hash.split("?") : [path,url.search];
   const parts = name.split("/");
@@ -50,7 +50,7 @@ export function parsePlace(url:URL):Place {
     return /^(team|schedules|navigation|offline|inspector|keyboard|guide|run-[1-9][0-9]{0,15})$/.test(raw)
       ? {view:"townhall",id:raw} : missing;
   }
-  if (head === "recurring") return raw === undefined ? {view:head} : missing;
+  if (head === "recurring" || head === "workflows" || head === "reminders") return raw === undefined && query===undefined ? {view:head} : missing;
   if (head==="helpers") {
     if (query!==undefined) return missing;
     if (raw===undefined) return {view:"helpers"};
