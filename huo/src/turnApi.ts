@@ -1,3 +1,4 @@
+import {readWorker} from "./details.ts";
 import {Rejected,type Agent,type BranchAction,type Transport,type TurnState} from "./turns.ts";
 
 function check(valid:unknown):asserts valid {
@@ -19,6 +20,36 @@ function item({id,text,attachment_id}:Record<string,unknown>){
   return {id,text,...(attachment_id ? {attachmentId:attachment_id}:{})};
 }
 const agent=(x:unknown):x is Agent=>x==="codex" || x==="claude-code" || x==="local";
+function relations(raw:unknown,view:TurnState) {
+  const result=list(raw,row=>readWorker(row,"turn"));
+  for (const row of result) {
+    const link=row.lineage!;
+    check(!row.pull && !row.added && !row.removed);
+    if(link.kind==="helper") {
+      const active=view.helpers.find(h=>h.id===row.id);
+      check(!row.id.startsWith("version-") &&
+        !!active===(row.status==="working" || row.status==="waiting") &&
+        (!active || active.text===row.request));
+      continue;
+    }
+    const version=view.branches.find(b=>b.id===link.branch);
+    check(version && row.id==="version-"+version.id && version.action===link.kind &&
+      agent(link.from) && link.to===version.agent && (link.kind==="handoff" ? link.from!==link.to : link.from===link.to) &&
+      agent(row.agent) && (row.agent===version.agent || row.agent==="local") &&
+      !row.summary && !row.decision && link.report==="none" && link.messages.length<=48);
+    if (version.id===view.branch) {
+      check(row.agent===view.agent && version.agent===view.owner &&
+        row.status===(view.busy ? "working" : view.canResume ? "stopped" : "idle") &&
+        (link.kind==="handoff" ? !!row.request.trim() : !row.request));
+    } else {
+      check((row.status==="idle" || row.status==="stopped") && !link.messages.length && !row.request);
+    }
+  }
+  check(view.helpers.every(h=>result.some(r=>r.id===h.id && r.lineage?.kind==="helper")) &&
+    view.branches.every(b=>result.some(r=>r.lineage?.branch===b.id)));
+  return result;
+}
+
 export function parseTurns(thread:string,x:unknown):TurnState {
   record(x);
   const {revision,csrf,write,busy,chat,branch,canResume,canSteer,canFork,canRewind}=x;
@@ -33,8 +64,9 @@ export function parseTurns(thread:string,x:unknown):TurnState {
     return {id:b.id,agent:b.agent,action:b.action as BranchAction};
   });
   check(branch==="main" || branches.some(b=>b.id===branch));
-  return {thread,revision,csrf,write,busy,chat,agent:x.agent,owner:x.owner,queue:list(x.queue,item),
+  const view={thread,revision,csrf,write,busy,chat,agent:x.agent,owner:x.owner,queue:list(x.queue,item),
     helpers:list(x.helpers,item),branch,branches,canResume,canSteer,canFork,canRewind};
+  return x.relations===undefined ? view : {...view,relations:relations(x.relations,view)};
 }
 
 function path(thread:string) {

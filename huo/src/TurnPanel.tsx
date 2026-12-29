@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useState,useSyncExternalStore} from "react";
+import {createContext,use,useEffect,useMemo,useState,useSyncExternalStore} from "react";
 import {Bot,ChevronDown,GitBranch,GitFork,ListPlus,Play,RotateCcw,Send,Split,Square,X} from "lucide-react";
 import {ComposerBanner} from "./source/ComposerBanner";
 import {Popover,PopoverPopup,PopoverTitle,PopoverTrigger} from "./source/popover";
@@ -10,6 +10,7 @@ import {StopGenerationButton} from "./source/ComposerPrimaryActions";
 import {useLabels} from "./controlsContext";
 import {allowed,TurnSession,type BranchAction,type Transport,type TurnState} from "./turns";
 
+export const OpenRelated=createContext<((tab:string)=>void)|undefined>(undefined);
 const noop=()=>()=>{};
 const empty=()=>undefined;
 export function useTurns(source:Transport|undefined,thread:string|undefined,revision:number) {
@@ -53,6 +54,7 @@ export function TurnSubmit({turns,route,submit,ready}:Omit<Props,"choose">&{subm
 
 export function TurnPanel({turns,route,choose,insert,files}:Props & {insert:(text:string,files:readonly File[])=>boolean;files:boolean}) {
   const t=useLabels(),{session,view,disabled,sample}=turns;
+  const open=use(OpenRelated);
   const {data:v,pending,error,stale,uncertain}=view;
   const [details,expand]=useState(false);
   const [confirm,review]=useState<BranchAction>();
@@ -138,7 +140,12 @@ export function TurnPanel({turns,route,choose,insert,files}:Props & {insert:(tex
             }}>{t.turnInsert}</Button>
             <Button size="icon-sm" variant="ghost" aria-label={t.close} onClick={()=>restore(prev=>prev.filter((_,index)=>index!==i))}><X/></Button>
           </div>)}
-          {v.helpers.map(item=><div className="turn-line" key={item.id}><Bot/><span title={item.text}>{item.text}</span>
+          {v.helpers.map(item=><div className="turn-line" key={item.id}>
+            {open && v.relations?.some(r=>r.id===item.id && r.lineage?.kind==="helper") ?
+              <Button variant="ghost" size="sm" className="lineage-link" onClick={()=>open("relation-"+item.id)}
+                aria-label={t.lineOpenHelper+" · "+item.text} title={t.lineOpenHelper}>
+                <Bot/><span>{item.text}</span>
+              </Button> : <><Bot/><span title={item.text}>{item.text}</span></>}
             <Button size="icon-sm" variant="ghost" disabled={disabled} aria-label={t.turnStopHelper}
               onClick={()=>void session.submit(v,"stopHelper","",item.id)}><Square/></Button>
           </div>)}

@@ -1,10 +1,12 @@
+import type {Worker} from "./details";
+
 export type Agent="codex"|"claude-code"|"local";
 export type BranchAction="fork"|"rewind"|"handoff";
 export type Action=BranchAction|"send"|"queue"|"steer"|"stop"|"resume"|"now"|"remove"|"helper"|"stopHelper"|"switch"|"finish";
 export type Item={id:string;text:string;attachmentId?:string};
 export type TurnState={
   thread:string;revision:number;csrf:string;write:boolean;busy:boolean;chat:string;
-  agent:Agent;owner:Agent;queue:Item[];helpers:Item[];
+  agent:Agent;owner:Agent;queue:Item[];helpers:Item[];relations?:Worker[];
   branches:{id:string;action:BranchAction;agent:Agent}[];branch:string;
   canFork:boolean;canRewind:boolean;canResume:boolean;canSteer:boolean;
 };

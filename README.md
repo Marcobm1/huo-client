@@ -176,6 +176,14 @@ Try `Prepara un debate entre Astra y Claude sobre mapas` to choose just the miss
 
 The [room](huo/src/debates.ts) guards against duplicate starts, changed drafts and stale replies. The [portable simulation](huo/src/sampleDebates.ts) has scripted replies and resets on reload. The [loopback adapter](huo/src/debateApi.ts) requires explicit capability, ownership and write checks from Baton's disposable test server. It can rehearse interrupted synthesis and a lost start response without contacting a model. Run the 119 Node tests plus Baton's `tests/test_hf20_contract.py` and `tests/hf20_browser.py`. The current stack remains a pilot.
 
+## HF-21 | Related agents and conversation versions
+
+Open **Atlas** → **Layout and keyboard navigation** → **Details**. In **Lineage**, use the panel button to search by task, model or provider. The menu filters pending decisions or sorts the compact list by title. Open **Review visual snapshots**. Its report is available while its approval is still pending. The example question is read-only. Use **+** in a child tab to pick another agent, then return to the original tab with the arrow keys. Collapsing the panel restores the draft and selection.
+
+In **Beacon** → **Flight board**, enable **Try sending and queuing**. Choose **Helpers**, enter a short request and send it. Open that helper from the composer and stop it independently. The offline exercise has no provider or model for helpers. It retains up to 60 helpers per version, with two active at once. The paired test server can also simulate a failed or completed helper with or without a report.
+
+Create a handoff with **Conversation actions**. Only the selected version shows its own recent messages. Return to the original, find the handoff in **Details** and use **Open this version** to restore its draft. The panel reuses the existing details controls, tab strip, child header, composer surface and mobile sheet. The active application and visual approval remain separate.
+
 ## Visual acceptance
 
 The goal is full fidelity for shared surfaces in the neutral appearance. Match the reference at the same viewport, scale, theme and state. Compare layout, typography, colours, controls and interaction states. Keep identity, additional Huo features and explicit accessibility choices separate from that comparison. Record open gaps even if the build passes. Private reference images and real conversations must stay out of version control.

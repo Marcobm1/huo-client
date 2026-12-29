@@ -37,7 +37,14 @@ function workersFor(id:string):Worker[] {
 export const sampleDetails:DetailsSource = {
   async read(id,signal) {
     signal.throwIfAborted();
-    const workers = workersFor(id);
+    const workers = workersFor(id).map((w):Worker=>{
+      // The queued task's summary is a brief, not a report.
+      const reported = w.status !== "queued" && !!w.summary;
+      return {...w,lineage:{kind:"worker",execution:w.status === "working" ? "running" : w.status,
+        report:reported ? "available" : "pending",messages:[
+          {role:"user",text:w.request},...(reported ? [{role:"assistant" as const,text:w.summary}] : []),
+        ]}};
+    });
     return {id,workers,pulls:workers.flatMap(w=>w.pull ? [w.pull] : []),
       added:workers.reduce((n,w)=>n+w.added,0),removed:workers.reduce((n,w)=>n+w.removed,0)};
   },
