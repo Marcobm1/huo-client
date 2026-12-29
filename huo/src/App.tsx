@@ -288,7 +288,9 @@ export function App({pullSource,gitSource,reviewSource,fileSource,debateSource,t
         <header inert={panel.maximized} className={[headerClass,titlebarClass,COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS].join(" ")}>
           <Crumbs chat={view === "chat"} title={title} parent={parent} onParent={onParent}/>
           {view==="projects" && <AccountLink/>}
-          {(view==="pulls" || view==="issues") && pulls ? <span className="lock">{t.prSample}</span> : view==="git" && git ? <span className="lock">{t.gitPilot}</span> : view==="files" && book ? <span className="lock"><FileText size={13}/><span>Atlas</span></span> : classic?.button ?? <span className="lock">{feed ? <LiveDot phase={live.phase}/> : <LockKeyhole size={13}/>}<span>{controls?.view.review?.write || turns?.view.data?.write ? t.decisionSample:t.readOnly}</span></span>}
+          {(view==="pulls" || view==="issues") && pulls ? <span className="lock pr-sample" title={t.prSample}>
+            <bdi>{t.prSample}</bdi><bdi>{t.decisionSample}</bdi>
+          </span> : view==="git" && git ? <span className="lock">{t.gitPilot}</span> : view==="files" && book ? <span className="lock"><FileText size={13}/><span>Atlas</span></span> : classic?.button ?? <span className="lock">{feed ? <LiveDot phase={live.phase}/> : <LockKeyhole size={13}/>}<span>{controls?.view.review?.write || turns?.view.data?.write ? t.decisionSample:t.readOnly}</span></span>}
           <Commands rows={model.stored} selected={selected?.id} open={commands} setOpen={setCommands}
             resources={items} onSearch={includeInactive} go={next=>{
               go(next);
