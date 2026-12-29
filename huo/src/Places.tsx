@@ -14,7 +14,7 @@ import {Menu, MenuGroup, MenuGroupLabel, MenuItem, MenuItemLabel, MenuPopup, Men
 
 const available = [
   ["projects", LayoutGrid, "Alt+P"],
-  ["chat", MessageSquare, "Alt+C"],
+  ["chat", MessageSquare, "Alt+C"], ["inbox", Inbox, "Alt+I"],
   ["tasks", ListChecks, undefined], ["files", FileText, undefined], ["changes", FileDiff, undefined], ["git", GitBranch, undefined],
   ["pulls", GitPullRequest, undefined], ["issues", CircleDot, undefined],
   ["townhall", Users, undefined], ["recurring", CalendarClock, undefined], ["settings", Settings, undefined],
@@ -23,12 +23,12 @@ type View = typeof available[number][0];
 
 // Keep the other Huo destinations discoverable without leaving the isolated preview.
 const unavailable = [
-  ["inbox", Inbox], ["helpers", Bot], ["pulls", GitPullRequest],
+  ["helpers", Bot], ["pulls", GitPullRequest],
   ["learn", GraduationCap], ["quotas", ChartNoAxesColumn],
   ["machines", Monitor], ["ranking", Trophy],
 ] as const;
 
-export function Places({view, onNavigate}: {view:View|"missing"; onNavigate:(view:View)=>void}) {
+export function Places({view, onNavigate,inbox}: {inbox:boolean;view:View|"missing"; onNavigate:(view:View)=>void}) {
   const t = useLabels();
   const review=useReview(),git=useGit(),pulls=usePulls();
   return <Menu>
@@ -38,7 +38,7 @@ export function Places({view, onNavigate}: {view:View|"missing"; onNavigate:(vie
       Huo<ChevronDown aria-hidden="true"/>
     </MenuTrigger>
     <MenuPopup align="start" aria-label={t.places} className="places-menu">
-      {available.filter(([key])=>key==="pulls" || key==="issues"?pulls:key==="git"?git:key!=="changes" || review).map(([name, Icon, shortcut]) =>
+      {available.filter(([key])=>key==="inbox"?inbox:key==="pulls" || key==="issues"?pulls:key==="git"?git:key!=="changes" || review).map(([name, Icon, shortcut]) =>
         <MenuItem key={name} aria-keyshortcuts={shortcut} aria-current={view === name ? "page" : undefined}
           onClick={() => onNavigate(name)}>
           <Icon aria-hidden="true"/>
@@ -49,6 +49,7 @@ export function Places({view, onNavigate}: {view:View|"missing"; onNavigate:(vie
       <MenuSeparator/>
       <MenuGroup>
         <MenuGroupLabel>{t.unavailablePlaces}</MenuGroupLabel>
+        {!inbox && <MenuItem disabled><Inbox aria-hidden="true"/><MenuItemLabel>{t.inbox}</MenuItemLabel></MenuItem>}
         {unavailable.filter(([key])=>key!=="pulls" || !pulls).map(([name, Icon]) =>
           <MenuItem key={name} disabled>
             <Icon aria-hidden="true"/>

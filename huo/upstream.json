@@ -176,6 +176,9 @@
     "apps/web/src/browser/browserDeviceToolbarState.ts": "8826f32913ec7829c41ced63dcfe74a10e52f5cf10b8a955820f5918304f9706",
     "apps/web/src/components/ui/input-group.tsx": "d05cddf2fe82a093b22d9769679694b2049cb5523f71e2332cc849233feab3c4",
     "apps/web/src/components/ui/table.tsx": "3d9cc3ce7dd68a8e899e767c2231dbf58783fd50d6f6632646c51dc48d4a3eb1",
-    "apps/web/src/components/ProjectPinButton.tsx": "4d54dc2a6e31447675c06011806659a70efb744cdb1778a4a8095437191db962"
+    "apps/web/src/components/ProjectPinButton.tsx": "4d54dc2a6e31447675c06011806659a70efb744cdb1778a4a8095437191db962",
+    "apps/web/src/components/workflows/WorkflowInbox.tsx": "c4aab298f66541c4ba325173f381f465f8725dbc772a9f90940cf338f735058c",
+    "apps/web/src/components/workflows/workflowInbox.logic.ts": "8a76709fcfcacaaae72ec4f348575c620c6cefd8d570178c4a1ae41782fb5a00",
+    "apps/web/src/components/ThreadNotificationCoordinator.logic.ts": "d8b266b682eef58de6bb97563cf72c3ea077dbbfe0646b71800f6889c4ad083d"
   }
 }
