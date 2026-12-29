@@ -1,10 +1,11 @@
+import {usePulls} from "./Pulls";
 import {useGit} from "./Git";
 import {useReview} from "./Review";
 import {session} from "./pilotSession";
 import {useLayoutEffect, useMemo, useRef} from "react";
 import {
   ArrowLeft, Bot, CalendarClock, ChartNoAxesColumn, Check, ChevronDown, ChevronRight,
-  GitBranch, FileDiff, FileText, GitPullRequest, GraduationCap, Inbox, LayoutGrid, ListChecks, MessagesSquare,
+  CircleDot, GitBranch, FileDiff, FileText, GitPullRequest, GraduationCap, Inbox, LayoutGrid, ListChecks, MessagesSquare,
   MessageSquare, Monitor, Settings, Trophy, Users,
 } from "lucide-react";
 import {workspaceAreaProps} from "./source/workspaceFocus";
@@ -19,6 +20,7 @@ const available = [
   ["projects", LayoutGrid, "Alt+P"],
   ["chat", MessageSquare, "Alt+C"],
   ["tasks", ListChecks, undefined], ["files", FileText, undefined], ["changes", FileDiff, undefined], ["git", GitBranch, undefined],
+  ["pulls", GitPullRequest, undefined], ["issues", CircleDot, undefined],
   ["townhall", Users, undefined], ["recurring", CalendarClock, undefined], ["settings", Settings, undefined],
 ] as const;
 type View = typeof available[number][0];
@@ -32,7 +34,7 @@ const unavailable = [
 
 export function Places({view, onNavigate}: {view:View|"missing"; onNavigate:(view:View)=>void}) {
   const t = useLabels();
-  const review=useReview(),git=useGit();
+  const review=useReview(),git=useGit(),pulls=usePulls();
   return <Menu>
     <MenuTrigger aria-label={t.places} className="places-trigger"
       render={<Button variant="ghost" size="sm"/>}>
@@ -40,7 +42,7 @@ export function Places({view, onNavigate}: {view:View|"missing"; onNavigate:(vie
       Huo<ChevronDown aria-hidden="true"/>
     </MenuTrigger>
     <MenuPopup align="start" aria-label={t.places} className="places-menu">
-      {available.filter(([key])=>key==="git"?git:key!=="changes" || review).map(([name, Icon, shortcut]) =>
+      {available.filter(([key])=>key==="pulls" || key==="issues"?pulls:key==="git"?git:key!=="changes" || review).map(([name, Icon, shortcut]) =>
         <MenuItem key={name} aria-keyshortcuts={shortcut} aria-current={view === name ? "page" : undefined}
           onClick={() => onNavigate(name)}>
           <Icon aria-hidden="true"/>
@@ -51,7 +53,7 @@ export function Places({view, onNavigate}: {view:View|"missing"; onNavigate:(vie
       <MenuSeparator/>
       <MenuGroup>
         <MenuGroupLabel>{t.unavailablePlaces}</MenuGroupLabel>
-        {unavailable.map(([name, Icon]) =>
+        {unavailable.filter(([key])=>key!=="pulls" || !pulls).map(([name, Icon]) =>
           <MenuItem key={name} disabled>
             <Icon aria-hidden="true"/>
             <MenuItemLabel>{t[name]}</MenuItemLabel>

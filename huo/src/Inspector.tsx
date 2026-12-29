@@ -1,6 +1,7 @@
 import {useEffect, useState, type ReactNode} from "react";
 import {Bot, CircleCheck, CircleDashed, CircleHelp,
   CircleX, FileDiff, Folder, GitBranch, GitMerge, GitPullRequest, Server, X} from "lucide-react";
+import {OpenPull,LinkedItems} from "./Pulls";
 import {Review,useReview} from "./Review";
 import {useLabels} from "./controlsContext";
 import {useMotionDuration} from "./frameSettings";
@@ -79,6 +80,7 @@ function CardBody({row,data,panel,density}:{row:Row;data:Details;panel:Inspector
             {rest.map(pull=><PullRow pull={pull} key={pull.number} open={panel.open}/>)}
           </div>}
         </>}
+        <LinkedItems thread={row.id}/>
         {data.added || data.removed ? <Control variant="ghost" data-view-changes="" onClick={()=>panel.open("changes")}>
           <FileDiff/><span className="flex-1 truncate">{t.changes}</span><Totals {...data}/>
         </Control> : <Metadata icon={<FileDiff/>}>{t.noChanges}</Metadata>}
@@ -136,6 +138,7 @@ function Surface({data,panel,parent,turns}:{data:Details;panel:InspectorState;pa
             </> : pull && owner ? <div data-pull-detail={pull.number}>
               <div className="panel-heading">{pull.merged ? t.merged : t.pullOpen}<Totals {...owner}/></div>
               <CheckLine pull={pull}/>
+              <OpenPull number={pull.number}/>
               <WorkerRows workers={[owner]} open={panel.open}/>
             </div> : <p role="status">{t.notFound}</p>}
         </div>}
