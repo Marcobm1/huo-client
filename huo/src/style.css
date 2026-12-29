@@ -3,6 +3,10 @@
 @import "./looks.css";
 @import "./appearance.css";
 @import "./places.css";
+@import "./projects.css";
+@source "./Projects.tsx";
+@source "./ProjectSettings.tsx";
+@source "./ProjectMap.tsx";
 @import "./commands.css";
 @import "./inspector.css";
 @import "./timeline.css";

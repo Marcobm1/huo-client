@@ -1,0 +1,182 @@
+{
+  "atlas": {
+    "groups": [
+      {
+        "id": "WS",
+        "name": "Workspace"
+      },
+      {
+        "id": "RL",
+        "name": "Release"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "WS-01",
+        "group": "WS",
+        "title": "Align the workspace",
+        "done": true,
+        "owner": false,
+        "deps": [],
+        "desc": "Check the sidebar and the conversation header together.",
+        "subs": []
+      },
+      {
+        "id": "WS-02",
+        "group": "WS",
+        "title": "Restore keyboard focus",
+        "done": true,
+        "owner": false,
+        "deps": [
+          "WS-01"
+        ],
+        "desc": "Return to the conversation after closing search.",
+        "subs": []
+      },
+      {
+        "id": "WS-03",
+        "group": "WS",
+        "title": "Compare keyboard navigation",
+        "done": false,
+        "owner": false,
+        "deps": [
+          "WS-02"
+        ],
+        "desc": "Compare the tab order on desktop and mobile.",
+        "subs": [
+          {
+            "text": "Check the search field",
+            "done": true
+          },
+          {
+            "text": "Check the return shortcut",
+            "done": false
+          }
+        ]
+      },
+      {
+        "id": "WS-04",
+        "group": "WS",
+        "title": "Review visual snapshots",
+        "done": false,
+        "owner": true,
+        "deps": [
+          "WS-02"
+        ],
+        "desc": "Review both themes before publishing.",
+        "subs": []
+      },
+      {
+        "id": "RL-01",
+        "group": "RL",
+        "title": "Prepare release notes",
+        "done": false,
+        "owner": false,
+        "deps": [
+          "WS-03",
+          "WS-04"
+        ],
+        "desc": "Describe the shortcuts and saved reading position.",
+        "subs": []
+      },
+      {
+        "id": "RL-02",
+        "group": "RL",
+        "title": "Check the coverage report",
+        "done": false,
+        "owner": false,
+        "deps": [
+          "WS-03"
+        ],
+        "desc": "Verify the 160 maps in the release build.",
+        "subs": []
+      },
+      {
+        "id": "RL-03",
+        "group": "RL",
+        "title": "Publish the field guide",
+        "done": false,
+        "owner": false,
+        "deps": [
+          "RL-01",
+          "RL-02"
+        ],
+        "desc": "Include the latest release notes.",
+        "subs": []
+      }
+    ]
+  },
+  "beacon": {
+    "groups": [
+      {
+        "id": "AR",
+        "name": "Arrivals"
+      },
+      {
+        "id": "SD",
+        "name": "Station displays"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "AR-01",
+        "group": "AR",
+        "title": "Sort the flight board",
+        "done": true,
+        "owner": false,
+        "deps": [],
+        "desc": "Sort arrivals by local time and gate.",
+        "subs": []
+      },
+      {
+        "id": "AR-02",
+        "group": "AR",
+        "title": "Show delayed flights",
+        "done": false,
+        "owner": false,
+        "deps": [
+          "AR-01"
+        ],
+        "desc": "Pair each update with the original time.",
+        "subs": []
+      },
+      {
+        "id": "AR-03",
+        "group": "AR",
+        "title": "Review the arrivals board",
+        "done": false,
+        "owner": true,
+        "deps": [
+          "AR-02"
+        ],
+        "desc": "Check the gate numbers in the mobile layout.",
+        "subs": []
+      },
+      {
+        "id": "SD-01",
+        "group": "SD",
+        "title": "Check contrast at night",
+        "done": false,
+        "owner": false,
+        "deps": [
+          "AR-01"
+        ],
+        "desc": "Compare small text under both themes.",
+        "subs": []
+      },
+      {
+        "id": "SD-02",
+        "group": "SD",
+        "title": "Update the accessibility guide",
+        "done": false,
+        "owner": false,
+        "deps": [
+          "SD-01",
+          "AR-03"
+        ],
+        "desc": "Include examples for delayed flights.",
+        "subs": []
+      }
+    ]
+  }
+}

@@ -1,3 +1,4 @@
+import {signedProjects} from "./projectWorkspace";
 import {createRoot} from "react-dom/client";
 import {accounts} from "./accounts";
 import {resources} from "./resources";
@@ -17,4 +18,4 @@ import {App} from "./App";
 import {networkFeed} from "./networkFeed";
 import {history} from "./adapter";
 
-createRoot(document.getElementById("root")!).render(<ModelWorkspace source={models}><App browserSource={browserWorkspace()} terminalSource={createTerminalWorkspace()} pullSource={createPullWorkspace()} gitSource={createGitWorkspace()} reviewSource={createReviewWorkspace()} fileSource={createFileWorkspace()} debateSource={debateApi} turnSource={turnApi} decisions={decisionApi} feed={networkFeed} accounts={accounts} details={details} resources={resources} history={history} /></ModelWorkspace>);
+createRoot(document.getElementById("root")!).render(<ModelWorkspace source={models}><App projectSource={signedProjects()} browserSource={browserWorkspace()} terminalSource={createTerminalWorkspace()} pullSource={createPullWorkspace()} gitSource={createGitWorkspace()} reviewSource={createReviewWorkspace()} fileSource={createFileWorkspace()} debateSource={debateApi} turnSource={turnApi} decisions={decisionApi} feed={networkFeed} accounts={accounts} details={details} resources={resources} history={history} /></ModelWorkspace>);
