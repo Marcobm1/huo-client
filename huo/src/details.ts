@@ -5,12 +5,22 @@ export type Pull = Readonly<{
   checks:"passed"|"pending"|"failed"|"unknown";
   merged:boolean;
 }>;
+export type Lineage = Readonly<{
+  kind:"worker"|"helper"|"handoff"|"fork"|"rewind";
+  execution:"queued"|"running"|"waiting"|"done"|"failed"|"stopped"|"idle";
+  report:"pending"|"available"|"none";
+  messages:Readonly<{role:"user"|"assistant"|"system";text:string}>[];
+  from?:string;
+  to?:string;
+  branch?:string;
+}>;
 export type Worker = Readonly<{
   id:string;
   title:string;
   agent:string;
   model:string;
-  status:"done"|"waiting"|"working"|"queued"|"failed";
+  status:"done"|"waiting"|"working"|"queued"|"failed"|"stopped"|"idle";
+  lineage?:Lineage;
   summary:string;
   request:string;
   decision:string;
@@ -31,8 +41,8 @@ function identifier(raw:unknown) {
   return raw;
 }
 
-function text(raw:unknown, required = false) {
-  if (typeof raw !== "string" || raw.length > 4096 || raw.includes("\0") || (required && !raw.trim())) {
+function text(raw:unknown, required = false, limit = 4096) {
+  if (typeof raw !== "string" || raw.length > limit || raw.includes("\0") || (required && !raw.trim())) {
     throw new Error("Invalid details text");
   }
   return raw;
@@ -53,16 +63,45 @@ function readPull(raw:unknown):Pull {
   return {number,title:text(title,true),checks,merged};
 }
 
-function readWorker(raw:unknown):Worker {
+function readLineage(raw:unknown,status:Worker["status"]):Lineage {
+  const {kind,execution,report,messages,from,to,branch} = record(raw);
+  if ((kind !== "worker" && kind !== "helper" && kind !== "handoff" && kind !== "fork" && kind !== "rewind") ||
+      (report !== "pending" && report !== "available" && report !== "none") ||
+      !Array.isArray(messages) || messages.length > 128) throw new Error("Invalid lineage");
+  const expected = status === "working" ? "running" : status;
+  if (execution !== expected) throw new Error("Inconsistent execution");
+  if ((kind === "worker" || kind === "helper") && (from !== undefined || to !== undefined || branch !== undefined)) {
+    throw new Error("Unexpected version metadata");
+  }
+  return {kind,execution:expected,report,messages:messages.map(value=>{
+    const {role,text:body} = record(value);
+    if (role !== "user" && role !== "assistant" && role !== "system") throw new Error("Invalid lineage role");
+    return {role,text:text(body,true,40000)};
+  }),...(from === undefined ? {} : {from:identifier(from)}),...(to === undefined ? {} : {to:identifier(to)}),
+    ...(branch === undefined ? {} : {branch:identifier(branch)})};
+}
+
+export function readWorker(raw:unknown,source:"details"|"turn"):Worker {
+  const relation = source === "turn";
   const w = record(raw);
   const {status} = w;
-  if (status !== "done" && status !== "waiting" && status !== "working" && status !== "queued" && status !== "failed") {
+  if (status !== "done" && status !== "waiting" && status !== "working" && status !== "queued" &&
+      status !== "failed" && status !== "stopped" && status !== "idle") {
     throw new Error("Invalid worker status");
   }
+  const lineage = w.lineage === undefined ? undefined : readLineage(w.lineage,status);
+  if (relation ? !lineage || lineage.kind === "worker" : lineage && lineage.kind !== "worker") {
+    throw new Error("Invalid worker source");
+  }
+  const helper = lineage?.kind === "helper";
+  if (status === "idle" && (!relation || helper)) throw new Error("Invalid idle worker");
   const decision = text(w.decision);
-  if ((status === "waiting") !== Boolean(decision.trim())) throw new Error("Invalid worker decision");
-  return {id:identifier(w.id),title:text(w.title,true),agent:text(w.agent,true),model:text(w.model),
-    status,summary:text(w.summary),request:text(w.request),decision,pull:w.pull === null ? null : readPull(w.pull),
+  // A helper can signal that it is waiting without supplying the question.
+  const waiting = status === "waiting";
+  if (decision.trim() ? !waiting : waiting && !helper) throw new Error("Invalid worker decision");
+  return {id:identifier(w.id),title:text(w.title,true),agent:text(w.agent,!helper),model:text(w.model),
+    status,...(lineage ? {lineage} : {}),summary:text(w.summary,false,relation ? 40000 : 4096),
+    request:text(w.request,false,relation ? 16000 : 4096),decision,pull:w.pull === null ? null : readPull(w.pull),
     added:count(w.added),removed:count(w.removed)};
 }
 
@@ -72,7 +111,7 @@ export function readDetails(id:string,raw:unknown):Details {
       !Array.isArray(data.pulls) || data.pulls.length > data.workers.length) {
     throw new Error("Invalid thread details");
   }
-  const workers = data.workers.map(readWorker);
+  const workers = data.workers.map(w=>readWorker(w,"details"));
   const pulls = data.pulls.map(readPull);
   const added = count(data.added), removed = count(data.removed);
   // An old pull summary must never describe a newly selected worker.

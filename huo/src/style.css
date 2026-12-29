@@ -35,6 +35,8 @@
 @source "./TimelineTools.tsx";
 @source "./PanelTabs.tsx";
 @source "./Inspector.tsx";
+@source "./Lineage.tsx";
+@import "./lineage.css";
 @source "./Commands.tsx";
 @source "./WorkspacePages.tsx";
 @source "./source";

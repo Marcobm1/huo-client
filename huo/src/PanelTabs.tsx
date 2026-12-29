@@ -1,5 +1,5 @@
 import {useLayoutEffect, useRef, type KeyboardEvent} from "react";
-import {Bot, ChevronLeft, ChevronRight, FileDiff, GitPullRequest, Maximize2, Minimize2, PanelRightClose} from "lucide-react";
+import {Bot, ChevronLeft, ChevronRight, FileDiff, GitPullRequest, Maximize2, Minimize2, PanelRightClose, Plus} from "lucide-react";
 import {useLabels} from "./controlsContext";
 import {Hint} from "./Controls";
 import {Button} from "./source/button";
@@ -13,6 +13,7 @@ type Props = {
   tabs:ReadonlyArray<{id:string;title:string}>;
   active:string;
   onSelect:(id:string)=>void;
+  onAdd?:()=>void;
   onClose:(id:string)=>void;
   maximized:boolean;
   onMaximize:()=>void;
@@ -20,12 +21,14 @@ type Props = {
   sheet:boolean;
 };
 
-export function PanelTabs({tabs,active,onSelect,onClose,maximized,onMaximize,onCollapse,sheet}:Props) {
+export function PanelTabs({tabs,active,onAdd,onSelect,onClose,maximized,onMaximize,onCollapse,sheet}:Props) {
   const t = useLabels();
   const {attachTabStrip,tabScrollState,scrollTabs} = usePanelTabStrip(active);
   const list = useRef<HTMLDivElement>(null);
   const returnToTab = useRef(false);
   const expand = maximized ? t.restorePanel : t.maximizePanel;
+  const add=onAdd && <Hint label={t.lineAdd}><Button size="icon-xs" variant="ghost" aria-label={t.lineAdd}
+    className="lineage-add" onClick={onAdd}><Plus/></Button></Hint>;
 
   function close(id:string) {
     returnToTab.current = true;
@@ -61,7 +64,8 @@ export function PanelTabs({tabs,active,onSelect,onClose,maximized,onMaximize,onC
     <div ref={attachTabStrip} className={tabStyles.strip}>
       <ScrollArea radius="none" hideScrollbars scrollFade scrollFadePadding={!sheet} className="min-w-0 flex-1"
         data-right-panel-tab-list="" viewportTabIndex={-1}>
-        <div ref={list} role="tablist" aria-label={t.panelTabs} className={tabStyles.list}>
+        <div className={tabStyles.list}>
+          <div ref={list} role="tablist" aria-label={t.panelTabs} className="flex items-center gap-1">
           {tabs.map(({id,title},index)=>{
             const selected = id === active;
             const Icon = id === "changes" ? FileDiff : id.startsWith("pr-") ? GitPullRequest : Bot;
@@ -86,6 +90,8 @@ export function PanelTabs({tabs,active,onSelect,onClose,maximized,onMaximize,onC
               }/>
             </div>;
           })}
+          </div>
+          {!sheet && add}
         </div>
       </ScrollArea>
       {tabScrollState.hasOverflow && <div role="group" aria-label={t.panelTabs} className={tabStyles.arrows}>
@@ -95,6 +101,7 @@ export function PanelTabs({tabs,active,onSelect,onClose,maximized,onMaximize,onC
           disabled={!tabScrollState.canScrollRight} onClick={()=>scrollTabs(1)}><ChevronRight/></Button>
       </div>}
     </div>
+    {sheet && add}
     {!sheet && <Hint label={expand}>
       <Button size="icon-sm" variant="ghost" aria-label={expand} onClick={onMaximize}>
         {maximized ? <Minimize2/> : <Maximize2/>}

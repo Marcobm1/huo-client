@@ -22,7 +22,7 @@ import {Crumbs, FrameKeys} from "./Frame";
 import {DebateCards,useDebates} from "./DebatePanel";
 import type {DebateRoom,DebateSource} from "./debates";
 import {Timeline} from "./Timeline";
-import {useTurns,type TurnControls} from "./TurnPanel";
+import {OpenRelated,useTurns,type TurnControls} from "./TurnPanel";
 import type {Transport} from "./turns";
 import {useDecisions,DemoRequest,type Controls} from "./DecisionTray";
 import type {DecisionSource} from "./decisions";
@@ -160,7 +160,8 @@ export function App({debateSource,turnSource,decisions,replay,feed:source,accoun
     setFinding(false);
     requestWorkspaceFocus({area:"conversation",restore:false});
   },[]);
-  const panel = useInspector(main,selected?.id);
+  const inspectorKey=selected && selected.id+":"+(turns?.view.data?.branch??"main");
+  const panel = useInspector(main,inspectorKey);
   const select = useCallback((next:string) => go({view:"chat", id:next}),[go]);
   const navigate = (next:Destination) => go({view:next,id:next === "chat" ? lastChat.current : undefined});
   const showProject = (name?:string) => go({view:"projects",project:name});
@@ -276,13 +277,13 @@ export function App({debateSource,turnSource,decisions,replay,feed:source,accoun
               requestWorkspaceFocus({area:"composer",restore:false});
               select(next);
             }}/> :
-          selected ? <Transcript recent={recent} debateSource={sample || model.debates && /^pilot-(a|b|empty)$/.test(selected.id) ? debateSource:undefined} key={selected.id+":"+(turns?.view.data?.branch??"main")} turns={turns} onReplayControl={onReplayControl} controls={controls} replay={selected.id==="pilot-a" ? replay:undefined} refreshList={model.retry} feed={feed} revision={live.threads} resources={resources} sample={sample} committed={()=>setRevision(n=>n+1)} row={selected} history={model.ahead} slots={slots} t={t} inlineDetails={panel.inline} covered={panel.maximized}
-            tools={finding} closeTools={closeTools}/> :
+          selected ? <OpenRelated value={panel.open}><Transcript recent={recent} debateSource={sample || model.debates && /^pilot-(a|b|empty)$/.test(selected.id) ? debateSource:undefined} key={selected.id+":"+(turns?.view.data?.branch??"main")} turns={turns} onReplayControl={onReplayControl} controls={controls} replay={selected.id==="pilot-a" ? replay:undefined} refreshList={model.retry} feed={feed} revision={live.threads} resources={resources} sample={sample} committed={()=>setRevision(n=>n+1)} row={selected} history={model.ahead} slots={slots} t={t} inlineDetails={panel.inline} covered={panel.maximized}
+            tools={finding} closeTools={closeTools}/></OpenRelated> :
           id ? <Notice t={t} loading={missing === "loading"} label={t[missing]}
             retry={missing === "unavailable" ? ()=>tryAgain(n=>n+1) : undefined}/> :
           <Notice t={t} label={t.noThreads}/>}
         {selected && (panel.card || panel.child) &&
-          <Inspector controls={controls} stopDemo={turns?.stop ?? (selected.id==="pilot-a"?stopReplay:undefined)} key={selected.id} revision={live.tasks} row={selected} panel={panel} source={details}/>}
+          <Inspector turns={turns} controls={controls} stopDemo={turns?.stop ?? (selected.id==="pilot-a"?stopReplay:undefined)} key={inspectorKey} revision={live.tasks} row={selected} panel={panel} source={details}/>}
       </SidebarInset>
     </AppSidebarLayout>
     </AccountWorkspace>
