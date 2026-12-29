@@ -216,6 +216,12 @@ Nine more pinned files supply the toolbar and checkout labels, branch search and
 
 The build checks 149 sources and 53 package notices. All 174 Node tests passed. The [browser checks](https://github.com/Marcobm1/baton/blob/main/tests/hf25_browser.py) cover both themes, keyboard and touch, partial commits and stale state. Production adoption, real project permissions and visual sign-off are still pending.
 
+## HF-26 | Pull requests and issues
+
+Open Pull requests or Issues in the workspace menu or the command palette. The upstream list rows, status icons, detail header, tab group, check rows, activity cards, comment action and review choices use a Huo adapter. The browser only accepts fixed sample items. Comments, verdicts, chat links, watches and confirmations stay in the tab in the portable file. The signed-in [Baton rehearsal](https://github.com/Marcobm1/baton/blob/main/tests/hf26_fixture.py) runs Huo's policy with a fake GitHub transport. Nothing reaches an account.
+
+The build checks 162 sources and 53 package notices. All 194 Node tests passed. The [browser checks](https://github.com/Marcobm1/baton/blob/main/tests/hf26_browser.py) cover keyboard and touch, draft recovery, checks, permission denial, conflicting changes and a head move during confirmation. Live repositories, persistent watches and matched device comparisons remain open.
+
 ## Visual acceptance
 
 The goal is full fidelity for shared surfaces in the neutral appearance. Match the reference at the same viewport, scale, theme and state. Compare layout, typography, colours, controls and interaction states. Keep identity, additional Huo features and explicit accessibility choices separate from that comparison. Record open gaps even if the build passes. Private reference images and real conversations must stay out of version control.

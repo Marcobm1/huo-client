@@ -43,6 +43,8 @@
 @import "./files.css";
 @import "./review.css";
 @import "./git.css";
+@import "./pulls.css";
+@source "./Pulls.tsx";
 @source "./Git.tsx";
 @source "./Review.tsx";
 @source "./source";

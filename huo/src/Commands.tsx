@@ -1,7 +1,8 @@
 import {useEffect, useMemo, useReducer, useRef, type ReactNode} from "react";
+import {usePulls} from "./Pulls";
 import {useGit} from "./Git";
 import {useReview} from "./Review";
-import {GitBranch, FileDiff, ArrowDownToLine, ArrowLeft, ArrowUpToLine, Check, CalendarClock, Cpu, Plug, Users, ChevronRight, FileText, Keyboard, LayoutGrid,
+import {GitPullRequest,CircleDot,GitBranch, FileDiff, ArrowDownToLine, ArrowLeft, ArrowUpToLine, Check, CalendarClock, Cpu, Plug, Users, ChevronRight, FileText, Keyboard, LayoutGrid,
   ListChecks, MessageSquare, Palette, Search, Settings} from "lucide-react";
 import {Button} from "./source/button";
 import {AutocompleteEmpty} from "./source/autocomplete";
@@ -20,7 +21,7 @@ import type {Row} from "./adapter";
 import type {Place, Destination} from "./routes";
 import type {ResourceState} from "./WorkspacePages";
 
-type Section=Exclude<Destination,"townhall"|"recurring"|"changes"|"git">;
+type Section=Exclude<Destination,"townhall"|"recurring"|"changes"|"git"|"pulls"|"issues">;
 type Action = {place:Place}|{browse:Section}|{move:1|-1};
 type Item = {value:string; title:string; icon:ReactNode; keywords?:string[]; note?:string;
   action:Action; ranges?:ReadonlyArray<SearchRange>};
@@ -58,7 +59,7 @@ export function Commands({rows,selected,go,resources,open,setOpen,onSearch}: {
   onSearch:()=>void; open:boolean; setOpen:(open:boolean)=>void;
 }) {
   const t = useLabels();
-  const review=useReview(),git=!!useGit();
+  const review=useReview(),git=!!useGit(),pulls=!!usePulls();
   const [state,dispatch] = useReducer(reduceCommandPaletteSearchState,undefined,()=>createCommandPaletteSearchState());
   const section = state.views.at(-1)?.view.section;
   const trigger = useRef<HTMLButtonElement>(null);
@@ -128,6 +129,8 @@ export function Commands({rows,selected,go,resources,open,setOpen,onSearch}: {
         group.items.unshift({value:"open:"+view,title:t.allResults+" · "+label,icon:<Icon/>,action:{place:{view}}});
       }
     }
+    if(pulls) commands.push({value:"pulls",title:t.pulls,icon:<GitPullRequest/>,action:{place:{view:"pulls"}}},
+      {value:"issues",title:t.issues,icon:<CircleDot/>,action:{place:{view:"issues"}}});
     if(git) commands.push({value:"git",title:t.gitSpace,icon:<GitBranch/>,action:{place:{view:"git"}}});
     if(review) commands.push({value:"changes",title:t.changes,icon:<FileDiff/>,action:{place:{view:"changes"}}});
     commands.push({value:"townhall",title:t.townhall,icon:<Users/>,action:{place:{view:"townhall"}}},
@@ -135,7 +138,7 @@ export function Commands({rows,selected,go,resources,open,setOpen,onSearch}: {
       {value:"next",title:t.focusNext,icon:<ArrowDownToLine/>,note:"F6",action:{move:1}},
       {value:"prev",title:t.focusPrev,icon:<ArrowUpToLine/>,note:"Shift+F6",action:{move:-1}});
     return [...groups,{value:"commands",items:commands}];
-  },[open,t,rows,resources.data,section,review,git]);
+  },[open,t,rows,resources.data,section,review,git,pulls]);
   const groups = useMemo(()=>results(all,state.query,section),[all,state.query,section]);
   const label = (name:Group["value"])=>name === "chat" ? t.conversations : t[name];
   function execute(action:Action) {
