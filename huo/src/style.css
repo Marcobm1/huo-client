@@ -44,6 +44,8 @@
 @import "./review.css";
 @import "./git.css";
 @import "./pulls.css";
+@import "./terminal.css";
+@source "./TerminalDrawer.tsx";
 @source "./Pulls.tsx";
 @source "./Git.tsx";
 @source "./Review.tsx";

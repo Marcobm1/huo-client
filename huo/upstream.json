@@ -2,6 +2,10 @@
   "repository": "pingdotgg/t3code",
   "revision": "d43d9ad183ea79ce10ec74cb86e14270cdf854f7",
   "sha256": {
+    "apps/web/src/components/ThreadTerminalDrawer.tsx": "8296aa87ffd4769084bbe771e2e9aafe75f44309a8de2ce92b419cf135e26655",
+    "apps/web/src/lib/cycleThreadTerminal.ts": "436a80054344163f65af672e1ba4b5b9a7c58a2a1ceec627dc41bac9cc368a33",
+    "apps/web/src/lib/terminalFocus.ts": "992ac9a4a8f53e256d52f8c0f999934c4c6b8e0592b564069df102e05b10f3d1",
+    "apps/web/src/terminalUiStateStore.ts": "4033f090486bed08395bff9a9c62fb51648649d8919449b746a07b14c6d810f4",
     "apps/web/src/components/ui/toggle.tsx": "8b835af6d1cdb6ddff43e0edc3698519f8ee83e61c76f87f9cfa5a69ae76bd5a",
     "apps/web/src/components/ui/toggle-group.tsx": "21b83952328a73be7b148b9484950e66609648241f81062a56c7a0e5bc45d40c",
     "apps/web/src/components/issue/IssueRow.tsx": "687cb024fcbd0a5bdd03437de14bf4519afc1d5b1dd49282b6d5a7f4cdc4f5c8",

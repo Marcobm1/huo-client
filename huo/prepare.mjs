@@ -43,6 +43,8 @@ import {prepareGit} from "./prepareGit.mjs";
 prepareGit(source,save);
 import {preparePulls} from "./preparePulls.mjs";
 preparePulls(source,save);
+import {prepareTerminal} from "./prepareTerminal.mjs";
+prepareTerminal(source,save);
 import {prepareComposer} from "./prepareComposer.mjs";
 prepareComposer(source,save);
 import {prepareModels} from "./prepareModels.mjs";
