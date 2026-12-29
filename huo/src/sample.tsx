@@ -1,3 +1,4 @@
+import {sampleTasks} from "./taskWorkspace";
 import {sampleInbox} from "./inboxWorkspace";
 // Static sample entry. Never embed profile data or an API in the downloadable preview.
 import {sampleProjects} from "./projectWorkspace";
@@ -140,4 +141,4 @@ const demo: History = {
     return readPage(id,signal,before);
   },
 };
-createRoot(document.getElementById("root")!).render(<ModelWorkspace source={sampleModels}><App inboxSource={sampleInbox()} projectSource={sampleProjects()} browserSource={sampleBrowser} browserDocs={browserDocs} terminalSource={sampleTerminalWorkspace()} pullSource={samplePullWorkspace()} gitSource={sampleGitWorkspace()} reviewSource={sampleReviewWorkspace()} fileSource={sampleFileWorkspace()} debateSource={sampleDebates()} turnSource={turns} decisions={sampleDecisions} replay={replay} accounts={sampleAccounts} details={sampleDetails} resources={sampleResources} history={demo} sample/></ModelWorkspace>);
+createRoot(document.getElementById("root")!).render(<ModelWorkspace source={sampleModels}><App taskSource={sampleTasks()} inboxSource={sampleInbox()} projectSource={sampleProjects()} browserSource={sampleBrowser} browserDocs={browserDocs} terminalSource={sampleTerminalWorkspace()} pullSource={samplePullWorkspace()} gitSource={sampleGitWorkspace()} reviewSource={sampleReviewWorkspace()} fileSource={sampleFileWorkspace()} debateSource={sampleDebates()} turnSource={turns} decisions={sampleDecisions} replay={replay} accounts={sampleAccounts} details={sampleDetails} resources={sampleResources} history={demo} sample/></ModelWorkspace>);

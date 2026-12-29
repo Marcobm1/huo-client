@@ -49,6 +49,8 @@ import {prepareProjects} from "./prepareProjects.mjs";
 prepareProjects(source,save);
 import {prepareInbox} from "./prepareInbox.mjs";
 prepareInbox(source,save);
+import {prepareTasks} from "./prepareTasks.mjs";
+prepareTasks(source,save);
 import {prepareBrowser} from "./prepareBrowser.mjs";
 prepareBrowser(source,save);
 import {prepareComposer} from "./prepareComposer.mjs";
