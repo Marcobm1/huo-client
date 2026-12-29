@@ -31,6 +31,11 @@ export function prepareTasks(source,save){
     title:take(feed,"min-w-0 flex-1 text-base font-semibold break-words",'"'),
     meta:take(feed,"flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground",'"'),
   };
+  // Keep the run feed's original step geometry and state marks. The rehearsal
+  // has no background work, so it only renders terminal steps.
+  const mark=take(feed,"type StepTone =", "const VERB_TONE")+
+    take(feed,"function StepMark(", "function TimelineRow(").split("/** One line")[0];
+  save("StepMark.tsx",'import {cn} from "./cn";\n'+mark.replace("function StepMark", "export function StepMark"));
   save("TaskControls.tsx",[
     'import {ChevronDown,CheckIcon,CircleDotIcon,CircleIcon} from "lucide-react";',
     'import {Button} from "./button";',

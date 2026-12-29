@@ -8,6 +8,8 @@
 @import "./tasks.css";
 @import "./helpers.css";
 @import "./debateHall.css";
+@import "./automations.css";
+@source "./Automations.tsx";
 @source "./DebateHall.tsx";
 @source "./DebatePlanner.tsx";
 @source "./Helpers.tsx";
