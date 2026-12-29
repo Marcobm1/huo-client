@@ -200,6 +200,14 @@ The file browser takes the original search field, header, explorer pane, resize 
 
 Run the build and sample checks above. The build verifies 133 pinned sources and 53 package notices. The 141 Node tests include concurrent saves, malformed data, cancellation and closed tabs. The paired [Baton checks](https://github.com/Marcobm1/baton/blob/main/tests/hf23_browser.py) cover keyboard, mobile, draft retention, navigation, stale writes and rollback. Full visual sign-off and access to live folders remain open.
 
+## HF-24 | Changes and review
+
+Open **Huo → Changes** or use **Review changes** in the Atlas chat or the completed task. Switch between the 100-file task and the three files from the last turn. The chat action opens a side tab. A wide workspace supports stacked and split layouts, with a separate resizable tree. On narrow screens the tree and patch share the same space. Grouped changes and counts stay separate from the existing list of helpers.
+
+Select a line number to write a private note. Ctrl+Enter or Cmd+Enter saves it in this tab, and Escape cancels. Use Alt+Down or Alt+Up to move between changes and the horizontal arrows in the toolbar to change files. The whitespace toggle suppresses spacing-only replacements unless annotated. An updated revision detaches earlier comments and drafts so they remain readable without pointing at different code. Reloading clears all notes. The pilot never posts review text or edits a real checkout.
+
+The client takes the tree header and ordering, lazy query index, view controls, load status, comment UI and keyboard gesture from seven additional pinned sources. Huo supplies bounded line records and the accessible tree and patch rows. No new dependency. Run the build and sample checks above (140 pinned sources, 53 package notices and 156 Node tests). See [Baton's signed-in and portable checks](https://github.com/Marcobm1/baton/blob/main/tests/hf24_browser.py). Real Git data, physical devices and full visual acceptance remain open.
+
 ## Visual acceptance
 
 The goal is full fidelity for shared surfaces in the neutral appearance. Match the reference at the same viewport, scale, theme and state. Compare layout, typography, colours, controls and interaction states. Keep identity, additional Huo features and explicit accessibility choices separate from that comparison. Record open gaps even if the build passes. Private reference images and real conversations must stay out of version control.

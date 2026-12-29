@@ -1,8 +1,9 @@
+import {useReview} from "./Review";
 import {session} from "./pilotSession";
 import {useLayoutEffect, useMemo, useRef} from "react";
 import {
   ArrowLeft, Bot, CalendarClock, ChartNoAxesColumn, Check, ChevronDown, ChevronRight,
-  FileText, GitPullRequest, GraduationCap, Inbox, LayoutGrid, ListChecks, MessagesSquare,
+  FileDiff, FileText, GitPullRequest, GraduationCap, Inbox, LayoutGrid, ListChecks, MessagesSquare,
   MessageSquare, Monitor, Settings, Trophy, Users,
 } from "lucide-react";
 import {workspaceAreaProps} from "./source/workspaceFocus";
@@ -16,7 +17,7 @@ import {Menu, MenuGroup, MenuGroupLabel, MenuItem, MenuItemLabel, MenuPopup, Men
 const available = [
   ["projects", LayoutGrid, "Alt+P"],
   ["chat", MessageSquare, "Alt+C"],
-  ["tasks", ListChecks, undefined], ["files", FileText, undefined],
+  ["tasks", ListChecks, undefined], ["files", FileText, undefined], ["changes", FileDiff, undefined],
   ["townhall", Users, undefined], ["recurring", CalendarClock, undefined], ["settings", Settings, undefined],
 ] as const;
 type View = typeof available[number][0];
@@ -30,6 +31,7 @@ const unavailable = [
 
 export function Places({view, onNavigate}: {view:View|"missing"; onNavigate:(view:View)=>void}) {
   const t = useLabels();
+  const review=useReview();
   return <Menu>
     <MenuTrigger aria-label={t.places} className="places-trigger"
       render={<Button variant="ghost" size="sm"/>}>
@@ -37,7 +39,7 @@ export function Places({view, onNavigate}: {view:View|"missing"; onNavigate:(vie
       Huo<ChevronDown aria-hidden="true"/>
     </MenuTrigger>
     <MenuPopup align="start" aria-label={t.places} className="places-menu">
-      {available.map(([name, Icon, shortcut]) =>
+      {available.filter(([key])=>key!=="changes" || review).map(([name, Icon, shortcut]) =>
         <MenuItem key={name} aria-keyshortcuts={shortcut} aria-current={view === name ? "page" : undefined}
           onClick={() => onNavigate(name)}>
           <Icon aria-hidden="true"/>

@@ -1,6 +1,7 @@
 import {useEffect, useState, type ReactNode} from "react";
 import {Bot, CircleCheck, CircleDashed, CircleHelp,
   CircleX, FileDiff, Folder, GitBranch, GitMerge, GitPullRequest, Server, X} from "lucide-react";
+import {Review,useReview} from "./Review";
 import {useLabels} from "./controlsContext";
 import {useMotionDuration} from "./frameSettings";
 import {ProviderMark} from "./ProviderMark";
@@ -91,12 +92,15 @@ function CardBody({row,data,panel,density}:{row:Row;data:Details;panel:Inspector
 function Surface({data,panel,parent,turns}:{data:Details;panel:InspectorState;parent:ReactNode;turns?:TurnControls}) {
   const t = useLabels();
   const [query,search]=useState("");
+  const book=useReview();
+  const review=data.id==="pilot-a" ? book:undefined;
   const {tabs,active} = panel.state;
   const workerFor = (id:string)=>data.workers.find(worker=>workerKey(worker) === id);
   const pullFor = (id:string)=>data.pulls.find(pull=>"pr-"+pull.number === id);
   const titleOf = (id:string)=>{
     if (id === "agents") return t.lineage;
     if (id === "changes") return t.changes;
+    if (id === "review") return t.diffTab;
     const pull = pullFor(id);
     return pull ? "#"+pull.number+" · "+pull.title : workerFor(id)?.title ?? t.notFound;
   };
@@ -113,6 +117,7 @@ function Surface({data,panel,parent,turns}:{data:Details;panel:InspectorState;pa
       onCollapse={panel.collapse} sheet={panel.sheet}/>
     <div data-right-panel-surface-content="" role="tabpanel" tabIndex={0}
       id="huo-panel-content" aria-labelledby={"huo-tab-"+active} key={active}>
+      {active==="review" && review ? <Review book={review} initial="turn"/> : <>
       <SubagentPaneHeader title={titleOf(active)} onBackToSubagents={panel.backToDetails}
         leading={worker && <ProviderMark agent={worker.agent}/>} onClose={()=>panel.close(active)}
         trailing={worker && <span className="worker-status" data-status={worker.status}>{status(worker,t)}</span>}/>
@@ -122,6 +127,7 @@ function Surface({data,panel,parent,turns}:{data:Details;panel:InspectorState;pa
         <div className="panel-list">
           {active === "agents" ? <AgentIndex workers={data.workers} open={panel.open} query={query} search={search}/> :
             active === "changes" ? <>
+              {review && <Control variant="ghost" onClick={()=>panel.open("review")}><FileDiff/>{t.diffOpen}</Control>}
               <div className="panel-heading">{t.changes}<Totals {...data}/></div>
               {data.workers.filter(w=>w.added || w.removed).map(w=>
                 <Control key={w.id} variant="ghost" onClick={()=>panel.open(workerKey(w))}>
@@ -133,6 +139,7 @@ function Surface({data,panel,parent,turns}:{data:Details;panel:InspectorState;pa
               <WorkerRows workers={[owner]} open={panel.open}/>
             </div> : <p role="status">{t.notFound}</p>}
         </div>}
+      </>}
     </div>
   </div>;
 }

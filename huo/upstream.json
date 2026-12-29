@@ -2,6 +2,13 @@
   "repository": "pingdotgg/t3code",
   "revision": "d43d9ad183ea79ce10ec74cb86e14270cdf854f7",
   "sha256": {
+    "apps/web/src/components/DiffPanel.tsx": "6680a7a5216d23ad05ca8f1352dd39cdc0db3abc507b183b1eaaac661c1a71e9",
+    "apps/web/src/components/diffs/DiffFileTree.tsx": "fdaa2a565bb5db850bf5eb550fac5c79dbe126d35c1ff68051434dcc0c8918cc",
+    "apps/web/src/components/diffs/DiffFileStatus.tsx": "a415022dfe8d39191f922598fcd3aa20a1dba7c050b49f7b7d103d2c239bb7e8",
+    "apps/web/src/components/diffs/diffFileTree.logic.ts": "a42229ac1bc53b079ef95a672e25094128db41c75c685f5dd371e7db036649d2",
+    "apps/web/src/components/diffs/commentSubmitShortcut.ts": "b0d113cc4a3d6f28a9e93feeb614b2f57cb2cadbc139f9b87cace43482f857e3",
+    "apps/web/src/components/diffs/DiffCommentAnnotation.tsx": "2d39e906219a337ec4e5b2c278adba01da5059453c8a87f4ab03208d6caa662f",
+    "packages/client-runtime/src/state/review.ts": "0956e402a03d800dde9022c26024339fabcb27d0394c1bfacb291cd515696f00",
     "apps/web/src/components/files/FileBrowserPanel.tsx": "b6746552bd15b05cef2920329311981faeeb22d15ef3ac6a6e7a07158768c696",
     "apps/web/src/components/files/FileExplorerPane.tsx": "287dc605138315cb2f1b82a7dbb86b88ca80b19f3681af8d7ce97981f07b293a",
     "apps/web/src/components/files/filePath.ts": "36e951b955523fcd6dfb14bd03598c5717b2f38e969ec3226168a7f860b4cbf9",
