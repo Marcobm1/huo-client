@@ -1,3 +1,4 @@
+import {pilotRead} from "./pilotSession.ts";
 export const providers = ["codex", "claude-code", "gemini", "opencode", "local"] as const;
 export type Provider = typeof providers[number];
 export type Model = Readonly<{
@@ -123,7 +124,7 @@ export const models:ModelSource = {
         !["127.0.0.1", "[::1]", "localhost"].includes(origin.hostname)) {
       throw new Error("The model pilot requires a loopback host");
     }
-    const response = await fetch("/api/agent-models?agent="+provider+"&composer=1", {
+    const response = await pilotRead("/api/agent-models?agent="+provider+"&composer=1", {
       signal, mode:"same-origin", redirect:"error", cache:"no-store", credentials:"omit",
       headers:{Accept:"application/json"},
     });

@@ -9,10 +9,17 @@ export function href({view,id,project}:Place) {
   return "#"+view+(id ? "/"+encodeURIComponent(id) : "");
 }
 
+export function address(next:Place,pilot:boolean) {
+  // Fragments stay local, but a reload or rollback also needs the current ID.
+  return (pilot ? "/pilot/"+(next.view==="chat" && next.id ? "?thread="+encodeURIComponent(next.id) : "") : "")+href(next);
+}
+
 export function parsePlace(url:URL):Place {
   const hash = url.hash.slice(1).replace(/^\//,"");
   const local = url.protocol === "file:" || url.pathname === "/index.html";
-  const path = local ? "" : url.pathname.slice(1).replace(/\/$/,"");
+  // A login form submission drops the fragment. Signed-out preview links
+  // use the ordinary thread query until the first client navigation.
+  const path = url.pathname === "/pilot/" ? "chat" : local ? "" : url.pathname.slice(1).replace(/\/$/,"");
   const route = /^(projects|tasks|townhall|recurring|files|chat|settings|workbench|agents|p|missing)([/?]|$)/.test(hash);
   if (!route && hash && !path) return missing;
   const [name,query] = route ? hash.split("?") : [path,url.search];

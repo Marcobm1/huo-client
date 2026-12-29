@@ -1,3 +1,4 @@
+import {isStale} from "./pilotSession";
 import {useCallback, useEffect, useMemo, useReducer, useState} from "react";
 import type {History, Row, Counts, Card} from "./adapter";
 import type {Snapshot} from "./live";
@@ -125,12 +126,13 @@ export function useHistory(history:History, query:string) {
       } catch {
         if (signal.aborted) return;
         setState(value=>value === "ready" ? value : "error");
+        if(isStale()) return;
         setStale(true);
       }
       if (!signal.aborted && !summary?.live) timer = setTimeout(()=>{if (!document.hidden) retry();},30000);
     };
     void load();
-    const visible = ()=>{if (!document.hidden && !summary?.live) retry();};
+    const visible = ()=>{if (!document.hidden && !summary?.live && !isStale()) retry();};
     document.addEventListener("visibilitychange",visible);
     return ()=>{
       clearTimeout(timer);

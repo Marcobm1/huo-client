@@ -1,3 +1,4 @@
+import {pilotRead} from "./pilotSession.ts";
 export const accountAgents = ["codex", "claude-code", "gemini"] as const;
 export type AccountAgent = typeof accountAgents[number];
 export type Target = "pc" | "sandbox";
@@ -69,7 +70,7 @@ export const accounts:AccountSource = {
         !["127.0.0.1", "[::1]", "localhost"].includes(origin.hostname)) {
       throw new Error("Account samples require a loopback host");
     }
-    const response = await fetch("/api/pilot-accounts?agent="+agent+"&target="+target, {
+    const response = await pilotRead("/api/pilot-accounts?agent="+agent+"&target="+target, {
       signal, mode:"same-origin", redirect:"error", cache:"no-store", credentials:"omit",
       referrerPolicy:"no-referrer", headers:{Accept:"application/json"},
     });
