@@ -5,7 +5,7 @@ import {panelWidth, RIGHT_PANEL_INLINE_LAYOUT_MEDIA_QUERY} from "./source/rightP
 import {useMediaQuery} from "./source/useMediaQuery";
 import {requestWorkspaceFocus} from "./source/workspaceFocus";
 
-type State = {parent?:string; details:boolean; tabs:string[]; active?:string; visible:boolean; maximized:boolean};
+type State = {parent?:string; browser?:boolean; details:boolean; tabs:string[]; active?:string; visible:boolean; maximized:boolean};
 function initial(parent?:string,details=false):State {
   return {parent,details,tabs:[],visible:false,maximized:false};
 }
@@ -32,8 +32,9 @@ export function useInspector(main:RefObject<HTMLElement|null>, parent?:string) {
     return ()=>observer.disconnect();
   },[main]);
   const sheet = narrow || box.width <= 980;
-  const maximized = !sheet && state.visible && state.maximized;
-  const inset = !sheet && state.visible ? panelWidth(box.viewport,box.width) : 0;
+  const browser=!!state.browser;
+  const maximized = !sheet && (state.visible || browser) && state.maximized;
+  const inset = !sheet && (state.visible || browser) ? panelWidth(box.viewport,box.width) : 0;
   const place = (width:number)=>sheet ? null : resolveThreadDetailsCardLayout({
     container:{width,height:box.height},
     width:box.card, lane:{padding:3*size,minChatWidth:40*size}, frame:null,
@@ -47,7 +48,7 @@ export function useInspector(main:RefObject<HTMLElement|null>, parent?:string) {
   const inline = card && !!placement;
   const focus = (area:string)=>requestWorkspaceFocus({area,restore:false});
   function open(id:string) {
-    setState(old=>({...old,visible:true,active:id,tabs:old.tabs.includes(id) ? old.tabs : [...old.tabs,id]}));
+    setState(old=>({...old,browser:false,visible:true,active:id,tabs:old.tabs.includes(id) ? old.tabs : [...old.tabs,id]}));
     focus("panel");
   }
   function collapse() {
@@ -63,7 +64,7 @@ export function useInspector(main:RefObject<HTMLElement|null>, parent?:string) {
   }
   function toggleDetails() {
     // When the card no longer fits beside the child, return to its list.
-    setState(old=>({...old,details:!card,visible:old.visible && !!placement,maximized:false}));
+    setState(old=>({...old,browser:false,details:!card,visible:old.visible && !!placement,maximized:false}));
   }
   function backToDetails() {
     setState(old=>({...old,details:true,visible:false,maximized:false}));
@@ -76,7 +77,10 @@ export function useInspector(main:RefObject<HTMLElement|null>, parent?:string) {
       focus("composer");
     }
   }
-  return {state,probe,box,placement,card,inline,child,sheet,inset,maximized,open,collapse,close,
+  function toggleBrowser(){
+    setState(old=>({...old,browser:!old.browser,details:false,visible:false,maximized:false}));
+  }
+  return {state,probe,box,placement,card,inline,child,sheet,inset,maximized,open,collapse,close,browser,toggleBrowser,
     toggleDetails,backToDetails,dismiss,
     togglePanel:()=>child ? collapse() : state.active && open(state.active),
     toggleMaximize:()=>setState(old=>({...old,maximized:!old.maximized}))};

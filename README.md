@@ -230,6 +230,14 @@ Four more pinned files supply the original controls, split layout, group transit
 
 The build checks 166 sources and 53 package notices. All 216 Node tests passed. The [browser checks](https://github.com/Marcobm1/baton/blob/main/tests/hf27_browser.py) cover desktop, phone, keyboard, touch and lost acknowledgements. Streaming, renderer selection for interactive programs and matched physical device comparisons remain open.
 
+## HF-28 | Browser and previews
+
+Open an Atlas conversation and use the globe or the command palette. The preview has history, stop and reload, a device toolbar, rotation, linked dimensions, a console and element selection. Select with a pointer or use the arrow keys and Enter. Escape clears a selection and closing the panel restores focus. Preview addresses are limited to `http://localhost:4173/` and its `/reports` page. These are sample names. Nothing connects to a service at that port.
+
+The [signed-in rehearsal](https://github.com/Marcobm1/baton/blob/main/tests/hf28_fixture.py) uses Huo's existing WebViews to capture a fixed local document. The parent receives an image and bounded text. The offline sample draws script-free copies in a sandbox without same-origin access. No page can send commands to a shell or the chat.
+
+The build checks 173 sources and 53 package notices. All 234 Node tests and [21 paired checks](https://github.com/Marcobm1/baton/blob/main/tests/hf28_browser.py) passed locally. Arbitrary destinations, streaming browser sessions, device testing and matched visual approval remain outside this rehearsal.
+
 ## Visual acceptance
 
 The goal is full fidelity for shared surfaces in the neutral appearance. Match the reference at the same viewport, scale, theme and state. Compare layout, typography, colours, controls and interaction states. Keep identity, additional Huo features and explicit accessibility choices separate from that comparison. Record open gaps even if the build passes. Private reference images and real conversations must stay out of version control.
