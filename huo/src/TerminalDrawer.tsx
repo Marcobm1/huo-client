@@ -89,6 +89,8 @@ function Viewport({one,book,current,busy}:{one:TerminalEntry;book:TerminalBook;c
     const measure=()=>{
       cancelAnimationFrame(frame);
       frame=requestAnimationFrame(()=>{
+        // Splitting a pane can hide the last lines even if the transcript did not change.
+        if(follow.current) node.scrollTop=node.scrollHeight;
         const rect=cell.getBoundingClientRect();
         if(rect.width && rect.height && node.clientWidth && node.clientHeight)
           book.measure(one,dimensions(node.clientWidth,node.clientHeight,rect.width/10,rect.height));
