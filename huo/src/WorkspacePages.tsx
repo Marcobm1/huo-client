@@ -2,6 +2,7 @@ import {useEffect, useState} from "react";
 import {ArrowLeft, CheckCircle2, ChevronRight, Clock3, Cpu, FileText, Keyboard, MessageSquare, Palette, Plug} from "lucide-react";
 import {useLabels} from "./controlsContext";
 import {Accounts} from "./AccountPanel";
+import type {DebateRoom} from "./debates";
 import {ModelFields} from "./ModelFields";
 import {AppearanceOptions} from "./AppearancePanel";
 import {Button} from "./source/button";
@@ -56,13 +57,24 @@ function SettingsPage({place,go}:Page) {
   </div>;
 }
 
-export function WorkspacePage({place,go,resources}:Page & {resources:ResourceState}) {
+export function WorkspacePage({place,go,resources,recent}:Page & {resources:ResourceState;recent:Map<string,DebateRoom>}) {
   const t = useLabels();
   const {view,id} = place;
   if (view === "settings") return <SettingsPage place={place} go={go}/>;
-  if (view === "townhall" || view === "recurring") return <div className="resources" {...workspaceAreaProps(view,10,t[view])}>
-    <ModelFields view={view}/>
-  </div>;
+  if (view === "townhall" || view === "recurring") {
+    const links=view==="townhall" ? [...recent.values()].reverse().filter(room=>room.get().board?.runs.length) : [];
+    return <div className="resources" {...workspaceAreaProps(view,10,t[view])}>
+      {!!links.length && <ul aria-label={t.hallTitle}>
+        {links.map(room=><li key={room.thread}>
+          <button type="button" className="resource-row" onClick={()=>go({view:"chat",id:room.thread})}>
+            <MessageSquare size={16}/><bdi>{room.get().board!.runs[0].topic}</bdi>
+            <span>{t.openChat}</span><ChevronRight size={14}/>
+          </button>
+        </li>)}
+      </ul>}
+      <ModelFields view={view}/>
+    </div>;
+  }
   if (view !== "tasks" && view !== "files") return <p className="notice" role="status">{t.notFound}</p>;
   const items = resources.data?.[view];
   const selected = id && items?.find(item=>item.id === id);

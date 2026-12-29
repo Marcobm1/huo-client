@@ -25,7 +25,7 @@ import {chatLane} from "./source/chatCanvasLayout";
 
 type Props = {
   row:Row; initial:Message[]; local:Message[]; history:Pick<History,"older">; inlineDetails:boolean;
-  live?:ReactNode; tools:boolean; closeTools:()=>void; slot:{older?:Message[]};
+  debates?:ReactNode; live?:ReactNode; tools:boolean; closeTools:()=>void; slot:{older?:Message[]};
 };
 
 function usePages({row,initial,history,slot,tools}:Props) {
@@ -320,7 +320,7 @@ export const Timeline = memo(function Timeline(props:Props) {
       const delta=footer.offsetHeight-height;
       height=footer.offsetHeight;
       // Initial dock sizing and ordinary row measurement belong to the list.
-      if (delta>0 && footer.querySelector("[data-live-turn]") &&
+      if (delta>0 && footer.querySelector("[data-live-turn],.debate-stack") &&
           Math.abs(area.scrollHeight-area.clientHeight-area.scrollTop-delta)<=2) {
         area.scrollTop=area.scrollHeight;
       }
@@ -374,9 +374,10 @@ export const Timeline = memo(function Timeline(props:Props) {
         </div>}
         ListFooterComponent={<div className="chat-content-lane timeline-footer">
           {props.live ?? (status && <div className="turn-status" data-status={row.state}>{status}</div>)}
+          {props.debates}
           <div aria-hidden style={{height:dock}}/>{TIMELINE_LIST_HEADER}
         </div>}/>
-      {!messages.length && !props.live && <div className="notice" role="status">{t.empty}</div>}
+      {!messages.length && !props.live && !props.debates && <div className="notice" role="status">{t.empty}</div>}
     </div>
     {jump && <ScrollToEndButton bottom={dock} summary={status || null} onScrollToEnd={()=>align()}/>}
     {tools && <TimelineTools messages={messages} total={row.count} loadAll={async()=>[...await load(true),...local]}

@@ -1,5 +1,6 @@
 // Static sample entry. Never embed profile data or an API in the downloadable preview.
 import {createRoot} from "react-dom/client";
+import {sampleDebates} from "./sampleDebates";
 import {sampleDecisions} from "./sampleDecisions";
 import {SampleTurns} from "./sampleTurns";
 import {SampleReplay} from "./sampleLive";
@@ -130,4 +131,4 @@ const demo: History = {
     return readPage(id,signal,before);
   },
 };
-createRoot(document.getElementById("root")!).render(<ModelWorkspace source={sampleModels}><App turnSource={turns} decisions={sampleDecisions} replay={replay} accounts={sampleAccounts} details={sampleDetails} resources={sampleResources} history={demo} sample/></ModelWorkspace>);
+createRoot(document.getElementById("root")!).render(<ModelWorkspace source={sampleModels}><App debateSource={sampleDebates()} turnSource={turns} decisions={sampleDecisions} replay={replay} accounts={sampleAccounts} details={sampleDetails} resources={sampleResources} history={demo} sample/></ModelWorkspace>);
