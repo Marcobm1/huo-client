@@ -19,6 +19,8 @@ import {requestWorkspaceFocus} from "./source/workspaceFocus";
 import type {Destination, Place} from "./routes";
 import type {Resources} from "./resources";
 import {Crumbs, FrameKeys} from "./Frame";
+import {DebateCards,useDebates} from "./DebatePanel";
+import type {DebateRoom,DebateSource} from "./debates";
 import {Timeline} from "./Timeline";
 import {useTurns,type TurnControls} from "./TurnPanel";
 import type {Transport} from "./turns";
@@ -55,12 +57,19 @@ function Notice({label, retry, t, loading}: {loading?:boolean; label: string; re
   </div>;
 }
 
-function Transcript({turns,onReplayControl,controls,replay,refreshList,feed,revision,sample,resources,committed,row, history, slots, t, inlineDetails, covered, tools, closeTools}: {turns?:TurnControls;onReplayControl:(stop?:()=>void)=>void;controls?:Controls;replay?:SampleReplay;refreshList:()=>void;feed?:Feed; revision:number; sample:boolean; resources:Resources; committed:()=>void;tools:boolean; closeTools:()=>void; inlineDetails:boolean; covered:boolean; row: Row; history:ReturnType<typeof useHistory>["ahead"]; slots: Slots; t: Labels}) {
+function Transcript({recent,debateSource,turns,onReplayControl,controls,replay,refreshList,feed,revision,sample,resources,committed,row, history, slots, t, inlineDetails, covered, tools, closeTools}: {recent:Map<string,DebateRoom>;debateSource?:DebateSource;turns?:TurnControls;onReplayControl:(stop?:()=>void)=>void;controls?:Controls;replay?:SampleReplay;refreshList:()=>void;feed?:Feed; revision:number; sample:boolean; resources:Resources; committed:()=>void;tools:boolean; closeTools:()=>void; inlineDetails:boolean; covered:boolean; row: Row; history:ReturnType<typeof useHistory>["ahead"]; slots: Slots; t: Labels}) {
   const {defaults}=useModels();
   const branch=turns?.view.data?.branch;
   const slotId=branch && branch!=="main" ? row.id+":"+branch:row.id;
   const [slot]=useState(()=>slots.get(slotId)??openSlot({...row,id:slotId},sample,defaults.newChat));
   useLayoutEffect(()=>{slots.set(slotId,slot);},[slotId,slot,slots]);
+  const debates=useDebates(debateSource,slot,row,branch??"main",revision);
+  const room=debates?.room;
+  useLayoutEffect(()=>{
+    // Only the most recently viewed version of a chat can be reached from its route.
+    recent.delete(row.id);
+    if(room) recent.set(row.id,room);
+  },[recent,row.id,room]);
   const {status,page,view,retry,stale,interrupted}=useTranscript(row.id,history,slot,replay?.feed??feed,revision+(turns?.view.changed??0),covered,branch);
   const hydrated=useMemo(()=>page?.messages.map(m=>m.attachmentId ?
     {...m,attachments:turns?.session.files(m.attachmentId)}:m),[page,turns?.session,turns?.view.changed]);
@@ -87,8 +96,8 @@ function Transcript({turns,onReplayControl,controls,replay,refreshList,feed,revi
     <div className="lane-probe" aria-hidden="true"/>
     <Timeline row={page.total===undefined ? row : {...row,count:page.total+slot.turns.length}}
       initial={messages} local={slot.turns} history={history} slot={slot} inlineDetails={inlineDetails}
-      live={live} tools={tools} closeTools={closeTools}/>
-    <Composer turns={turns} controls={controls} stopDemo={liveDemo ? stopDemo:undefined}
+      live={live} debates={debates?.state.board?.runs.length ? <DebateCards controls={debates}/> : undefined} tools={tools} closeTools={closeTools}/>
+    <Composer debates={debates} turns={turns} controls={controls} stopDemo={liveDemo ? stopDemo:undefined}
       row={row} slot={slot} resources={resources} last={slot.turns.at(-1)??messages.at(-1)}
       commit={sample && (!turns || turns.view.data===null) && !controls?.view.review?.busy && (!replay || replay.available || replay.added) ? turn=>{
         slot.savedId=row.id;
@@ -110,7 +119,7 @@ function SidebarTop({view,onNavigate,children}: {
   </div>;
 }
 
-export function App({turnSource,decisions,replay,feed:source,accounts,history, resources, details, sample = false}: {turnSource?:Transport;decisions?:DecisionSource;replay?:SampleReplay;feed?:Feed;accounts:AccountSource;history:History;resources:Resources;details:DetailsSource;sample?:boolean}) {
+export function App({debateSource,turnSource,decisions,replay,feed:source,accounts,history, resources, details, sample = false}: {debateSource?:DebateSource;turnSource?:Transport;decisions?:DecisionSource;replay?:SampleReplay;feed?:Feed;accounts:AccountSource;history:History;resources:Resources;details:DetailsSource;sample?:boolean}) {
   const [language,setLanguage] = useState<"es"|"en">(() => navigator.language.startsWith("es") ? "es" : "en");
   const t = catalogue[language];
   const {place,go,back,forward} = useNavigation();
@@ -125,6 +134,7 @@ export function App({turnSource,decisions,replay,feed:source,accounts,history, r
   const items = useResources(resources,commands || view === "tasks" || view === "files",live.tasks);
   const [revision,setRevision]=useState(0);
   const {rows,state,retry} = model;
+  const [recent]=useState(()=>new Map<string,DebateRoom>());
   const [slots] = useState<Slots>(() => new Map());
   // A new sample thread has a reserved route. Promote it in place, keeping
   // both the editor key and the read-only source's paging cursor stable.
@@ -257,7 +267,7 @@ export function App({turnSource,decisions,replay,feed:source,accounts,history, r
           {view === "chat" && <Tool label={t.details} disabled={!selected} active={panel.card}
             onClick={panel.toggleDetails}><PanelRight/></Tool>}
         </header>
-        {view !== "chat" && view !== "projects" ? <WorkspacePage place={place} go={go} resources={items}/> :
+        {view !== "chat" && view !== "projects" ? <WorkspacePage recent={recent} place={place} go={go} resources={items}/> :
           state !== "ready" ? <Notice loading={state === "loading"} t={t} label={t[state]}
             retry={state === "error" ? retry : undefined}/> :
           view === "projects" ? <Projects rows={model.stored} project={project} onProject={showProject}
@@ -266,7 +276,7 @@ export function App({turnSource,decisions,replay,feed:source,accounts,history, r
               requestWorkspaceFocus({area:"composer",restore:false});
               select(next);
             }}/> :
-          selected ? <Transcript key={selected.id+":"+(turns?.view.data?.branch??"main")} turns={turns} onReplayControl={onReplayControl} controls={controls} replay={selected.id==="pilot-a" ? replay:undefined} refreshList={model.retry} feed={feed} revision={live.threads} resources={resources} sample={sample} committed={()=>setRevision(n=>n+1)} row={selected} history={model.ahead} slots={slots} t={t} inlineDetails={panel.inline} covered={panel.maximized}
+          selected ? <Transcript recent={recent} debateSource={sample || model.debates && /^pilot-(a|b|empty)$/.test(selected.id) ? debateSource:undefined} key={selected.id+":"+(turns?.view.data?.branch??"main")} turns={turns} onReplayControl={onReplayControl} controls={controls} replay={selected.id==="pilot-a" ? replay:undefined} refreshList={model.retry} feed={feed} revision={live.threads} resources={resources} sample={sample} committed={()=>setRevision(n=>n+1)} row={selected} history={model.ahead} slots={slots} t={t} inlineDetails={panel.inline} covered={panel.maximized}
             tools={finding} closeTools={closeTools}/> :
           id ? <Notice t={t} loading={missing === "loading"} label={t[missing]}
             retry={missing === "unavailable" ? ()=>tryAgain(n=>n+1) : undefined}/> :

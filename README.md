@@ -168,6 +168,14 @@ The [viewer](huo/src/AttachmentViewer.tsx) reuses the upstream file identity and
 
 On **Beacon → Flight board**, try sending and queuing with an attachment. The portable entry keeps files in this tab. The paired loopback test accepts up to 4 MiB per turn on explicit send or queue, keeps only names and digests for retries and has no provider. A restored draft never restores files. Verify with the 106 Node tests and Baton's `tests/test_hf19_media.py` and `tests/hf19_browser.py`. Real devices, live integration and matched visual review remain open.
 
+## HF-20 | Model debates in chat
+
+Open **New conversation** in the portable file. Type `/debate Astra, Sonnet: Which map format should we use?` and press Ctrl+Enter or Cmd+Enter. A complete, unambiguous request starts the simulation. The chat card shows progress and the conclusion. Open **View debate** for the transcript. Closing it leaves the card where it was. Return from **Town Hall** to a conversation visited in this tab.
+
+Try `Prepara un debate entre Astra y Claude sobre mapas` to choose just the missing Claude model. The composer menu also opens a proposal from a draft. **Use my models** can fill compatible empty seats from this tab's preferences. Review the moderator, format and limits before starting. A mention of timing asks for explicit confirmation to start now. Only the question is debated. Quotes and files stay with the chat.
+
+The [room](huo/src/debates.ts) guards against duplicate starts, changed drafts and stale replies. The [portable simulation](huo/src/sampleDebates.ts) has scripted replies and resets on reload. The [loopback adapter](huo/src/debateApi.ts) requires explicit capability, ownership and write checks from Baton's disposable test server. It can rehearse interrupted synthesis and a lost start response without contacting a model. Run the 119 Node tests plus Baton's `tests/test_hf20_contract.py` and `tests/hf20_browser.py`. The current stack remains a pilot.
+
 ## Visual acceptance
 
 The goal is full fidelity for shared surfaces in the neutral appearance. Match the reference at the same viewport, scale, theme and state. Compare layout, typography, colours, controls and interaction states. Keep identity, additional Huo features and explicit accessibility choices separate from that comparison. Record open gaps even if the build passes. Private reference images and real conversations must stay out of version control.

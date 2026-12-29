@@ -17,7 +17,7 @@ import {ColumnRow,ComposerEffortColumn,ComposerPickerFooter,SpeedSegment} from "
 
 type Rail=Provider|"favorites";
 type Item={key:string;provider:Provider;model:Model;favorite:boolean};
-type Props={value:Choice;onChange:(choice:Choice)=>void;session?:boolean;label?:string;compact?:boolean;disabled?:boolean};
+type Props={debate?:boolean;placeholder?:string;value:Choice;onChange:(choice:Choice)=>void;session?:boolean;label?:string;compact?:boolean;disabled?:boolean};
 
 function useNames() {
   const t=useLabels();
@@ -36,7 +36,7 @@ export function ChoiceLabel({choice}:{choice:Choice}) {
     {choice.fast && <Zap aria-label={t.fast} size={13} className="fill-current"/>}</>;
 }
 
-function ModelOptions({value,onChange,session,close}:{close:()=>void}&Props) {
+function ModelOptions({debate,value,onChange,session,close}:{close:()=>void}&Props) {
   const t=useLabels();
   const {results,load,favorites,star}=useModels();
   const {providerName,effortName}=useNames();
@@ -170,7 +170,7 @@ function ModelOptions({value,onChange,session,close}:{close:()=>void}&Props) {
     </div> : <span className="model-automatic">{preview ? t.noEfforts : loading ? t.loading : t.chooseAvailable}</span>}
   </ComposerEffortColumn>;
   const footer=<ComposerPickerFooter>
-    {model?.fast && preview && <div className="model-speed" role="radiogroup" aria-label={t.speed}
+    {!debate && model?.fast && preview && <div className="model-speed" role="radiogroup" aria-label={t.speed}
       onKeyDown={event=>{
         if (!["ArrowRight","ArrowLeft"].includes(event.key)) return;
         event.preventDefault();
@@ -203,7 +203,7 @@ export function ModelPicker(props:Props) {
   return <Popover open={open} onOpenChange={setOpen}>
     <PopoverTrigger aria-label={label} disabled={props.disabled} className={props.compact?"model":"model-field"}
       render={<Button size="sm" variant="ghost"/>}>
-      <ChoiceLabel choice={props.value}/>{!props.compact && <ChevronDown size={14}/>}
+      {props.placeholder??<ChoiceLabel choice={props.value}/>}{!props.compact && <ChevronDown size={14}/>}
     </PopoverTrigger>
     <PopoverPopup side={props.compact?"top":"bottom"} align="end" padding="none" aria-label={label}
       ref={popup} className="model-popup before:hidden" touchBackdrop collisionAvoidance={{side:"shift",align:"shift"}}

@@ -16,6 +16,8 @@
 @import "./voiceTools.css";
 @import "./attachmentViewer.css";
 @import "./intake.css";
+@import "./debates.css";
+@source "./DebatePanel.tsx";
 @source "./TurnPanel.tsx";
 @source "./DecisionTray.tsx";
 @source "./DecisionCard.tsx";

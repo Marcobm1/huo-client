@@ -1,5 +1,5 @@
 import {useEffect,useLayoutEffect,useRef,useState,type ClipboardEvent} from "react";
-import {ArrowUp, Check, Command, Share2, Ellipsis, FileText, Paperclip, Quote, Trash2, X} from "lucide-react";
+import {ArrowUp, Check, Landmark, Command, Share2, Ellipsis, FileText, Paperclip, Quote, Trash2, X} from "lucide-react";
 import type {Editor} from "@tiptap/core";
 import {ComposerSurface, composerMainSurfaceClassName} from "./source/ComposerSurface";
 import {ComposerAttachInput} from "./source/ComposerAttachmentStrip";
@@ -23,13 +23,16 @@ import {AttachmentViewer} from "./AttachmentViewer";
 import {VoiceTools} from "./VoiceTools";
 import {IntakeReview} from "./IntakeReview";
 import {intake,sharedDraft,receiveShare,type Intake,type IntakeIssue} from "./intake";
+import {DebateEditor,DebateNotice,type DebateControls,type Review} from "./DebatePanel";
+import {debateIntent} from "./debateIntent";
+import type {DebateRoom} from "./debates";
 import {Draft} from "./drafts";
 import {mention} from "./references";
 import {accepts,image,serializePrompt,type LocalTurn} from "./prompt";
 
 export type Slot = BufferState & {
   tail?:import("./live").Snapshot; draft:Draft; files:File[]; quote?:string; plain:boolean; older?:Message[];
-  edit?:number; confirmed?:number;
+  imported?:boolean; edit?:number; confirmed?:number; room?:DebateRoom; debateConfirmed?:number;
   savedId?:string; turns:LocalTurn[]; choice?:Choice;
 };
 
@@ -57,12 +60,15 @@ function FileChip({file}:{file:File}) {
     <bdi title={file.name}>{file.name}</bdi></>;
 }
 
-type Props={turns?:TurnControls;controls?:Controls;stopDemo?:()=>void;slot:Slot;row:Row;last?:Message;resources:Resources;commit?:(turn:LocalTurn)=>void};
-export function Composer({turns,controls,stopDemo,slot,row,last,resources,commit}:Props) {
+type Props={debates?:DebateControls;turns?:TurnControls;controls?:Controls;stopDemo?:()=>void;slot:Slot;row:Row;last?:Message;resources:Resources;commit?:(turn:LocalTurn)=>void};
+export function Composer({debates,turns,controls,stopDemo,slot,row,last,resources,commit}:Props) {
   const t=useLabels();
   const {draft}=slot;
+  const [proposal,propose]=useState<Review>();
   const [active,choose]=useState<Route>("normal");
   const current=turns?.view.data;
+  const enabled=debates?.state.board?.write && active==="normal";
+  const intent=debates && active==="normal" ? debateIntent(slot.value):undefined;
   const [plain,setPlain]=useState(slot.plain);
   const [menu,setMenu]=useState(false);
   const [restored,restore]=useState(!!draft.text && draft.text===slot.value);
@@ -88,6 +94,7 @@ export function Composer({turns,controls,stopDemo,slot,row,last,resources,commit
   const commands=[
     {path:"/review",label:t.commandReview},{path:"/explain",label:t.commandExplain},
     {path:"/plan",label:t.commandPlan},{path:"/test",label:t.commandTest},
+    ...(enabled?[{path:"/debate",label:t.hallAsk}]:[]),
   ];
   const choices=query===null || menu || plain ? [] : slash ?
     commands.filter(item=>item.path.startsWith(query.toLowerCase())).map(item=>({...item,id:item.path})) :
@@ -123,7 +130,9 @@ export function Composer({turns,controls,stopDemo,slot,row,last,resources,commit
   }
   function change(text:string) {
     slot.edit=(slot.edit??0)+1;
+    if(debates?.room.get().error && debates.room.get().board) debates.room.dismiss();
     slot.value=text;
+    if(!text) slot.imported=false;
     restore(false);
     clearTimeout(timer.current);
     if (draft.enabled) timer.current=window.setTimeout(()=>{flush();refresh();},400);
@@ -244,8 +253,35 @@ export function Composer({turns,controls,stopDemo,slot,row,last,resources,commit
     clear();
   },[slot,current,turns?.view.changed]);
 
-  async function send() {
-    if(review) return;
+  const mounted=useRef(false);
+  useLayoutEffect(()=>{mounted.current=true;return ()=>{mounted.current=false;};},[]);
+  useLayoutEffect(()=>{
+    const version=slot.debateConfirmed;
+    if(version===undefined) return;
+    slot.debateConfirmed=undefined;
+    propose(undefined);
+    if(version!==(slot.edit??0) || draft.conflict || composing.current) return;
+    if(draft.enabled && (!draft.check() || !draft.clear())) {refresh();return;}
+    // Only the question was used. Keep quotes and attachments for the next message.
+    replace("");
+    flush();
+  },[slot,debates?.state]);
+
+  function unchanged(edit:number) {
+    return mounted.current && edit===(slot.edit??0) && !draft.conflict && !composing.current &&
+      !editor.current?.view.composing && (!draft.enabled || draft.check());
+  }
+  async function prepare(manual=false) {
+    const edit=slot.edit??0;
+    if(!debates || !unchanged(edit) || busy || turns?.view.pending || turns?.view.uncertain) return;
+    const review=manual || restored || slot.imported || !!intent?.review || !!slot.files.length || !!slot.quote;
+    const result=await debates.room.prepare(intent?.words??slot.value,review,()=>unchanged(edit),
+      ()=>{slot.debateConfirmed=edit;});
+    if(result && unchanged(edit)) propose({...result,edit});
+  }
+  async function send(asMessage=false) {
+    if(review || debates?.state.busy || (proposal && !asMessage)) return;
+    if(!asMessage && intent) {await prepare();return;}
     if(current && turns) {
       if((active==="local" && current.busy) || !canSend || turns.disabled || composing.current || editor.current?.view.composing ||
          draft.conflict || mediaBlocked || (draft.enabled && !draft.check())) return;
@@ -282,9 +318,18 @@ export function Composer({turns,controls,stopDemo,slot,row,last,resources,commit
 
   return <div {...workspaceAreaProps("composer",20)} className="dock chat-composer-lane"
     data-draft-state={slot.savedId ? "saved" : "new"}>
+    {proposal && debates && <DebateEditor review={proposal} controls={debates}
+      files={!!slot.files.length || !!slot.quote} changed={draft.conflict || proposal.edit!==(slot.edit??0)}
+      close={()=>{propose(undefined);focus();}}
+      message={slot.value.trim() && (commit || current?.write) ? ()=>{propose(undefined);void send(true);} : undefined}
+      start={p=>{
+        const {board,edit}=proposal;
+        if(!unchanged(edit)) {refresh();return;}
+        void debates.room.apply(board,{...p,action:"start",agent:board.agent},()=>{slot.debateConfirmed=edit;});
+      }}/>}
     {preview!==undefined && <AttachmentViewer files={slot.files} index={preview} onClose={()=>view(undefined)}/>}
     {review && <IntakeReview value={review} thread={row.title} close={()=>{inspect(undefined);focus();}}
-      apply={(value,files)=>{inspect(undefined);insertBundle(value,files);}}/>}
+      apply={(value,files)=>{inspect(undefined);if(insertBundle(value,files) && value) slot.imported=true;}}/>}
     <ComposerSurface.Shell>
       {turns && <TurnPanel turns={turns} route={active} choose={choose} insert={insertBundle} files={!!slot.files.length}/>}
       {controls && <DecisionTray controls={controls}/>}
@@ -330,6 +375,7 @@ export function Composer({turns,controls,stopDemo,slot,row,last,resources,commit
             <button onClick={()=>{if (draft.resolve("theirs",slot.value)) replace(draft.text);refresh();}}>{t.draftTheirs}</button>
           </div> : draft.error ? <div className="draft-note" role="alert">{t.draftStorageError}</div> :
           restored && <div role="status" className="draft-note"><Check size={14}/>{t.draftRestored}</div>}
+          {debates && !proposal && <DebateNotice controls={debates}/>}
           {issue && <div role="alert" className="draft-note">{t[issue]}
             <button aria-label={t.close} onClick={()=>report(undefined)}><X size={14}/></button></div>}
           {(slot.quote || slot.files.length>0) && <div className="draft-files">
@@ -355,6 +401,8 @@ export function Composer({turns,controls,stopDemo,slot,row,last,resources,commit
               <PopoverPopup side="top" align="start" width="sm" padding="compact" aria-label={t.composerOptions}>
                 <div className="draft-actions">
                   <PopoverTitle>{t.composerOptions}</PopoverTitle>
+                  {enabled && <button disabled={busy || debates.state.busy || draft.conflict}
+                    onClick={()=>{setMenu(false);void prepare(true);}}><Landmark/>{t.hallAsk}</button>}
                   {menu && <VoiceTools thread={row.id} insert={insert} add={add} close={()=>setMenu(false)}/>}
                   {(commit || turns?.sample) && <button onClick={()=>{setMenu(false);receive(sharedDraft({
                     title:t.shareSampleText,text:"",url:"",files:[new File(["09:15 · Platform 5"],"schedule.txt",{type:"text/plain"})]
@@ -387,9 +435,11 @@ export function Composer({turns,controls,stopDemo,slot,row,last,resources,commit
             {controls && <StopReply controls={controls}/>}
             {stopDemo && <StopGenerationButton label={t.decisionStop} onStop={stopDemo}/>}
             {current && turns && <TurnSubmit turns={turns} route={active} submit={()=>void send()}
-              ready={canSend && !mediaBlocked && !draft.conflict}/>}
+              ready={canSend && !debates?.state.busy && !mediaBlocked && !draft.conflict}/>}
+            {!commit && !current && enabled && intent && <Button size="icon" aria-label={t.hallAsk}
+              disabled={debates.state.busy || draft.conflict} onClick={()=>void send()}><Landmark/></Button>}
             {commit && <Hint label={t.trySend}>
-              <Button className="sample-send" size="icon" aria-label={t.trySend} disabled={busy || !canSend || draft.conflict}
+              <Button className="sample-send" size="icon" aria-label={t.trySend} disabled={busy || debates?.state.busy || !canSend || draft.conflict}
                 onClick={()=>void send()}><ArrowUp/></Button>
             </Hint>}
           </div>

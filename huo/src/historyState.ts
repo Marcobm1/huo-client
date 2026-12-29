@@ -195,7 +195,7 @@ export function useHistory(history:History, query:string) {
     for (const row of items) if (hits.has(row.id)) remember(hits.get(row.id)!);
     dispatch({change,ids:items.map(r=>r.id),now:Date.now()/1000});
   },[hits,remember]);
-  return {live:counts.live,decisions:counts.decisions,turns:counts.turns,state,stale,retry,rows,stored,totals,now,hits,loadSection,includeInactive,remember,ahead,act,dispatch,
+  return {live:counts.live,decisions:counts.decisions,turns:counts.turns,debates:counts.debates,state,stale,retry,rows,stored,totals,now,hits,loadSection,includeInactive,remember,ahead,act,dispatch,
     changed:!!edits.previous,searchError:term === search.query && search.error};
 }
 export type HistoryModel = ReturnType<typeof useHistory>;

@@ -1,4 +1,4 @@
-import {isProvider, localModels, readModels, type ModelSource} from "./models.ts";
+import {isProvider, localModels, readModels, type Model, type ModelSource, type Provider} from "./models.ts";
 
 // Mirror the disposable server's composer choices without a network transport.
 const standard = ["low", "medium", "high"];
@@ -26,11 +26,15 @@ const catalogues = {
   },
 };
 
+export function sampleCatalogue(provider:Provider):Model[] {
+  if (!isProvider(provider)) throw new Error("Invalid model provider");
+  if (provider === "local") return localModels();
+  return readModels(provider, {...catalogues[provider], profile:{agent:provider}});
+}
+
 export const sampleModels:ModelSource = {
   async list(provider, signal) {
     signal.throwIfAborted();
-    if (!isProvider(provider)) throw new Error("Invalid model provider");
-    if (provider === "local") return localModels();
-    return readModels(provider, {...catalogues[provider], profile:{agent:provider}});
+    return sampleCatalogue(provider);
   },
 };
