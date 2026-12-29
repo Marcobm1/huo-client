@@ -1,9 +1,12 @@
 import {memo,useCallback, useEffect, useLayoutEffect, useRef, useMemo, useState, type ReactNode} from "react";
 import {RotateCcw,TextSearch, Globe, LockKeyhole, ArrowLeft, ArrowRight,
-  FileText, PanelRight, PanelsTopLeft} from "lucide-react";
+  FileDiff, FileText, PanelRight, PanelsTopLeft} from "lucide-react";
 import {CSPProvider} from "@base-ui/react/csp-provider";
 import {Composer as DraftComposer,openSlot,type Slot} from "./Composer";
 import {Button} from "./source/button";
+import {Review,ReviewContext} from "./Review";
+import {ReviewBook} from "./reviewBook";
+import type {ReviewWorkspace} from "./reviewWorkspace";
 import {Files} from "./Files";
 import type {FileWorkspace} from "./fileWorkspace";
 import {FileBook} from "./fileBook";
@@ -124,7 +127,7 @@ function SidebarTop({view,onNavigate,children}: {
   </div>;
 }
 
-export function App({fileSource,debateSource,turnSource,decisions,replay,feed:source,accounts,history, resources, details, sample = false}: {fileSource?:FileWorkspace;debateSource?:DebateSource;turnSource?:Transport;decisions?:DecisionSource;replay?:SampleReplay;feed?:Feed;accounts:AccountSource;history:History;resources:Resources;details:DetailsSource;sample?:boolean}) {
+export function App({reviewSource,fileSource,debateSource,turnSource,decisions,replay,feed:source,accounts,history, resources, details, sample = false}: {reviewSource?:ReviewWorkspace;fileSource?:FileWorkspace;debateSource?:DebateSource;turnSource?:Transport;decisions?:DecisionSource;replay?:SampleReplay;feed?:Feed;accounts:AccountSource;history:History;resources:Resources;details:DetailsSource;sample?:boolean}) {
   const [language,setLanguage] = useState<"es"|"en">(() => navigator.language.startsWith("es") ? "es" : "en");
   const t = catalogue[language];
   const {place,go,back,forward} = useNavigation();
@@ -153,7 +156,9 @@ export function App({fileSource,debateSource,turnSource,decisions,replay,feed:so
   }),[rows,revision,slots]);
   const [filter,setFilter] = useState<Filter>("allThreads");
   const selected = view === "chat" ? (id ? projected.find(row=>row.id===id) : projected[0]) : undefined;
-  const classic=useClassicChat(selected?.id,slots,t,book?.pending);
+  const [review]=useState(()=>reviewSource?new ReviewBook(reviewSource):undefined);
+  const localWork=useMemo(()=>!review?book?.pending:()=>review.pending() || !!book?.pending(),[review,book]);
+  const classic=useClassicChat(selected?.id,slots,t,localWork);
   const openFile=useCallback((path:string,line:number)=>{
     if(!book) return;
     const id=book.handle(path);
@@ -214,15 +219,17 @@ export function App({fileSource,debateSource,turnSource,decisions,replay,feed:so
   const missing = lookup && lookup.id === target ? lookup.status : "loading";
   const title = view === "projects" ? (project === undefined ? t.projects : project || t.unknown) :
     view === "chat" ? selected?.title || t.conversations :
+    view === "changes" && review ? t.changes :
     view === "tasks" ? items.data?.tasks.find(task=>task.id===id)?.title ?? t.tasks :
     view === "files" ? (id && book?.handles.get(id)) || items.data?.files.find(file=>file.id===id)?.path || t.files :
     view === "townhall" || view === "recurring" ? t[view] :
     view === "settings" ? (id === "accounts" ? t.accounts : id === "models" ? t.modelDefaults : id === "shortcuts" ? t.shortcuts : t.appearance) : t.notFound;
-  const parent = view === "chat" ? selected?.project : view === "settings" ? t.settings :
+  const parent = view === "changes" && review ? "Atlas" : view === "chat" ? selected?.project : view === "settings" ? t.settings :
     view === "projects" && project !== undefined ? t.projects :
     id && (view === "tasks" || view === "files") ? t[view] : undefined;
   const onParent = () => {
-    if (view === "chat") showProject(selected?.project);
+    if (view === "changes") showProject("Atlas");
+    else if (view === "chat") showProject(selected?.project);
     else go({view});
   };
 
@@ -244,6 +251,7 @@ export function App({fileSource,debateSource,turnSource,decisions,replay,feed:so
   return <CSPProvider disableStyleElements><LabelsContext value={t}><TooltipProvider>
     <AccountWorkspace source={accounts} place={place} go={go} back={back}>
     <OpenProjectFile value={book && selected?.project==="Atlas" ? openFile:undefined}>
+    <ReviewContext value={review}>
     <AppSidebarLayout sidebar={sidebar}>
       <WorkspaceFocus/>
       <FrameKeys onNavigate={navigate}/>
@@ -274,6 +282,8 @@ export function App({fileSource,debateSource,turnSource,decisions,replay,feed:so
               setQuery("");
               setFilter("allThreads");
             }}/>
+          {review && selected?.id==="pilot-a" && <Tool label={t.diffOpen} active={panel.child && panel.state.active==="review"}
+            onClick={()=>panel.child && panel.state.active==="review" ? panel.collapse() : panel.open("review")}><FileDiff/></Tool>}
           {selected && <Tool label={t.findMessage} active={finding} onClick={()=>setFinding(!finding)}>
             <TextSearch/>
           </Tool>}
@@ -283,7 +293,8 @@ export function App({fileSource,debateSource,turnSource,decisions,replay,feed:so
             onClick={panel.toggleDetails}><PanelRight/></Tool>}
         </header>
         {classic?.notice}
-        {view==="files" && book ? <Files book={book} id={id} go={go}/> :
+        {view==="changes" && review ? <Review book={review} initial={id==="turn"?"turn":"task"} navigate={scope=>go({view:"changes",id:scope})}/> :
+          view==="files" && book ? <Files book={book} id={id} go={go}/> :
           view !== "chat" && view !== "projects" ? <WorkspacePage recent={recent} place={place} go={go} resources={items}/> :
           state !== "ready" ? <Notice loading={state === "loading"} t={t} label={t[state]}
             retry={state === "error" ? retry : undefined}/> :
@@ -302,6 +313,7 @@ export function App({fileSource,debateSource,turnSource,decisions,replay,feed:so
           <Inspector turns={turns} controls={controls} stopDemo={turns?.stop ?? (selected.id==="pilot-a"?stopReplay:undefined)} key={inspectorKey} revision={live.tasks} row={selected} panel={panel} source={details}/>}
       </SidebarInset>
     </AppSidebarLayout>
+    </ReviewContext>
     </OpenProjectFile>
     </AccountWorkspace>
   </TooltipProvider></LabelsContext></CSPProvider>;

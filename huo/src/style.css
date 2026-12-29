@@ -41,6 +41,8 @@
 @source "./WorkspacePages.tsx";
 @source "./Files.tsx";
 @import "./files.css";
+@import "./review.css";
+@source "./Review.tsx";
 @source "./source";
 @import "./history.css";
 @source "./Frame.tsx";

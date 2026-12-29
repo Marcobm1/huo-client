@@ -68,7 +68,7 @@ export function PanelTabs({tabs,active,onAdd,onSelect,onClose,maximized,onMaximi
           <div ref={list} role="tablist" aria-label={t.panelTabs} className="flex items-center gap-1">
           {tabs.map(({id,title},index)=>{
             const selected = id === active;
-            const Icon = id === "changes" ? FileDiff : id.startsWith("pr-") ? GitPullRequest : Bot;
+            const Icon = id === "changes" || id === "review" ? FileDiff : id.startsWith("pr-") ? GitPullRequest : Bot;
             const label = t.closeTab+" "+title;
             return <div key={id} role="presentation" data-active-tab={selected}
               onMouseDown={preventTabMiddleButtonDefault} onMouseUp={preventTabMiddleButtonDefault}

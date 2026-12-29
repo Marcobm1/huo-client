@@ -1,5 +1,6 @@
 import {useEffect, useState} from "react";
-import {ArrowLeft, CheckCircle2, ChevronRight, Clock3, Cpu, FileText, Keyboard, MessageSquare, Palette, Plug} from "lucide-react";
+import {useReview} from "./Review";
+import {FileDiff, ArrowLeft, CheckCircle2, ChevronRight, Clock3, Cpu, FileText, Keyboard, MessageSquare, Palette, Plug} from "lucide-react";
 import {useLabels} from "./controlsContext";
 import {Accounts} from "./AccountPanel";
 import type {DebateRoom} from "./debates";
@@ -59,6 +60,7 @@ function SettingsPage({place,go}:Page) {
 
 export function WorkspacePage({place,go,resources,recent}:Page & {resources:ResourceState;recent:Map<string,DebateRoom>}) {
   const t = useLabels();
+  const review=useReview();
   const {view,id} = place;
   if (view === "settings") return <SettingsPage place={place} go={go}/>;
   if (view === "townhall" || view === "recurring") {
@@ -92,6 +94,8 @@ export function WorkspacePage({place,go,resources,recent}:Page & {resources:Reso
           <div dir="auto">{selected.summary}</div>
           <Button variant="secondary" onClick={()=>go({view:"chat",id:selected.threadId})}>
             <MessageSquare/>{t.openChat}</Button>
+          {review && selected.id==="pilot-review" && <Button variant="ghost" onClick={()=>go({view:"changes",id:"task"})}>
+            <FileDiff/>{t.diffOpen}</Button>}
         </> : <pre><code>{selected.excerpt}</code></pre>}
       </div> : id || !items.length ? <p role="status">{t.notFound}</p> :
       <ul>{items.map(item=>{
