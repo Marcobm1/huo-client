@@ -7,6 +7,9 @@
 @import "./inbox.css";
 @import "./tasks.css";
 @import "./helpers.css";
+@import "./debateHall.css";
+@source "./DebateHall.tsx";
+@source "./DebatePlanner.tsx";
 @source "./Helpers.tsx";
 @source "./Tasks.tsx";
 @source "./Inbox.tsx";

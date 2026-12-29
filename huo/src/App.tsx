@@ -48,6 +48,9 @@ import type {Destination, Place} from "./routes";
 import type {Resources} from "./resources";
 import {Crumbs, FrameKeys} from "./Frame";
 import {DebateCards,useDebates} from "./DebatePanel";
+import {DebateHall} from "./DebateHall";
+import {ScheduleBook} from "./scheduleBook";
+import type {ScheduleSource} from "./debateSchedules";
 import type {DebateRoom,DebateSource} from "./debates";
 import {Timeline} from "./Timeline";
 import {OpenRelated,useTurns,type TurnControls} from "./TurnPanel";
@@ -152,7 +155,7 @@ function SidebarTop({view,onNavigate,children,inbox,helpers}: {
   </div>;
 }
 
-export function App({helperSource,taskSource,inboxSource,projectSource,browserSource,browserDocs,terminalSource,pullSource,gitSource,reviewSource,fileSource,debateSource,turnSource,decisions,replay,feed:source,accounts,history, resources, details, sample = false}: {helperSource?:HelperWorkspace;taskSource?:TaskWorkspace;inboxSource?:InboxWorkspace;projectSource?:ProjectWorkspace;browserSource?:BrowserWorkspace;browserDocs?:Record<BrowserRequest["url"],string>;terminalSource?:TerminalWorkspace;pullSource?:PullWorkspace;gitSource?:GitWorkspace;reviewSource?:ReviewWorkspace;fileSource?:FileWorkspace;debateSource?:DebateSource;turnSource?:Transport;decisions?:DecisionSource;replay?:SampleReplay;feed?:Feed;accounts:AccountSource;history:History;resources:Resources;details:DetailsSource;sample?:boolean}) {
+export function App({scheduleSource,helperSource,taskSource,inboxSource,projectSource,browserSource,browserDocs,terminalSource,pullSource,gitSource,reviewSource,fileSource,debateSource,turnSource,decisions,replay,feed:source,accounts,history, resources, details, sample = false}: {scheduleSource?:ScheduleSource;helperSource?:HelperWorkspace;taskSource?:TaskWorkspace;inboxSource?:InboxWorkspace;projectSource?:ProjectWorkspace;browserSource?:BrowserWorkspace;browserDocs?:Record<BrowserRequest["url"],string>;terminalSource?:TerminalWorkspace;pullSource?:PullWorkspace;gitSource?:GitWorkspace;reviewSource?:ReviewWorkspace;fileSource?:FileWorkspace;debateSource?:DebateSource;turnSource?:Transport;decisions?:DecisionSource;replay?:SampleReplay;feed?:Feed;accounts:AccountSource;history:History;resources:Resources;details:DetailsSource;sample?:boolean}) {
   const [language,setLanguage] = useState<"es"|"en">(() => navigator.language.startsWith("es") ? "es" : "en");
   const t = catalogue[language];
   const {place,go,back,forward} = useNavigation();
@@ -165,6 +168,8 @@ export function App({helperSource,taskSource,inboxSource,projectSource,browserSo
   const feed=model.live ? source : undefined;
   const live=useWorkspace(feed,model.retry);
   const {defaults}=useModels();
+  const [schedules]=useState(()=>scheduleSource && new ScheduleBook(scheduleSource));
+  useEffect(()=>schedules?.start(),[schedules]);
   const [helpers]=useState(()=>helperSource && new HelperBook(helperSource));
   useEffect(()=>helpers?.start(),[helpers]);
   const [tasks]=useState(()=>taskSource && new TaskBook(taskSource));
@@ -196,8 +201,8 @@ export function App({helperSource,taskSource,inboxSource,projectSource,browserSo
     "pilot-a":new TerminalBook("pilot-a",terminalSource),
     "pilot-b":new TerminalBook("pilot-b",terminalSource),
   }:undefined);
-  const localWork=useMemo(()=>!helpers && !tasks && !review && !git && !pulls && !rooms ? book?.pending :
-    ()=>!!helpers?.pending() || !!tasks?.pending() || !!rooms?.["pilot-a"].pending() || !!rooms?.["pilot-b"].pending() || !!pulls?.pending() || !!git?.pending() || !!review?.pending() || !!book?.pending(),[helpers,tasks,rooms,pulls,git,review,book]);
+  const localWork=useMemo(()=>!schedules && !helpers && !tasks && !review && !git && !pulls && !rooms ? book?.pending :
+    ()=>!!schedules?.pending() || !!helpers?.pending() || !!tasks?.pending() || !!rooms?.["pilot-a"].pending() || !!rooms?.["pilot-b"].pending() || !!pulls?.pending() || !!git?.pending() || !!review?.pending() || !!book?.pending(),[schedules,helpers,tasks,rooms,pulls,git,review,book]);
   const classic=useClassicChat(selected?.id,slots,t,localWork);
   const openFile=useCallback((path:string,line:number)=>{
     if(!book) return;
@@ -342,7 +347,7 @@ export function App({helperSource,taskSource,inboxSource,projectSource,browserSo
         <header data-chat-header="" inert={panel.maximized} className={[headerClass,titlebarClass,COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS].join(" ")}>
           <Crumbs chat={view === "chat"} title={title} parent={parent} onParent={onParent}/>
           {view==="projects" && <AccountLink/>}
-          {view==="helpers" && helpers || view==="inbox" && inbox || view==="tasks" && tasks ? <span className="lock">{t.decisionSample}</span> : (view==="pulls" || view==="issues") && pulls ? <span className="lock pr-sample" title={t.prSample}>
+          {view==="townhall" && (sample || schedules || inbox || model.debates) || view==="helpers" && helpers || view==="inbox" && inbox || view==="tasks" && tasks ? <span className="lock">{t.decisionSample}</span> : (view==="pulls" || view==="issues") && pulls ? <span className="lock pr-sample" title={t.prSample}>
             <bdi>{t.prSample}</bdi><bdi>{t.decisionSample}</bdi>
           </span> : view==="git" && git ? <span className="lock">{t.gitPilot}</span> : view==="files" && book ? <span className="lock"><FileText size={13}/><span>Atlas</span></span> : classic?.button ?? <span className="lock">{feed ? <LiveDot phase={live.phase}/> : <LockKeyhole size={13}/>}<span>{controls?.view.review?.write || turns?.view.data?.write ? t.decisionSample:t.readOnly}</span></span>}
           <Commands helpers={!!helpers} inbox={!!inbox} browser={browser?panel.toggleBrowser:undefined} terminal={terminal} rows={model.stored} selected={selected?.id} open={commands} setOpen={setCommands}
@@ -372,7 +377,9 @@ export function App({helperSource,taskSource,inboxSource,projectSource,browserSo
           view==="git" ? (git ? <GitPage project={id==="folder" || id==="beacon"?id:"atlas"}/> : <p role="status">{t.notFound}</p>) :
           view==="changes" && review ? <Review book={review} initial={id==="turn"?"turn":"task"} navigate={scope=>go({view:"changes",id:scope})}/> :
           view==="files" && book ? <Files book={book} id={id} go={go}/> :
-          view !== "chat" && view !== "projects" ? <WorkspacePage inbox={!!inbox} recent={recent} place={place} go={go} resources={items}/> :
+          view==="townhall" ? <DebateHall id={id} recent={recent} schedules={schedules} go={go}
+            examples={sample || !!schedules || !!inbox} stage={sample || model.debates ? ()=>importProjectTask("/debate "):undefined}/> :
+          view !== "chat" && view !== "projects" ? <WorkspacePage inbox={!!inbox} place={place} go={go} resources={items}/> :
           state !== "ready" ? <Notice loading={state === "loading"} t={t} label={t[state]}
             retry={state === "error" ? retry : undefined}/> :
           view === "projects" ? <Projects rows={model.stored} openDraft={importProjectTask} book={projects} project={project} tab={id} go={go} onProject={showProject}
