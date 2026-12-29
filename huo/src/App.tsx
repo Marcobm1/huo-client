@@ -5,6 +5,9 @@ import {CSPProvider} from "@base-ui/react/csp-provider";
 import {Composer as DraftComposer,openSlot,type Slot} from "./Composer";
 import {Button} from "./source/button";
 import {PullContext,PullPage} from "./Pulls";
+import {TerminalBook} from "./terminalBook";
+import {TerminalDrawer,TerminalTrigger} from "./TerminalDrawer";
+import type {TerminalWorkspace} from "./terminalWorkspace";
 import {PullBook} from "./pullBook";
 import type {PullWorkspace} from "./pullWorkspace";
 import {GitContext,GitPage} from "./Git";
@@ -133,7 +136,7 @@ function SidebarTop({view,onNavigate,children}: {
   </div>;
 }
 
-export function App({pullSource,gitSource,reviewSource,fileSource,debateSource,turnSource,decisions,replay,feed:source,accounts,history, resources, details, sample = false}: {pullSource?:PullWorkspace;gitSource?:GitWorkspace;reviewSource?:ReviewWorkspace;fileSource?:FileWorkspace;debateSource?:DebateSource;turnSource?:Transport;decisions?:DecisionSource;replay?:SampleReplay;feed?:Feed;accounts:AccountSource;history:History;resources:Resources;details:DetailsSource;sample?:boolean}) {
+export function App({terminalSource,pullSource,gitSource,reviewSource,fileSource,debateSource,turnSource,decisions,replay,feed:source,accounts,history, resources, details, sample = false}: {terminalSource?:TerminalWorkspace;pullSource?:PullWorkspace;gitSource?:GitWorkspace;reviewSource?:ReviewWorkspace;fileSource?:FileWorkspace;debateSource?:DebateSource;turnSource?:Transport;decisions?:DecisionSource;replay?:SampleReplay;feed?:Feed;accounts:AccountSource;history:History;resources:Resources;details:DetailsSource;sample?:boolean}) {
   const [language,setLanguage] = useState<"es"|"en">(() => navigator.language.startsWith("es") ? "es" : "en");
   const t = catalogue[language];
   const {place,go,back,forward} = useNavigation();
@@ -165,8 +168,12 @@ export function App({pullSource,gitSource,reviewSource,fileSource,debateSource,t
   const [review]=useState(()=>reviewSource?new ReviewBook(reviewSource):undefined);
   const [git]=useState(()=>gitSource?new GitBook(gitSource):undefined);
   const [pulls]=useState(()=>pullSource?new PullBook(pullSource):undefined);
-  const localWork=useMemo(()=>!review && !git && !pulls ? book?.pending :
-    ()=>!!pulls?.pending() || !!git?.pending() || !!review?.pending() || !!book?.pending(),[pulls,git,review,book]);
+  const [rooms]=useState(()=>terminalSource?{
+    "pilot-a":new TerminalBook("pilot-a",terminalSource),
+    "pilot-b":new TerminalBook("pilot-b",terminalSource),
+  }:undefined);
+  const localWork=useMemo(()=>!review && !git && !pulls && !rooms ? book?.pending :
+    ()=>!!rooms?.["pilot-a"].pending() || !!rooms?.["pilot-b"].pending() || !!pulls?.pending() || !!git?.pending() || !!review?.pending() || !!book?.pending(),[rooms,pulls,git,review,book]);
   const classic=useClassicChat(selected?.id,slots,t,localWork);
   const openFile=useCallback((path:string,line:number)=>{
     if(!book) return;
@@ -189,6 +196,9 @@ export function App({pullSource,gitSource,reviewSource,fileSource,debateSource,t
   },[]);
   const inspectorKey=selected && selected.id+":"+(turns?.view.data?.branch??"main");
   const panel = useInspector(main,inspectorKey);
+  const terminal=(selected?.id==="pilot-a" || selected?.id==="pilot-b") &&
+    (!turns?.view.data || (turns.view.data.thread===selected.id && turns.view.data.branch==="main"))
+    && !panel.maximized ? rooms?.[selected.id]:undefined;
   const select = useCallback((next:string) => go({view:"chat", id:next}),[go]);
   const navigate = (next:Destination) => go({view:next,id:next === "chat" ? lastChat.current : next==="files" ? book?.active : undefined});
   const showProject = (name?:string) => go({view:"projects",project:name});
@@ -268,7 +278,7 @@ export function App({pullSource,gitSource,reviewSource,fileSource,debateSource,t
     <AppSidebarLayout sidebar={sidebar}>
       <WorkspaceFocus/>
       <FrameKeys onNavigate={navigate}/>
-      <SidebarInset ref={main} style={{paddingRight:panel.inset}} onKeyDown={event=>{
+      <SidebarInset data-chat-column="" ref={main} style={{paddingRight:panel.inset}} onKeyDown={event=>{
         if (selected && (event.ctrlKey || event.metaKey) && event.key.toLowerCase()==="f" &&
             !event.defaultPrevented && !event.nativeEvent.isComposing && !event.altKey && !event.shiftKey &&
             event.target instanceof HTMLElement && !event.target.closest('input,textarea,[contenteditable=true],[role=dialog],.child-panel')) {
@@ -285,13 +295,13 @@ export function App({pullSource,gitSource,reviewSource,fileSource,debateSource,t
         else panel.dismiss();
       }}>
         <div ref={panel.probe} className="card-measure" aria-hidden="true"/>
-        <header inert={panel.maximized} className={[headerClass,titlebarClass,COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS].join(" ")}>
+        <header data-chat-header="" inert={panel.maximized} className={[headerClass,titlebarClass,COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS].join(" ")}>
           <Crumbs chat={view === "chat"} title={title} parent={parent} onParent={onParent}/>
           {view==="projects" && <AccountLink/>}
           {(view==="pulls" || view==="issues") && pulls ? <span className="lock pr-sample" title={t.prSample}>
             <bdi>{t.prSample}</bdi><bdi>{t.decisionSample}</bdi>
           </span> : view==="git" && git ? <span className="lock">{t.gitPilot}</span> : view==="files" && book ? <span className="lock"><FileText size={13}/><span>Atlas</span></span> : classic?.button ?? <span className="lock">{feed ? <LiveDot phase={live.phase}/> : <LockKeyhole size={13}/>}<span>{controls?.view.review?.write || turns?.view.data?.write ? t.decisionSample:t.readOnly}</span></span>}
-          <Commands rows={model.stored} selected={selected?.id} open={commands} setOpen={setCommands}
+          <Commands terminal={terminal} rows={model.stored} selected={selected?.id} open={commands} setOpen={setCommands}
             resources={items} onSearch={includeInactive} go={next=>{
               go(next);
               setQuery("");
@@ -299,6 +309,7 @@ export function App({pullSource,gitSource,reviewSource,fileSource,debateSource,t
             }}/>
           {review && selected?.id==="pilot-a" && <Tool label={t.diffOpen} active={panel.child && panel.state.active==="review"}
             onClick={()=>panel.child && panel.state.active==="review" ? panel.collapse() : panel.open("review")}><FileDiff/></Tool>}
+          {terminal && <TerminalTrigger book={terminal}/>}
           {selected && <Tool label={t.findMessage} active={finding} onClick={()=>setFinding(!finding)}>
             <TextSearch/>
           </Tool>}
@@ -326,6 +337,7 @@ export function App({pullSource,gitSource,reviewSource,fileSource,debateSource,t
           id ? <Notice t={t} loading={missing === "loading"} label={t[missing]}
             retry={missing === "unavailable" ? ()=>tryAgain(n=>n+1) : undefined}/> :
           <Notice t={t} label={t.noThreads}/>}
+        {terminal && <TerminalDrawer key={inspectorKey} book={terminal}/>}
         {selected && (panel.card || panel.child) &&
           <Inspector turns={turns} controls={controls} stopDemo={turns?.stop ?? (selected.id==="pilot-a"?stopReplay:undefined)} key={inspectorKey} revision={live.tasks} row={selected} panel={panel} source={details}/>}
       </SidebarInset>

@@ -222,6 +222,14 @@ Open Pull requests or Issues in the workspace menu or the command palette. The u
 
 The build checks 162 sources and 53 package notices. All 194 Node tests passed. The [browser checks](https://github.com/Marcobm1/baton/blob/main/tests/hf26_browser.py) cover keyboard and touch, draft recovery, checks, permission denial, conflicting changes and a head move during confirmation. Live repositories, persistent watches and matched device comparisons remain open.
 
+## HF-27 | Terminal drawer
+
+Open the Atlas chat and use the header terminal button, the command palette or Ctrl + backtick. Opening the drawer only reads sessions. Choose New terminal, try `pwd`, `ls` or `git status`, then split the pane or add a tab. Use Alt + Page Up / Page Down to cycle, Up / Down for history, Ctrl + Shift + C to copy and Escape to hide. Closing a session requires confirmation.
+
+Four more pinned files supply the original controls, split layout, group transitions, height limits, cycling and focus routing. The offline sample keeps the transcript and drafts in memory. The signed-in [Baton rehearsal](https://github.com/Marcobm1/baton/blob/main/tests/hf27_fixture.py) uses Huo's terminal with a simulated device. Both display plain text. Neither starts a process or loads a terminal emulator.
+
+The build checks 166 sources and 53 package notices. All 216 Node tests passed. The [browser checks](https://github.com/Marcobm1/baton/blob/main/tests/hf27_browser.py) cover desktop, phone, keyboard, touch and lost acknowledgements. Streaming, renderer selection for interactive programs and matched physical device comparisons remain open.
+
 ## Visual acceptance
 
 The goal is full fidelity for shared surfaces in the neutral appearance. Match the reference at the same viewport, scale, theme and state. Compare layout, typography, colours, controls and interaction states. Keep identity, additional Huo features and explicit accessibility choices separate from that comparison. Record open gaps even if the build passes. Private reference images and real conversations must stay out of version control.

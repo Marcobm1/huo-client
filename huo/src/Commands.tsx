@@ -1,4 +1,6 @@
 import {useEffect, useMemo, useReducer, useRef, type ReactNode} from "react";
+import type {TerminalBook} from "./terminalBook";
+import {SquareTerminal} from "lucide-react";
 import {usePulls} from "./Pulls";
 import {useGit} from "./Git";
 import {useReview} from "./Review";
@@ -22,7 +24,7 @@ import type {Place, Destination} from "./routes";
 import type {ResourceState} from "./WorkspacePages";
 
 type Section=Exclude<Destination,"townhall"|"recurring"|"changes"|"git"|"pulls"|"issues">;
-type Action = {place:Place}|{browse:Section}|{move:1|-1};
+type Action = {terminal:true}|{place:Place}|{browse:Section}|{move:1|-1};
 type Item = {value:string; title:string; icon:ReactNode; keywords?:string[]; note?:string;
   action:Action; ranges?:ReadonlyArray<SearchRange>};
 type Group = {value:Section|"commands";items:Item[]};
@@ -54,8 +56,8 @@ function results(all:Group[], query:string, section?:Destination):Group[] {
     .map(({group,ranked})=>({value:group,items:ranked.map(({item,match})=>({...item,ranges:match.ranges}))}));
 }
 
-export function Commands({rows,selected,go,resources,open,setOpen,onSearch}: {
-  rows:Row[]; selected?:string; go:(place:Place)=>void; resources:ResourceState;
+export function Commands({terminal,rows,selected,go,resources,open,setOpen,onSearch}: {
+  terminal?:TerminalBook; rows:Row[]; selected?:string; go:(place:Place)=>void; resources:ResourceState;
   onSearch:()=>void; open:boolean; setOpen:(open:boolean)=>void;
 }) {
   const t = useLabels();
@@ -129,6 +131,7 @@ export function Commands({rows,selected,go,resources,open,setOpen,onSearch}: {
         group.items.unshift({value:"open:"+view,title:t.allResults+" · "+label,icon:<Icon/>,action:{place:{view}}});
       }
     }
+    if(terminal) commands.push({value:"terminal",title:t.termToggle,icon:<SquareTerminal/>,note:"Ctrl+`",action:{terminal:true}});
     if(pulls) commands.push({value:"pulls",title:t.pulls,icon:<GitPullRequest/>,action:{place:{view:"pulls"}}},
       {value:"issues",title:t.issues,icon:<CircleDot/>,action:{place:{view:"issues"}}});
     if(git) commands.push({value:"git",title:t.gitSpace,icon:<GitBranch/>,action:{place:{view:"git"}}});
@@ -138,7 +141,7 @@ export function Commands({rows,selected,go,resources,open,setOpen,onSearch}: {
       {value:"next",title:t.focusNext,icon:<ArrowDownToLine/>,note:"F6",action:{move:1}},
       {value:"prev",title:t.focusPrev,icon:<ArrowUpToLine/>,note:"Shift+F6",action:{move:-1}});
     return [...groups,{value:"commands",items:commands}];
-  },[open,t,rows,resources.data,section,review,git,pulls]);
+  },[open,t,rows,resources.data,section,review,git,pulls,terminal]);
   const groups = useMemo(()=>results(all,state.query,section),[all,state.query,section]);
   const label = (name:Group["value"])=>name === "chat" ? t.conversations : t[name];
   function execute(action:Action) {
@@ -149,7 +152,11 @@ export function Commands({rows,selected,go,resources,open,setOpen,onSearch}: {
       return;
     }
     committed.current = true;
-    if ("move" in action) queueWorkspaceFocusFromPalette(action.move);
+    if ("terminal" in action) {
+      const shown=terminal?.get().layout.terminalOpen;
+      destination.current=shown?"composer":"terminal";
+      if(shown) terminal?.hide(); else terminal?.show();
+    }else if ("move" in action) queueWorkspaceFocusFromPalette(action.move);
     else {
       destination.current = action.place.view === "chat" ? "composer" : action.place.view;
       go(action.place);
