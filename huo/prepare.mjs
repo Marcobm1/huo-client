@@ -35,6 +35,8 @@ for (const file of ["ComposerSurface.tsx", "button.tsx", "threadSidebarWidth.ts"
   save(file, text.replace('"~/lib/utils"', '"./cn"')
     .replace('"chat_thread_sidebar_width"', '"huo-client:sidebar-width:v1"'));
 }
+import {prepareFiles} from "./prepareFiles.mjs";
+prepareFiles(source,save);
 import {prepareComposer} from "./prepareComposer.mjs";
 prepareComposer(source,save);
 import {prepareModels} from "./prepareModels.mjs";

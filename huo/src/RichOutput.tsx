@@ -1,4 +1,4 @@
-import {createElement, Fragment, memo, useLayoutEffect, useMemo, useRef, useState, type ReactNode} from "react";
+import {createContext,use,createElement, Fragment, memo, useLayoutEffect, useMemo, useRef, useState, type ReactNode} from "react";
 import {Check, Code, Copy, Eye, FileText, WrapText, Workflow} from "lucide-react";
 import {render} from "katex";
 import type {Token, Tokens} from "marked";
@@ -15,11 +15,14 @@ import {Diagram} from "./Diagram";
 import {WorkLog} from "./WorkLog";
 import type {Message} from "./adapter";
 
+export const OpenProjectFile=createContext<((path:string,line:number)=>void)|undefined>(undefined);
+
 type Preview={type:"file";target:string}|{type:"image";title:string;src:string};
 type Open=(preview:Preview)=>void;
 
 function Inspector({preview,close,trigger}:{preview:Preview;close:()=>void;trigger:HTMLElement|null}) {
   const t=useLabels();
+  const jump=use(OpenProjectFile);
   const file=preview.type==="file" ? excerpt(preview.target) : null;
   return <Dialog open onOpenChange={open=>{if (!open) close();}}>
     <DialogPopup className="output-preview" finalFocus={()=>trigger}>
@@ -30,6 +33,9 @@ function Inspector({preview,close,trigger}:{preview:Preview;close:()=>void;trigg
         <pre tabIndex={0}><code>{file.text.split("\n").map((line,i)=>
           <span key={i} data-selected={file.line===i+1}><b aria-hidden>{i+1}</b>{line}{"\n"}</span>)}</code></pre> :
         <p>{t.fileMissing}</p>}
+      {file && jump && !file.path.startsWith("maps/") && <button className="file-open" onClick={()=>{close();jump(file.path,file.line);}}>
+        <FileText size={15}/>{t.fileOpen}
+      </button>}
     </DialogPopup>
   </Dialog>;
 }

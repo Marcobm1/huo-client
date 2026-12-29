@@ -1,9 +1,13 @@
 import {memo,useCallback, useEffect, useLayoutEffect, useRef, useMemo, useState, type ReactNode} from "react";
 import {RotateCcw,TextSearch, Globe, LockKeyhole, ArrowLeft, ArrowRight,
-  PanelRight, PanelsTopLeft} from "lucide-react";
+  FileText, PanelRight, PanelsTopLeft} from "lucide-react";
 import {CSPProvider} from "@base-ui/react/csp-provider";
 import {Composer as DraftComposer,openSlot,type Slot} from "./Composer";
 import {Button} from "./source/button";
+import {Files} from "./Files";
+import type {FileWorkspace} from "./fileWorkspace";
+import {FileBook} from "./fileBook";
+import {OpenProjectFile} from "./RichOutput";
 import {useClassicChat} from "./ClassicChat";
 import {AppSidebarLayout} from "./source/AppSidebarLayout";
 import {SidebarInset, SidebarTrigger, useSidebarMobile} from "./source/sidebar";
@@ -120,7 +124,7 @@ function SidebarTop({view,onNavigate,children}: {
   </div>;
 }
 
-export function App({debateSource,turnSource,decisions,replay,feed:source,accounts,history, resources, details, sample = false}: {debateSource?:DebateSource;turnSource?:Transport;decisions?:DecisionSource;replay?:SampleReplay;feed?:Feed;accounts:AccountSource;history:History;resources:Resources;details:DetailsSource;sample?:boolean}) {
+export function App({fileSource,debateSource,turnSource,decisions,replay,feed:source,accounts,history, resources, details, sample = false}: {fileSource?:FileWorkspace;debateSource?:DebateSource;turnSource?:Transport;decisions?:DecisionSource;replay?:SampleReplay;feed?:Feed;accounts:AccountSource;history:History;resources:Resources;details:DetailsSource;sample?:boolean}) {
   const [language,setLanguage] = useState<"es"|"en">(() => navigator.language.startsWith("es") ? "es" : "en");
   const t = catalogue[language];
   const {place,go,back,forward} = useNavigation();
@@ -132,7 +136,8 @@ export function App({debateSource,turnSource,decisions,replay,feed:source,accoun
   const model = useHistory(history,query);
   const feed=model.live ? source : undefined;
   const live=useWorkspace(feed,model.retry);
-  const items = useResources(resources,commands || view === "tasks" || view === "files",live.tasks);
+  const [book]=useState(()=>fileSource?new FileBook(fileSource):undefined);
+  const items = useResources(resources,commands || view === "tasks" || (!book && view === "files"),live.tasks);
   const [revision,setRevision]=useState(0);
   const {rows,state,retry} = model;
   const [recent]=useState(()=>new Map<string,DebateRoom>());
@@ -148,7 +153,13 @@ export function App({debateSource,turnSource,decisions,replay,feed:source,accoun
   }),[rows,revision,slots]);
   const [filter,setFilter] = useState<Filter>("allThreads");
   const selected = view === "chat" ? (id ? projected.find(row=>row.id===id) : projected[0]) : undefined;
-  const classic=useClassicChat(selected?.id,slots,t);
+  const classic=useClassicChat(selected?.id,slots,t,book?.pending);
+  const openFile=useCallback((path:string,line:number)=>{
+    if(!book) return;
+    const id=book.handle(path);
+    book.open(id,line);
+    go({view:"files",id});
+  },[book,go]);
   const turns=useTurns((sample ? selected?.id==="beacon":model.turns) ? turnSource:undefined,selected?.id,live.threads);
   const sampleRevision=turns?.sample ? turns.view.changed:0;
   useEffect(()=>{if(sampleRevision) model.retry();},[sampleRevision,model.retry]);
@@ -165,7 +176,7 @@ export function App({debateSource,turnSource,decisions,replay,feed:source,accoun
   const inspectorKey=selected && selected.id+":"+(turns?.view.data?.branch??"main");
   const panel = useInspector(main,inspectorKey);
   const select = useCallback((next:string) => go({view:"chat", id:next}),[go]);
-  const navigate = (next:Destination) => go({view:next,id:next === "chat" ? lastChat.current : undefined});
+  const navigate = (next:Destination) => go({view:next,id:next === "chat" ? lastChat.current : next==="files" ? book?.active : undefined});
   const showProject = (name?:string) => go({view:"projects",project:name});
   const [lookup,setLookup] = useState<{id:string;status:"loading"|"missing"|"unavailable"}>();
   const [resolution,tryAgain] = useState(0);
@@ -204,7 +215,7 @@ export function App({debateSource,turnSource,decisions,replay,feed:source,accoun
   const title = view === "projects" ? (project === undefined ? t.projects : project || t.unknown) :
     view === "chat" ? selected?.title || t.conversations :
     view === "tasks" ? items.data?.tasks.find(task=>task.id===id)?.title ?? t.tasks :
-    view === "files" ? items.data?.files.find(file=>file.id===id)?.path ?? t.files :
+    view === "files" ? (id && book?.handles.get(id)) || items.data?.files.find(file=>file.id===id)?.path || t.files :
     view === "townhall" || view === "recurring" ? t[view] :
     view === "settings" ? (id === "accounts" ? t.accounts : id === "models" ? t.modelDefaults : id === "shortcuts" ? t.shortcuts : t.appearance) : t.notFound;
   const parent = view === "chat" ? selected?.project : view === "settings" ? t.settings :
@@ -225,13 +236,14 @@ export function App({debateSource,turnSource,decisions,replay,feed:source,accoun
     </SidebarTop>
     <HistoryPane query={query} setQuery={setQuery} filter={filter} setFilter={setFilter}
       model={{...model,rows:projected}} selected={selected?.id} onSelect={select}/>
-    <footer><span><LockKeyhole size={13}/>{sample ? t.offline : t.readOnly}</span>
+    <footer><span><LockKeyhole size={13}/>{sample ? t.offline : view==="files" && book ? t.fileSample : t.readOnly}</span>
       <Tool label={t.language} onClick={() => setLanguage(language === "es" ? "en" : "es")}><Globe/></Tool>
       <AppearancePanel t={t}/>
     </footer>
   </>;
   return <CSPProvider disableStyleElements><LabelsContext value={t}><TooltipProvider>
     <AccountWorkspace source={accounts} place={place} go={go} back={back}>
+    <OpenProjectFile value={book && selected?.project==="Atlas" ? openFile:undefined}>
     <AppSidebarLayout sidebar={sidebar}>
       <WorkspaceFocus/>
       <FrameKeys onNavigate={navigate}/>
@@ -255,7 +267,7 @@ export function App({debateSource,turnSource,decisions,replay,feed:source,accoun
         <header inert={panel.maximized} className={[headerClass,titlebarClass,COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS].join(" ")}>
           <Crumbs chat={view === "chat"} title={title} parent={parent} onParent={onParent}/>
           {view==="projects" && <AccountLink/>}
-          {classic?.button ?? <span className="lock">{feed ? <LiveDot phase={live.phase}/> : <LockKeyhole size={13}/>}<span>{controls?.view.review?.write || turns?.view.data?.write ? t.decisionSample:t.readOnly}</span></span>}
+          {view==="files" && book ? <span className="lock"><FileText size={13}/><span>Atlas</span></span> : classic?.button ?? <span className="lock">{feed ? <LiveDot phase={live.phase}/> : <LockKeyhole size={13}/>}<span>{controls?.view.review?.write || turns?.view.data?.write ? t.decisionSample:t.readOnly}</span></span>}
           <Commands rows={model.stored} selected={selected?.id} open={commands} setOpen={setCommands}
             resources={items} onSearch={includeInactive} go={next=>{
               go(next);
@@ -271,7 +283,8 @@ export function App({debateSource,turnSource,decisions,replay,feed:source,accoun
             onClick={panel.toggleDetails}><PanelRight/></Tool>}
         </header>
         {classic?.notice}
-        {view !== "chat" && view !== "projects" ? <WorkspacePage recent={recent} place={place} go={go} resources={items}/> :
+        {view==="files" && book ? <Files book={book} id={id} go={go}/> :
+          view !== "chat" && view !== "projects" ? <WorkspacePage recent={recent} place={place} go={go} resources={items}/> :
           state !== "ready" ? <Notice loading={state === "loading"} t={t} label={t[state]}
             retry={state === "error" ? retry : undefined}/> :
           view === "projects" ? <Projects rows={model.stored} project={project} onProject={showProject}
@@ -289,6 +302,7 @@ export function App({debateSource,turnSource,decisions,replay,feed:source,accoun
           <Inspector turns={turns} controls={controls} stopDemo={turns?.stop ?? (selected.id==="pilot-a"?stopReplay:undefined)} key={inspectorKey} revision={live.tasks} row={selected} panel={panel} source={details}/>}
       </SidebarInset>
     </AppSidebarLayout>
+    </OpenProjectFile>
     </AccountWorkspace>
   </TooltipProvider></LabelsContext></CSPProvider>;
 }
