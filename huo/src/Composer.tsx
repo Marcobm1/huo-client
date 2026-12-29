@@ -5,6 +5,7 @@ import {ComposerSurface, composerMainSurfaceClassName} from "./source/ComposerSu
 import {ComposerAttachInput} from "./source/ComposerAttachmentStrip";
 import {Button} from "./source/button";
 import {Popover, PopoverPopup, PopoverTitle, PopoverTrigger} from "./source/popover";
+import {GitStrip,useGitThread} from "./Git";
 import {workspaceAreaProps} from "./source/workspaceFocus";
 import {useMediaQuery} from "./source/useMediaQuery";
 import {StopGenerationButton} from "./source/ComposerPrimaryActions";
@@ -68,6 +69,7 @@ export function Composer({debates,turns,controls,stopDemo,slot,row,last,resource
   const [active,choose]=useState<Route>("normal");
   const current=turns?.view.data;
   const enabled=debates?.state.board?.write && active==="normal";
+  const git=useGitThread(row.id);
   const intent=debates && active==="normal" ? debateIntent(slot.value):undefined;
   const [plain,setPlain]=useState(slot.plain);
   const [menu,setMenu]=useState(false);
@@ -330,7 +332,7 @@ export function Composer({debates,turns,controls,stopDemo,slot,row,last,resource
     {preview!==undefined && <AttachmentViewer files={slot.files} index={preview} onClose={()=>view(undefined)}/>}
     {review && <IntakeReview value={review} thread={row.title} close={()=>{inspect(undefined);focus();}}
       apply={(value,files)=>{inspect(undefined);if(insertBundle(value,files) && value) slot.imported=true;}}/>}
-    <ComposerSurface.Shell>
+    <ComposerSurface.Shell contextRow={!!git}>
       {turns && <TurnPanel turns={turns} route={active} choose={choose} insert={insertBundle} files={!!slot.files.length}/>}
       {controls && <DecisionTray controls={controls}/>}
       <ComposerSurface.Host>
@@ -445,6 +447,7 @@ export function Composer({debates,turns,controls,stopDemo,slot,row,last,resource
           </div>
         </div>
       </ComposerSurface.Host>
+      {git && <GitStrip key={git.project} room={git}/>}
     </ComposerSurface.Shell>
   </div>;
 }

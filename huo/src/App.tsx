@@ -4,6 +4,9 @@ import {RotateCcw,TextSearch, Globe, LockKeyhole, ArrowLeft, ArrowRight,
 import {CSPProvider} from "@base-ui/react/csp-provider";
 import {Composer as DraftComposer,openSlot,type Slot} from "./Composer";
 import {Button} from "./source/button";
+import {GitContext,GitPage} from "./Git";
+import {GitBook} from "./gitBook";
+import type {GitWorkspace} from "./gitWorkspace";
 import {Review,ReviewContext} from "./Review";
 import {ReviewBook} from "./reviewBook";
 import type {ReviewWorkspace} from "./reviewWorkspace";
@@ -127,7 +130,7 @@ function SidebarTop({view,onNavigate,children}: {
   </div>;
 }
 
-export function App({reviewSource,fileSource,debateSource,turnSource,decisions,replay,feed:source,accounts,history, resources, details, sample = false}: {reviewSource?:ReviewWorkspace;fileSource?:FileWorkspace;debateSource?:DebateSource;turnSource?:Transport;decisions?:DecisionSource;replay?:SampleReplay;feed?:Feed;accounts:AccountSource;history:History;resources:Resources;details:DetailsSource;sample?:boolean}) {
+export function App({gitSource,reviewSource,fileSource,debateSource,turnSource,decisions,replay,feed:source,accounts,history, resources, details, sample = false}: {gitSource?:GitWorkspace;reviewSource?:ReviewWorkspace;fileSource?:FileWorkspace;debateSource?:DebateSource;turnSource?:Transport;decisions?:DecisionSource;replay?:SampleReplay;feed?:Feed;accounts:AccountSource;history:History;resources:Resources;details:DetailsSource;sample?:boolean}) {
   const [language,setLanguage] = useState<"es"|"en">(() => navigator.language.startsWith("es") ? "es" : "en");
   const t = catalogue[language];
   const {place,go,back,forward} = useNavigation();
@@ -157,7 +160,9 @@ export function App({reviewSource,fileSource,debateSource,turnSource,decisions,r
   const [filter,setFilter] = useState<Filter>("allThreads");
   const selected = view === "chat" ? (id ? projected.find(row=>row.id===id) : projected[0]) : undefined;
   const [review]=useState(()=>reviewSource?new ReviewBook(reviewSource):undefined);
-  const localWork=useMemo(()=>!review?book?.pending:()=>review.pending() || !!book?.pending(),[review,book]);
+  const [git]=useState(()=>gitSource?new GitBook(gitSource):undefined);
+  const localWork=useMemo(()=>!review && !git ? book?.pending :
+    ()=>!!git?.pending() || !!review?.pending() || !!book?.pending(),[git,review,book]);
   const classic=useClassicChat(selected?.id,slots,t,localWork);
   const openFile=useCallback((path:string,line:number)=>{
     if(!book) return;
@@ -219,6 +224,7 @@ export function App({reviewSource,fileSource,debateSource,turnSource,decisions,r
   const missing = lookup && lookup.id === target ? lookup.status : "loading";
   const title = view === "projects" ? (project === undefined ? t.projects : project || t.unknown) :
     view === "chat" ? selected?.title || t.conversations :
+    view === "git" && git ? t.git :
     view === "changes" && review ? t.changes :
     view === "tasks" ? items.data?.tasks.find(task=>task.id===id)?.title ?? t.tasks :
     view === "files" ? (id && book?.handles.get(id)) || items.data?.files.find(file=>file.id===id)?.path || t.files :
@@ -251,6 +257,7 @@ export function App({reviewSource,fileSource,debateSource,turnSource,decisions,r
   return <CSPProvider disableStyleElements><LabelsContext value={t}><TooltipProvider>
     <AccountWorkspace source={accounts} place={place} go={go} back={back}>
     <OpenProjectFile value={book && selected?.project==="Atlas" ? openFile:undefined}>
+    <GitContext value={git ? {book:git,go:project=>go({view:"git",id:project})}:undefined}>
     <ReviewContext value={review}>
     <AppSidebarLayout sidebar={sidebar}>
       <WorkspaceFocus/>
@@ -275,7 +282,7 @@ export function App({reviewSource,fileSource,debateSource,turnSource,decisions,r
         <header inert={panel.maximized} className={[headerClass,titlebarClass,COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS].join(" ")}>
           <Crumbs chat={view === "chat"} title={title} parent={parent} onParent={onParent}/>
           {view==="projects" && <AccountLink/>}
-          {view==="files" && book ? <span className="lock"><FileText size={13}/><span>Atlas</span></span> : classic?.button ?? <span className="lock">{feed ? <LiveDot phase={live.phase}/> : <LockKeyhole size={13}/>}<span>{controls?.view.review?.write || turns?.view.data?.write ? t.decisionSample:t.readOnly}</span></span>}
+          {view==="git" && git ? <span className="lock">{t.gitPilot}</span> : view==="files" && book ? <span className="lock"><FileText size={13}/><span>Atlas</span></span> : classic?.button ?? <span className="lock">{feed ? <LiveDot phase={live.phase}/> : <LockKeyhole size={13}/>}<span>{controls?.view.review?.write || turns?.view.data?.write ? t.decisionSample:t.readOnly}</span></span>}
           <Commands rows={model.stored} selected={selected?.id} open={commands} setOpen={setCommands}
             resources={items} onSearch={includeInactive} go={next=>{
               go(next);
@@ -293,7 +300,8 @@ export function App({reviewSource,fileSource,debateSource,turnSource,decisions,r
             onClick={panel.toggleDetails}><PanelRight/></Tool>}
         </header>
         {classic?.notice}
-        {view==="changes" && review ? <Review book={review} initial={id==="turn"?"turn":"task"} navigate={scope=>go({view:"changes",id:scope})}/> :
+        {view==="git" ? (git ? <GitPage project={id==="folder" || id==="beacon"?id:"atlas"}/> : <p role="status">{t.notFound}</p>) :
+          view==="changes" && review ? <Review book={review} initial={id==="turn"?"turn":"task"} navigate={scope=>go({view:"changes",id:scope})}/> :
           view==="files" && book ? <Files book={book} id={id} go={go}/> :
           view !== "chat" && view !== "projects" ? <WorkspacePage recent={recent} place={place} go={go} resources={items}/> :
           state !== "ready" ? <Notice loading={state === "loading"} t={t} label={t[state]}
@@ -314,6 +322,7 @@ export function App({reviewSource,fileSource,debateSource,turnSource,decisions,r
       </SidebarInset>
     </AppSidebarLayout>
     </ReviewContext>
+    </GitContext>
     </OpenProjectFile>
     </AccountWorkspace>
   </TooltipProvider></LabelsContext></CSPProvider>;
