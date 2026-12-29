@@ -85,7 +85,7 @@ export function SidebarControl() {
   </>;
 }
 
-export function FrameKeys({onNavigate}: {onNavigate:(view:Destination)=>void}) {
+export function FrameKeys({onNavigate,inbox}: {inbox:boolean;onNavigate:(view:Destination)=>void}) {
   const {toggleSidebar,setOpenMobile} = useSidebar();
   useEffect(() => {
     function key(event:KeyboardEvent) {
@@ -97,15 +97,15 @@ export function FrameKeys({onNavigate}: {onNavigate:(view:Destination)=>void}) {
         event.preventDefault();
         toggleSidebar();
       } else if (event.altKey && !event.ctrlKey && !event.metaKey &&
-          (event.code === "KeyP" || event.code === "KeyC")) {
+          (event.code === "KeyP" || event.code === "KeyC" || (inbox && event.code === "KeyI"))) {
         event.preventDefault();
         setOpenMobile(false);
-        onNavigate(event.code === "KeyP" ? "projects" : "chat");
+        onNavigate(event.code === "KeyP" ? "projects" : event.code === "KeyI" ? "inbox" : "chat");
       }
     }
     window.addEventListener("keydown",key);
     return () => window.removeEventListener("keydown",key);
-  },[toggleSidebar,setOpenMobile,onNavigate]);
+  },[toggleSidebar,setOpenMobile,onNavigate,inbox]);
   return null;
 }
 

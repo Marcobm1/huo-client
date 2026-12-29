@@ -30,9 +30,9 @@ export function useResources(source:Resources, enabled:boolean,revision=0) {
 }
 export type ResourceState = ReturnType<typeof useResources>;
 
-type Page = {place:Place; go:(place:Place)=>void};
+type Page = {inbox:boolean;place:Place; go:(place:Place)=>void};
 
-function SettingsPage({place,go}:Page) {
+function SettingsPage({place,go,inbox}:Page) {
   const t = useLabels();
   const accounts = place.id === "accounts";
   const models = place.id === "models";
@@ -50,7 +50,7 @@ function SettingsPage({place,go}:Page) {
     </nav>
     <div {...workspaceAreaProps("preferences",20,accounts ? t.accounts : models ? t.modelDefaults : keys ? t.shortcuts : t.appearance)}>
       {accounts ? <Accounts/> : models ? <ModelFields view="settings"/> : keys ? <dl className="keys">
-        {[[t.quick,"Ctrl+K"],[t.commands,">"],[t.projects,"Alt+P"],[t.chat,"Alt+C"],[t.hide,"Ctrl+B"],
+        {[[t.quick,"Ctrl+K"],[t.commands,">"],[t.projects,"Alt+P"],[t.chat,"Alt+C"],...(inbox ? [[t.inbox,"Alt+I"]]:[]),[t.hide,"Ctrl+B"],
           [t.focusNext,"F6"],[t.focusPrev,"Shift+F6"]].map(([label,key])=>
           <div key={key}><dt>{label}</dt><dd><Kbd>{key}</Kbd></dd></div>)}
       </dl> : <AppearanceOptions t={t}/>}
@@ -58,11 +58,11 @@ function SettingsPage({place,go}:Page) {
   </div>;
 }
 
-export function WorkspacePage({place,go,resources,recent}:Page & {resources:ResourceState;recent:Map<string,DebateRoom>}) {
+export function WorkspacePage({place,go,resources,recent,inbox}:Page & {resources:ResourceState;recent:Map<string,DebateRoom>}) {
   const t = useLabels();
   const review=useReview();
   const {view,id} = place;
-  if (view === "settings") return <SettingsPage place={place} go={go}/>;
+  if (view === "settings") return <SettingsPage inbox={inbox} place={place} go={go}/>;
   if (view === "townhall" || view === "recurring") {
     const links=view==="townhall" ? [...recent.values()].reverse().filter(room=>room.get().board?.runs.length) : [];
     return <div className="resources" {...workspaceAreaProps(view,10,t[view])}>

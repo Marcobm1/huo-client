@@ -4,6 +4,8 @@
 @import "./appearance.css";
 @import "./places.css";
 @import "./projects.css";
+@import "./inbox.css";
+@source "./Inbox.tsx";
 @source "./Projects.tsx";
 @source "./ProjectSettings.tsx";
 @source "./ProjectMap.tsx";

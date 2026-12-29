@@ -1,3 +1,6 @@
+import {InboxBook} from "./inboxBook";
+import {InboxAlert,InboxBadge,InboxPage} from "./Inbox";
+import type {InboxWorkspace} from "./inboxWorkspace";
 import {memo,useCallback, useEffect, useLayoutEffect, useRef, useMemo, useState, type ReactNode} from "react";
 import {RotateCcw,TextSearch, Globe, LockKeyhole, ArrowLeft, ArrowRight,
   FileDiff, FileText, PanelRight, PanelsTopLeft} from "lucide-react";
@@ -128,19 +131,21 @@ function Transcript({projects,recent,debateSource,turns,onReplayControl,controls
   </div>;
 }
 
-function SidebarTop({view,onNavigate,children}: {
+function SidebarTop({view,onNavigate,children,inbox}: {
+  inbox?:InboxBook;
   view:Place["view"];onNavigate:(view:Destination)=>void;children:ReactNode;
 }) {
   const t = useLabels();
   const {isMobile,setOpenMobile} = useSidebarMobile();
   return <div className={brandClass+" brand drag-region"}>
     {isMobile && <SidebarTrigger aria-label={t.close}/>}
-    <Places view={view} onNavigate={next=>{onNavigate(next);setOpenMobile(false);}}/>
+    <Places inbox={!!inbox} view={view} onNavigate={next=>{onNavigate(next);setOpenMobile(false);}}/>
     {children}
+    {inbox && <InboxBadge book={inbox} active={view==="inbox"} open={()=>{onNavigate("inbox");setOpenMobile(false);}}/>}
   </div>;
 }
 
-export function App({projectSource,browserSource,browserDocs,terminalSource,pullSource,gitSource,reviewSource,fileSource,debateSource,turnSource,decisions,replay,feed:source,accounts,history, resources, details, sample = false}: {projectSource?:ProjectWorkspace;browserSource?:BrowserWorkspace;browserDocs?:Record<BrowserRequest["url"],string>;terminalSource?:TerminalWorkspace;pullSource?:PullWorkspace;gitSource?:GitWorkspace;reviewSource?:ReviewWorkspace;fileSource?:FileWorkspace;debateSource?:DebateSource;turnSource?:Transport;decisions?:DecisionSource;replay?:SampleReplay;feed?:Feed;accounts:AccountSource;history:History;resources:Resources;details:DetailsSource;sample?:boolean}) {
+export function App({inboxSource,projectSource,browserSource,browserDocs,terminalSource,pullSource,gitSource,reviewSource,fileSource,debateSource,turnSource,decisions,replay,feed:source,accounts,history, resources, details, sample = false}: {inboxSource?:InboxWorkspace;projectSource?:ProjectWorkspace;browserSource?:BrowserWorkspace;browserDocs?:Record<BrowserRequest["url"],string>;terminalSource?:TerminalWorkspace;pullSource?:PullWorkspace;gitSource?:GitWorkspace;reviewSource?:ReviewWorkspace;fileSource?:FileWorkspace;debateSource?:DebateSource;turnSource?:Transport;decisions?:DecisionSource;replay?:SampleReplay;feed?:Feed;accounts:AccountSource;history:History;resources:Resources;details:DetailsSource;sample?:boolean}) {
   const [language,setLanguage] = useState<"es"|"en">(() => navigator.language.startsWith("es") ? "es" : "en");
   const t = catalogue[language];
   const {place,go,back,forward} = useNavigation();
@@ -153,6 +158,8 @@ export function App({projectSource,browserSource,browserDocs,terminalSource,pull
   const feed=model.live ? source : undefined;
   const live=useWorkspace(feed,model.retry);
   const {defaults}=useModels();
+  const [inbox]=useState(()=>inboxSource && new InboxBook(inboxSource));
+  useEffect(()=>inbox?.start(),[inbox]);
   const [projects]=useState(()=>new ProjectBook(projectSource));
   const [book]=useState(()=>fileSource?new FileBook(fileSource):undefined);
   const items = useResources(resources,commands || view === "tasks" || (!book && view === "files"),live.tasks);
@@ -262,6 +269,7 @@ export function App({projectSource,browserSource,browserDocs,terminalSource,pull
   const title = view === "projects" ? (project === undefined ? t.projects : project || t.unknown) :
     view === "chat" ? selected?.title || t.conversations :
     (view==="pulls" || view==="issues") && pulls ? t[view] :
+    view === "inbox" && inbox ? t.inbox :
     view === "git" && git ? t.git :
     view === "changes" && review ? t.changes :
     view === "tasks" ? items.data?.tasks.find(task=>task.id===id)?.title ?? t.tasks :
@@ -279,7 +287,7 @@ export function App({projectSource,browserSource,browserDocs,terminalSource,pull
 
   useLayoutEffect(() => {document.documentElement.lang = language;}, [language]);
   const sidebar = <>
-    <SidebarTop view={view} onNavigate={navigate}>
+    <SidebarTop inbox={inbox} view={view} onNavigate={navigate}>
       <div className="steps">
         <Tool label={t.back} disabled={!back} onClick={()=>back?.()}><ArrowLeft/></Tool>
         <Tool label={t.forward} disabled={!forward} onClick={()=>forward?.()}><ArrowRight/></Tool>
@@ -300,7 +308,7 @@ export function App({projectSource,browserSource,browserDocs,terminalSource,pull
     <ReviewContext value={review}>
     <AppSidebarLayout sidebar={sidebar}>
       <WorkspaceFocus/>
-      <FrameKeys onNavigate={navigate}/>
+      <FrameKeys inbox={!!inbox} onNavigate={navigate}/>
       <SidebarInset data-chat-column="" ref={main} style={{paddingRight:panel.inset}} onKeyDown={event=>{
         if (selected && (event.ctrlKey || event.metaKey) && event.key.toLowerCase()==="f" &&
             !event.defaultPrevented && !event.nativeEvent.isComposing && !event.altKey && !event.shiftKey &&
@@ -321,10 +329,10 @@ export function App({projectSource,browserSource,browserDocs,terminalSource,pull
         <header data-chat-header="" inert={panel.maximized} className={[headerClass,titlebarClass,COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS].join(" ")}>
           <Crumbs chat={view === "chat"} title={title} parent={parent} onParent={onParent}/>
           {view==="projects" && <AccountLink/>}
-          {(view==="pulls" || view==="issues") && pulls ? <span className="lock pr-sample" title={t.prSample}>
+          {view==="inbox" && inbox ? <span className="lock">{t.decisionSample}</span> : (view==="pulls" || view==="issues") && pulls ? <span className="lock pr-sample" title={t.prSample}>
             <bdi>{t.prSample}</bdi><bdi>{t.decisionSample}</bdi>
           </span> : view==="git" && git ? <span className="lock">{t.gitPilot}</span> : view==="files" && book ? <span className="lock"><FileText size={13}/><span>Atlas</span></span> : classic?.button ?? <span className="lock">{feed ? <LiveDot phase={live.phase}/> : <LockKeyhole size={13}/>}<span>{controls?.view.review?.write || turns?.view.data?.write ? t.decisionSample:t.readOnly}</span></span>}
-          <Commands browser={browser?panel.toggleBrowser:undefined} terminal={terminal} rows={model.stored} selected={selected?.id} open={commands} setOpen={setCommands}
+          <Commands inbox={!!inbox} browser={browser?panel.toggleBrowser:undefined} terminal={terminal} rows={model.stored} selected={selected?.id} open={commands} setOpen={setCommands}
             resources={items} onSearch={includeInactive} go={next=>{
               go(next);
               setQuery("");
@@ -343,11 +351,13 @@ export function App({projectSource,browserSource,browserDocs,terminalSource,pull
             onClick={panel.toggleDetails}><PanelRight/></Tool>}
         </header>
         {classic?.notice}
-        {view==="pulls" || view==="issues" ? (pulls ? <PullPage key={view} kind={view==="pulls"?"pr":"issue"} id={id}/> : <p role="status">{t.notFound}</p>) :
+        {inbox && <InboxAlert book={inbox} go={go}/>}
+        {view==="inbox" && inbox ? <InboxPage book={inbox} go={go} id={id}/> :
+          view==="pulls" || view==="issues" ? (pulls ? <PullPage key={view} kind={view==="pulls"?"pr":"issue"} id={id}/> : <p role="status">{t.notFound}</p>) :
           view==="git" ? (git ? <GitPage project={id==="folder" || id==="beacon"?id:"atlas"}/> : <p role="status">{t.notFound}</p>) :
           view==="changes" && review ? <Review book={review} initial={id==="turn"?"turn":"task"} navigate={scope=>go({view:"changes",id:scope})}/> :
           view==="files" && book ? <Files book={book} id={id} go={go}/> :
-          view !== "chat" && view !== "projects" ? <WorkspacePage recent={recent} place={place} go={go} resources={items}/> :
+          view !== "chat" && view !== "projects" ? <WorkspacePage inbox={!!inbox} recent={recent} place={place} go={go} resources={items}/> :
           state !== "ready" ? <Notice loading={state === "loading"} t={t} label={t[state]}
             retry={state === "error" ? retry : undefined}/> :
           view === "projects" ? <Projects rows={model.stored} openDraft={importProjectTask} book={projects} project={project} tab={id} go={go} onProject={showProject}

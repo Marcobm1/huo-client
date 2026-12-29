@@ -1,6 +1,6 @@
 import {useEffect, useMemo, useReducer, useRef, type ReactNode} from "react";
 import type {TerminalBook} from "./terminalBook";
-import {Globe,SquareTerminal} from "lucide-react";
+import {Globe,Inbox,SquareTerminal} from "lucide-react";
 import {usePulls} from "./Pulls";
 import {useGit} from "./Git";
 import {useReview} from "./Review";
@@ -23,7 +23,7 @@ import type {Row} from "./adapter";
 import type {Place, Destination} from "./routes";
 import type {ResourceState} from "./WorkspacePages";
 
-type Section=Exclude<Destination,"townhall"|"recurring"|"changes"|"git"|"pulls"|"issues">;
+type Section=Exclude<Destination,"inbox"|"townhall"|"recurring"|"changes"|"git"|"pulls"|"issues">;
 type Action = {browser:true}|{terminal:true}|{place:Place}|{browse:Section}|{move:1|-1};
 type Item = {value:string; title:string; icon:ReactNode; keywords?:string[]; note?:string;
   action:Action; ranges?:ReadonlyArray<SearchRange>};
@@ -56,8 +56,8 @@ function results(all:Group[], query:string, section?:Destination):Group[] {
     .map(({group,ranked})=>({value:group,items:ranked.map(({item,match})=>({...item,ranges:match.ranges}))}));
 }
 
-export function Commands({browser,terminal,rows,selected,go,resources,open,setOpen,onSearch}: {
-  browser?:()=>void; terminal?:TerminalBook; rows:Row[]; selected?:string; go:(place:Place)=>void; resources:ResourceState;
+export function Commands({inbox,browser,terminal,rows,selected,go,resources,open,setOpen,onSearch}: {
+  inbox:boolean; browser?:()=>void; terminal?:TerminalBook; rows:Row[]; selected?:string; go:(place:Place)=>void; resources:ResourceState;
   onSearch:()=>void; open:boolean; setOpen:(open:boolean)=>void;
 }) {
   const t = useLabels();
@@ -131,6 +131,7 @@ export function Commands({browser,terminal,rows,selected,go,resources,open,setOp
         group.items.unshift({value:"open:"+view,title:t.allResults+" · "+label,icon:<Icon/>,action:{place:{view}}});
       }
     }
+    if(inbox) commands.push({value:"inbox",title:t.inbox,icon:<Inbox/>,note:"Alt+I",action:{place:{view:"inbox"}}});
     if(browser) commands.push({value:"browser",title:t.webToggle,icon:<Globe/>,action:{browser:true}});
     if(terminal) commands.push({value:"terminal",title:t.termToggle,icon:<SquareTerminal/>,note:"Ctrl+`",action:{terminal:true}});
     if(pulls) commands.push({value:"pulls",title:t.pulls,icon:<GitPullRequest/>,action:{place:{view:"pulls"}}},
@@ -142,7 +143,7 @@ export function Commands({browser,terminal,rows,selected,go,resources,open,setOp
       {value:"next",title:t.focusNext,icon:<ArrowDownToLine/>,note:"F6",action:{move:1}},
       {value:"prev",title:t.focusPrev,icon:<ArrowUpToLine/>,note:"Shift+F6",action:{move:-1}});
     return [...groups,{value:"commands",items:commands}];
-  },[open,t,rows,resources.data,section,review,git,pulls,terminal,browser]);
+  },[open,t,rows,resources.data,section,review,git,pulls,terminal,browser,inbox]);
   const groups = useMemo(()=>results(all,state.query,section),[all,state.query,section]);
   const label = (name:Group["value"])=>name === "chat" ? t.conversations : t[name];
   function execute(action:Action) {
