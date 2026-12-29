@@ -39,6 +39,8 @@
 @import "./lineage.css";
 @source "./Commands.tsx";
 @source "./WorkspacePages.tsx";
+@source "./Files.tsx";
+@import "./files.css";
 @source "./source";
 @import "./history.css";
 @source "./Frame.tsx";

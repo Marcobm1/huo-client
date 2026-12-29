@@ -192,6 +192,14 @@ Start from the classic chat menu in the disposable profile or open `/pilot/?thre
 
 The matching [Baton workflow](https://github.com/Marcobm1/baton/blob/main/.github/workflows/hf04.yml) builds from the full source revision and lockfile, checks the output manifest and packages the six web assets with provenance and licences. Serve the verified bytes with Python. No Node process or network download is part of serving. Verification covers the TypeScript build, 130 Node tests, the real login form, keyboard navigation, rollback and a tab holding local files. Visual sign-off, real device tests and production deployment remain open.
 
+## HF-23 | Files and project search
+
+In **Huo → Files**, open **Atlas**, expand **docs**, then open **guide.md** and choose **Preview**. Search for **Waypoint 180** and open the result to select its line. Try **Ctrl+S** and switch files using the tabs, their arrow keys, Home, End or browser Back. Delete closes a focused tab. The explorer is resizable on desktop and takes the available pane on a phone. An Atlas chat excerpt can also open its file at the referenced line.
+
+The file browser takes the original search field, header, explorer pane, resize behaviour, tab styles and breadcrumbs from pinned source. A bounded Huo tree and file adapter replace host path access and the upstream environment runtime. No new dependency. The portable sample saves only in memory until reload. Baton's explicitly enabled rehearsal writes to a private, temporary Atlas folder through Huo's existing file checks. Ordinary read-only profiles retain their excerpts. No real project is mounted.
+
+Run the build and sample checks above. The build verifies 133 pinned sources and 53 package notices. The 141 Node tests include concurrent saves, malformed data, cancellation and closed tabs. The paired [Baton checks](https://github.com/Marcobm1/baton/blob/main/tests/hf23_browser.py) cover keyboard, mobile, draft retention, navigation, stale writes and rollback. Full visual sign-off and access to live folders remain open.
+
 ## Visual acceptance
 
 The goal is full fidelity for shared surfaces in the neutral appearance. Match the reference at the same viewport, scale, theme and state. Compare layout, typography, colours, controls and interaction states. Keep identity, additional Huo features and explicit accessibility choices separate from that comparison. Record open gaps even if the build passes. Private reference images and real conversations must stay out of version control.

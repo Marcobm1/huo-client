@@ -2,6 +2,13 @@
   "repository": "pingdotgg/t3code",
   "revision": "d43d9ad183ea79ce10ec74cb86e14270cdf854f7",
   "sha256": {
+    "apps/web/src/components/files/FileBrowserPanel.tsx": "b6746552bd15b05cef2920329311981faeeb22d15ef3ac6a6e7a07158768c696",
+    "apps/web/src/components/files/FileExplorerPane.tsx": "287dc605138315cb2f1b82a7dbb86b88ca80b19f3681af8d7ce97981f07b293a",
+    "apps/web/src/components/files/filePath.ts": "36e951b955523fcd6dfb14bd03598c5717b2f38e969ec3226168a7f860b4cbf9",
+    "apps/web/src/components/files/FileBreadcrumbs.tsx": "c7e5e0bdad77d5ff0581b1726772b533046da3a2945f001061768e2523d81525",
+    "apps/web/src/components/preview/RightPanelResizeHandle.tsx": "b4a79cbdce67b3fdd23f24c3687fa404b361248e3fac1266fef79dc8b4421ee8",
+    "apps/web/src/hooks/useResizableWidth.ts": "85c0d9c9cb50c8a05896b9909791148d56d32916d7233f62b67c93c2b374f5c9",
+    "apps/web/src/hooks/useStableCallback.ts": "b647debbcd3046c9e069785e0187ce38e60a1774071380fe05800e17d180a90a",
     "apps/web/src/components/chat/VoiceInputPill.tsx": "c5896704f3c953c86ecdd9595566bb8a2037820cd69c066f856309c504a2163a",
     "packages/shared/src/filePreview.ts": "f49c7b9b9e2b8b6e3aa8f0ebc9edaee4bc37212fbc9c460cd9ad25baf4bff006",
     "apps/web/src/components/files/AttachmentFilePreview.tsx": "b6888016db072d5095f9eb9065f4e43c9d836a6191d2474ea9b64edfc2721bd7",

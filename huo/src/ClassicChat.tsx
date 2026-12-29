@@ -11,14 +11,14 @@ function hasDraft(slots:Map<string,Slot>) {
   return false;
 }
 
-export function useClassicChat(id:string|undefined,slots:Map<string,Slot>,t:typeof catalogue.en) {
+export function useClassicChat(id:string|undefined,slots:Map<string,Slot>,t:typeof catalogue.en,filesPending?:()=>boolean) {
   const [changed,setChanged]=useState(isStale);
   const [protectedDraft,protect]=useState(false);
   useEffect(()=>{
-    if(!session) return;
+    if(!session && !filesPending) return;
     const stale=()=>setChanged(true);
     function warn(event:BeforeUnloadEvent) {
-      if(hasDraft(slots)) {event.preventDefault();event.returnValue=true;}
+      if((session && hasDraft(slots)) || filesPending?.()) {event.preventDefault();event.returnValue=true;}
     }
     const controller=new AbortController();
     const {signal}=controller;
@@ -30,16 +30,17 @@ export function useClassicChat(id:string|undefined,slots:Map<string,Slot>,t:type
     if(isStale()) stale();
     window.addEventListener(updateEvent,stale,{signal});
     window.addEventListener("beforeunload",warn,{signal});
+    if(!session) return ()=>controller.abort();
     // The existing history refresh already checks the release on visibility changes.
     window.addEventListener("pageshow",e=>{if(e.persisted) void check();},{signal});
     return ()=>controller.abort();
-  },[slots]);
+  },[slots,filesPending]);
   if(!session) return;
   const thread=id && /^[\w-]{1,128}$/.test(id) ? id:"";
   function visit(path:string) {
     // The slot map also covers editors in background conversations. Never
     // serialise their contents or files to the URL or opt them into storage.
-    if(hasDraft(slots)) {
+    if(hasDraft(slots) || filesPending?.()) {
       protect(true);
       window.open(path,"_blank","noopener,noreferrer");
     } else location.assign(path);
@@ -50,10 +51,10 @@ export function useClassicChat(id:string|undefined,slots:Map<string,Slot>,t:type
       </Button>
     </Hint>;
   const notice=(changed || protectedDraft) && <div role="alert" className="preview-notice">
-      <span>{protectedDraft?t.keepPreview:t.clientChanged}</span>
+      <span>{protectedDraft?(filesPending?.()?t.fileKeep:t.keepPreview):t.clientChanged}</span>
       {changed && <Button variant="ghost" size="sm" onClick={()=>{
         const route="/pilot/"+(thread?"?thread="+thread:"");
-        if(hasDraft(slots)) visit(route);
+        if(hasDraft(slots) || filesPending?.()) visit(route);
         else location.reload();
       }}><RotateCcw/>{t.reopen}</Button>}
       {protectedDraft && <Button size="sm" variant="ghost" onClick={()=>protect(false)}>{t.close}</Button>}

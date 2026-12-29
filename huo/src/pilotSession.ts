@@ -33,11 +33,16 @@ export async function pilotRead(path:string,options:RequestInit) {
   headers.set("X-Huo-Pilot",session.digest);
   const response=await fetch(readPath(path),{...options,headers,credentials:"same-origin",mode:"same-origin",
     cache:"no-store",redirect:"error",referrerPolicy:"no-referrer"});
+  checkPilotResponse(response);
+  return response;
+}
+
+export function checkPilotResponse(response:Response) {
+  if(!session || changed) throw new Error("Preview read unavailable");
   if(response.status===401 || response.headers.get("X-Huo-Build")!==session.server ||
       response.headers.get("X-Huo-Pilot")!==session.digest) {
     changed=true;
     window.dispatchEvent(new Event(updateEvent));
     throw new Error("Preview changed");
   }
-  return response;
 }
