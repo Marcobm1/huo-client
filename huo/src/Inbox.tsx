@@ -71,7 +71,7 @@ function describe(t:Labels,id:InboxId) {
     case "reply":return {title:t.ibReplyTitle,detail:t.ibReplyDetail,kind:t.ibAnswer,
       icon:MessageSquare,link:chat("pilot-b"),age:"1h"};
     case "debate":return {title:t.ibDebateTitle,detail:t.ibDebateDetail,kind:t.hallTitle,
-      icon:Users,link:{view:"townhall"} as const,age:"2h"};
+      icon:Users,link:{view:"townhall",id:"navigation"} as const,age:"2h"};
     case "arrival":return {title:t.ibNotify,detail:t.ibArrivalDetail,kind:t.ibAnswer,
       icon:MessageSquare,link:chat("pilot-a"),age:t.now};
   }

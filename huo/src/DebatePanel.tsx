@@ -174,6 +174,16 @@ function Roster({run}:{run:Run}) {
   </div>;
 }
 
+export function DebateTurns({run,dissent=[]}:{run:Run;dissent?:number[]}) {
+  const t=useLabels();
+  return <>{run.entries.map(({speaker,text},i)=><section key={i} data-hall-turn={i}>
+    <h4><ChoiceLabel choice={choice(run.people[speaker],speaker)}/>
+      {dissent.includes(i) && <span className="dh-dissent">{t.dhDissent}</span>}
+    </h4>
+    <div dir="auto">{text}</div>
+  </section>)}</>;
+}
+
 export function DebateCards({controls}:{controls:DebateControls}) {
   const t=useLabels();
   const [open,view]=useState<string>();
@@ -206,10 +216,7 @@ export function DebateCards({controls}:{controls:DebateControls}) {
           <Roster run={selected}/>
           <Status run={selected}/>
           <p>{t.hallModerator} · {lookup(selected.people[selected.moderator])?.label}</p>
-          {selected.entries.map(({speaker,text},i)=><section key={i}>
-            <h4><ChoiceLabel choice={choice(selected.people[speaker],speaker)}/></h4>
-            <div dir="auto">{text}</div>
-          </section>)}
+          <DebateTurns run={selected}/>
           {selected.summary && <section><h4>{t.hallResult}</h4><div dir="auto">{selected.summary}</div></section>}
           <p>{t.hallSample}</p>
           <DebateNotice controls={controls}/>

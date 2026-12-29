@@ -44,7 +44,13 @@ export function parsePlace(url:URL):Place {
     return params.has("project") ? projectPage(params.get("project")!,params) : {view:"projects"};
   }
   if (!head || head === "workbench") return raw === undefined ? {view:"projects"} : missing;
-  if (head === "townhall" || head === "recurring") return raw === undefined ? {view:head} : missing;
+  if (head==="townhall") {
+    if(query!==undefined) return missing;
+    if(raw===undefined) return {view:"townhall"};
+    return /^(team|schedules|navigation|offline|inspector|keyboard|guide|run-[1-9][0-9]{0,15})$/.test(raw)
+      ? {view:"townhall",id:raw} : missing;
+  }
+  if (head === "recurring") return raw === undefined ? {view:head} : missing;
   if (head==="helpers") {
     if (query!==undefined) return missing;
     if (raw===undefined) return {view:"helpers"};

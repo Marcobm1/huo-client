@@ -53,6 +53,8 @@ import {prepareTasks} from "./prepareTasks.mjs";
 prepareTasks(source,save);
 import {prepareHelpers} from "./prepareHelpers.mjs";
 prepareHelpers(source,save);
+import {prepareDebateHall} from "./prepareDebateHall.mjs";
+prepareDebateHall(source,save);
 import {prepareBrowser} from "./prepareBrowser.mjs";
 prepareBrowser(source,save);
 import {prepareComposer} from "./prepareComposer.mjs";
