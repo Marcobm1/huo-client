@@ -13,6 +13,12 @@
 .composer-tiptap :is(ul,ol) { padding-inline-start:1.4em; }
 .composer-tiptap ul { list-style:disc; }
 .composer-tiptap ol { list-style:decimal; }
+/* Task drafts keep their checkboxes when the editor imports Markdown. */
+.composer-tiptap ul[data-type=taskList] { list-style:none; padding-inline-start:0; }
+.composer-tiptap ul[data-type=taskList]>li { display:flex; align-items:baseline; gap:.55em; }
+.composer-tiptap ul[data-type=taskList]>li>div { flex:1; min-width:0; }
+.composer-tiptap ul[data-type=taskList] input { cursor:pointer; accent-color:var(--primary); }
+.composer-tiptap li[data-checked=true]>div>p:first-child { color:var(--muted-foreground); }
 .composer-tiptap pre { white-space:pre-wrap; font-size:.92em; }
 .composer-tiptap blockquote { padding-inline-start:.6em; border-inline-start:2px solid var(--border); }
 .composer-tiptap [data-composer-mention] {
