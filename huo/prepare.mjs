@@ -45,6 +45,8 @@ import {preparePulls} from "./preparePulls.mjs";
 preparePulls(source,save);
 import {prepareTerminal} from "./prepareTerminal.mjs";
 prepareTerminal(source,save);
+import {prepareProjects} from "./prepareProjects.mjs";
+prepareProjects(source,save);
 import {prepareBrowser} from "./prepareBrowser.mjs";
 prepareBrowser(source,save);
 import {prepareComposer} from "./prepareComposer.mjs";

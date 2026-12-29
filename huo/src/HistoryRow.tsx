@@ -15,7 +15,7 @@ import {cn} from "./source/cn";
 type Ahead = HistoryModel["ahead"];
 type Labels = ReturnType<typeof useLabels>;
 
-function age(timestamp:number,now:number,t:Labels) {
+export function age(timestamp:number,now:number,t:Labels) {
   if (!timestamp) return "";
   const minutes = Math.floor(Math.max(0,now-timestamp)/60);
   if (!minutes) return t.now;

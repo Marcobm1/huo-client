@@ -2,10 +2,16 @@ export type Destination = "projects"|"chat"|"tasks"|"pulls"|"issues"|"git"|"chan
 export type Place = {view:Destination|"missing"; id?:string; project?:string};
 const missing:Place = {view:"missing"};
 
+const projectTabs = ["map","next","done","notes","status","repository"];
+function projectPage(project:string,params:URLSearchParams):Place {
+  const tab=params.get("tab");
+  return tab && projectTabs.includes(tab) ? {view:"projects",project,id:tab} : {view:"projects",project};
+}
+
 // Use fragment routes for the portable file as well as loopback. A link contains
 // just its destination, never the draft, search query, transcript or a host path.
 export function href({view,id,project}:Place) {
-  if (view === "projects" && project !== undefined) return "#projects?project="+encodeURIComponent(project);
+  if (view === "projects" && project !== undefined) return "#projects?project="+encodeURIComponent(project)+(id && projectTabs.includes(id) ? "&tab="+id : "");
   return "#"+view+(id ? "/"+encodeURIComponent(id) : "");
 }
 
@@ -28,13 +34,14 @@ export function parsePlace(url:URL):Place {
   const params = new URLSearchParams(query);
   if (parts.length > 3 || (repo !== undefined && head !== "p")) return missing;
   if (head === "projects" || head === "p") {
-    if (repo !== undefined) return raw === "sample" && repo === "atlas" ? {view:"projects",project:"Atlas"} : missing;
+    if (repo !== undefined) return raw === "sample" && (repo==="atlas" || repo==="beacon") ?
+      projectPage(repo==="atlas"?"Atlas":"Beacon",params) : missing;
     if (raw !== undefined) {
-      try { return {view:"projects",project:decodeURIComponent(raw)}; }
+      try { return projectPage(decodeURIComponent(raw),params); }
       catch { return missing; }
     }
     if (head === "p") return missing;
-    return params.has("project") ? {view:"projects",project:params.get("project")!} : {view:"projects"};
+    return params.has("project") ? projectPage(params.get("project")!,params) : {view:"projects"};
   }
   if (!head || head === "workbench") return raw === undefined ? {view:"projects"} : missing;
   if (head === "townhall" || head === "recurring") return raw === undefined ? {view:head} : missing;

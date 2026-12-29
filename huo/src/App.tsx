@@ -48,7 +48,9 @@ import type {DecisionSource} from "./decisions";
 import {Inspector} from "./Inspector";
 import {useInspector} from "./useInspector";
 import type {DetailsSource} from "./details";
-import {Places, Projects} from "./Places";
+import {Places} from "./Places";
+import {Projects,ProjectBook} from "./Projects";
+import type {ProjectWorkspace} from "./projectWorkspace";
 import type {History,Row} from "./adapter";
 import type {Feed} from "./live";
 import type {SampleReplay} from "./sampleLive";
@@ -76,11 +78,11 @@ function Notice({label, retry, t, loading}: {loading?:boolean; label: string; re
   </div>;
 }
 
-function Transcript({recent,debateSource,turns,onReplayControl,controls,replay,refreshList,feed,revision,sample,resources,committed,row, history, slots, t, inlineDetails, covered, tools, closeTools}: {recent:Map<string,DebateRoom>;debateSource?:DebateSource;turns?:TurnControls;onReplayControl:(stop?:()=>void)=>void;controls?:Controls;replay?:SampleReplay;refreshList:()=>void;feed?:Feed; revision:number; sample:boolean; resources:Resources; committed:()=>void;tools:boolean; closeTools:()=>void; inlineDetails:boolean; covered:boolean; row: Row; history:ReturnType<typeof useHistory>["ahead"]; slots: Slots; t: Labels}) {
+function Transcript({projects,recent,debateSource,turns,onReplayControl,controls,replay,refreshList,feed,revision,sample,resources,committed,row, history, slots, t, inlineDetails, covered, tools, closeTools}: {projects:ProjectBook;recent:Map<string,DebateRoom>;debateSource?:DebateSource;turns?:TurnControls;onReplayControl:(stop?:()=>void)=>void;controls?:Controls;replay?:SampleReplay;refreshList:()=>void;feed?:Feed; revision:number; sample:boolean; resources:Resources; committed:()=>void;tools:boolean; closeTools:()=>void; inlineDetails:boolean; covered:boolean; row: Row; history:ReturnType<typeof useHistory>["ahead"]; slots: Slots; t: Labels}) {
   const {defaults}=useModels();
   const branch=turns?.view.data?.branch;
   const slotId=branch && branch!=="main" ? row.id+":"+branch:row.id;
-  const [slot]=useState(()=>slots.get(slotId)??openSlot({...row,id:slotId},sample,defaults.newChat));
+  const [slot]=useState(()=>slots.get(slotId)??openSlot({...row,id:slotId},sample,projects.initialChoice(row)??defaults.newChat));
   useLayoutEffect(()=>{slots.set(slotId,slot);},[slotId,slot,slots]);
   const debates=useDebates(debateSource,slot,row,branch??"main",revision);
   const room=debates?.room;
@@ -138,7 +140,7 @@ function SidebarTop({view,onNavigate,children}: {
   </div>;
 }
 
-export function App({browserSource,browserDocs,terminalSource,pullSource,gitSource,reviewSource,fileSource,debateSource,turnSource,decisions,replay,feed:source,accounts,history, resources, details, sample = false}: {browserSource?:BrowserWorkspace;browserDocs?:Record<BrowserRequest["url"],string>;terminalSource?:TerminalWorkspace;pullSource?:PullWorkspace;gitSource?:GitWorkspace;reviewSource?:ReviewWorkspace;fileSource?:FileWorkspace;debateSource?:DebateSource;turnSource?:Transport;decisions?:DecisionSource;replay?:SampleReplay;feed?:Feed;accounts:AccountSource;history:History;resources:Resources;details:DetailsSource;sample?:boolean}) {
+export function App({projectSource,browserSource,browserDocs,terminalSource,pullSource,gitSource,reviewSource,fileSource,debateSource,turnSource,decisions,replay,feed:source,accounts,history, resources, details, sample = false}: {projectSource?:ProjectWorkspace;browserSource?:BrowserWorkspace;browserDocs?:Record<BrowserRequest["url"],string>;terminalSource?:TerminalWorkspace;pullSource?:PullWorkspace;gitSource?:GitWorkspace;reviewSource?:ReviewWorkspace;fileSource?:FileWorkspace;debateSource?:DebateSource;turnSource?:Transport;decisions?:DecisionSource;replay?:SampleReplay;feed?:Feed;accounts:AccountSource;history:History;resources:Resources;details:DetailsSource;sample?:boolean}) {
   const [language,setLanguage] = useState<"es"|"en">(() => navigator.language.startsWith("es") ? "es" : "en");
   const t = catalogue[language];
   const {place,go,back,forward} = useNavigation();
@@ -150,6 +152,8 @@ export function App({browserSource,browserDocs,terminalSource,pullSource,gitSour
   const model = useHistory(history,query);
   const feed=model.live ? source : undefined;
   const live=useWorkspace(feed,model.retry);
+  const {defaults}=useModels();
+  const [projects]=useState(()=>new ProjectBook(projectSource));
   const [book]=useState(()=>fileSource?new FileBook(fileSource):undefined);
   const items = useResources(resources,commands || view === "tasks" || (!book && view === "files"),live.tasks);
   const [revision,setRevision]=useState(0);
@@ -204,6 +208,21 @@ export function App({browserSource,browserDocs,terminalSource,pullSource,gitSour
   const terminal=atlas && !panel.maximized ? rooms?.[atlas]:undefined;
   const browser=atlas && browserSource;
   const select = useCallback((next:string) => go({view:"chat", id:next}),[go]);
+  function importProjectTask(text:string) {
+    const row=stored.find(item=>item.id==="pilot-empty" && item.project==="Atlas" && item.count===0);
+    if(!row || !text.trim()) return false;
+    const slot=slots.get(row.id)??openSlot(row,sample,projects.initialChoice(row)??defaults.newChat);
+    if(slot.value || slot.turns.length || slot.files.length || slot.quote || slot.draft.conflict ||
+      slot.draft.text || (slot.draft.enabled && !slot.draft.check())) return false;
+    slot.value=text;
+    slot.start=slot.end=text.length;
+    slot.imported=true;
+    slot.edit=(slot.edit??0)+1;
+    slots.set(row.id,slot);
+    requestWorkspaceFocus({area:"composer",restore:false});
+    select(row.id);
+    return true;
+  }
   const navigate = (next:Destination) => go({view:next,id:next === "chat" ? lastChat.current : next==="files" ? book?.active : undefined});
   const showProject = (name?:string) => go({view:"projects",project:name});
   const [lookup,setLookup] = useState<{id:string;status:"loading"|"missing"|"unavailable"}>();
@@ -331,13 +350,13 @@ export function App({browserSource,browserDocs,terminalSource,pullSource,gitSour
           view !== "chat" && view !== "projects" ? <WorkspacePage recent={recent} place={place} go={go} resources={items}/> :
           state !== "ready" ? <Notice loading={state === "loading"} t={t} label={t[state]}
             retry={state === "error" ? retry : undefined}/> :
-          view === "projects" ? <Projects rows={model.stored} project={project} onProject={showProject}
+          view === "projects" ? <Projects rows={model.stored} openDraft={importProjectTask} book={projects} project={project} tab={id} go={go} onProject={showProject}
             onSelect={next=>{
               // Suppress focus recovery to a similarly named sidebar preview during the read.
               requestWorkspaceFocus({area:"composer",restore:false});
               select(next);
             }}/> :
-          selected ? <OpenRelated value={panel.open}><Transcript recent={recent} debateSource={sample || model.debates && /^pilot-(a|b|empty)$/.test(selected.id) ? debateSource:undefined} key={selected.id+":"+(turns?.view.data?.branch??"main")} turns={turns} onReplayControl={onReplayControl} controls={controls} replay={selected.id==="pilot-a" ? replay:undefined} refreshList={model.retry} feed={feed} revision={live.threads} resources={resources} sample={sample} committed={()=>setRevision(n=>n+1)} row={selected} history={model.ahead} slots={slots} t={t} inlineDetails={panel.inline} covered={panel.maximized}
+          selected ? <OpenRelated value={panel.open}><Transcript projects={projects} recent={recent} debateSource={sample || model.debates && /^pilot-(a|b|empty)$/.test(selected.id) ? debateSource:undefined} key={selected.id+":"+(turns?.view.data?.branch??"main")} turns={turns} onReplayControl={onReplayControl} controls={controls} replay={selected.id==="pilot-a" ? replay:undefined} refreshList={model.retry} feed={feed} revision={live.threads} resources={resources} sample={sample} committed={()=>setRevision(n=>n+1)} row={selected} history={model.ahead} slots={slots} t={t} inlineDetails={panel.inline} covered={panel.maximized}
             tools={finding} closeTools={closeTools}/></OpenRelated> :
           id ? <Notice t={t} loading={missing === "loading"} label={t[missing]}
             retry={missing === "unavailable" ? ()=>tryAgain(n=>n+1) : undefined}/> :
