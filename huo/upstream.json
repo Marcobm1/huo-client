@@ -183,6 +183,9 @@
     "apps/web/src/components/workflows/WorkflowRunFeed.tsx": "0c4c0cb9f42d5a98148ab0f82197df14e6484a23c8a1f67d10f799b970536eb1",
     "apps/web/src/components/chat/ThreadDetailsTasks.tsx": "f1d678d6af2a38b47e051010165e771108489da1be77a12a38d5cf4f6180ca0c",
     "apps/web/src/components/issue/IssuesPage.tsx": "b3a34b5dc24ee411bb1ab6bc788c0795a7c116d16ebee73d8df503d7c678fc11",
-    "packages/client-runtime/src/state/threadWorkflows.ts": "db7cea61a43c12cd17cde648ffca27b30df7a555f2138388471e7591930d57ee"
+    "packages/client-runtime/src/state/threadWorkflows.ts": "db7cea61a43c12cd17cde648ffca27b30df7a555f2138388471e7591930d57ee",
+    "apps/web/src/components/chat/ThreadSubagentsPanel.tsx": "972e20cc9eecc093db2c04f1742f2fe6e4cbfcb8fd3101a9caadb782abb3b9c6",
+    "apps/web/src/components/pullRequest/guide/GuideNotes.tsx": "cacfba9d42c12a0c64ab20d3bc7f3c4624dd16df5de9fa113565c5dbd192a1f1",
+    "apps/web/src/components/ui/switch.tsx": "98dbd32e51f3b887924b1031e423c446675083c173dc7edb6d7d549e65e0d375"
   }
 }

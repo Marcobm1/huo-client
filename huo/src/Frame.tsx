@@ -85,7 +85,7 @@ export function SidebarControl() {
   </>;
 }
 
-export function FrameKeys({onNavigate,inbox}: {inbox:boolean;onNavigate:(view:Destination)=>void}) {
+export function FrameKeys({onNavigate,inbox,helpers}: {helpers:boolean;inbox:boolean;onNavigate:(view:Destination)=>void}) {
   const {toggleSidebar,setOpenMobile} = useSidebar();
   useEffect(() => {
     function key(event:KeyboardEvent) {
@@ -97,15 +97,15 @@ export function FrameKeys({onNavigate,inbox}: {inbox:boolean;onNavigate:(view:De
         event.preventDefault();
         toggleSidebar();
       } else if (event.altKey && !event.ctrlKey && !event.metaKey &&
-          (event.code === "KeyP" || event.code === "KeyC" || (inbox && event.code === "KeyI"))) {
+          ((helpers && event.code === "KeyH") || event.code === "KeyP" || event.code === "KeyC" || (inbox && event.code === "KeyI"))) {
         event.preventDefault();
         setOpenMobile(false);
-        onNavigate(event.code === "KeyP" ? "projects" : event.code === "KeyI" ? "inbox" : "chat");
+        onNavigate(event.code === "KeyH" ? "helpers" : event.code === "KeyP" ? "projects" : event.code === "KeyI" ? "inbox" : "chat");
       }
     }
     window.addEventListener("keydown",key);
     return () => window.removeEventListener("keydown",key);
-  },[toggleSidebar,setOpenMobile,onNavigate,inbox]);
+  },[toggleSidebar,setOpenMobile,onNavigate,inbox,helpers]);
   return null;
 }
 

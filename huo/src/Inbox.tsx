@@ -81,7 +81,8 @@ function outcome(t:Labels,row:InboxItem) {
     accept:t.ibAccepted,dismiss:t.ibDismissed}[row.result];
 }
 
-function Detail({row,sleeping,back,act,busy,open}:{
+function Detail({row,sleeping,back,act,busy,open,helpers}:{
+  helpers:boolean;
   row:InboxItem;sleeping:boolean;back:()=>void;act:(action:Action)=>void;busy:boolean;open:(place:Place)=>void;
 }){
   const t=useLabels();
@@ -110,6 +111,8 @@ function Detail({row,sleeping,back,act,busy,open}:{
         <Button size="compact" variant="ghost-muted" disabled={busy} className="ib-link" onClick={()=>open(link)}>
           <ArrowUpRight/>{link.view==="tasks"?t.ibTaskLink:link.view==="projects"?t.projects:link.view==="townhall"?t.townhall:t.openChat}
         </Button>
+        {row.id==="proposal" && helpers && <Button size="compact" variant="ghost-muted" disabled={busy}
+          onClick={()=>open({view:"helpers",id:"reviewer"})}><Bot/>{t.hpReviewerLink}</Button>}
         {sleeping && <p className="ib-outcome"><AlarmClock size={15}/>{t.ibUntil.replace("{time}",time)}</p>}
         {result && <p className="ib-outcome" role="status"><Check size={15}/>{result}</p>}
         <div className="ib-actions">
@@ -138,7 +141,7 @@ function Detail({row,sleeping,back,act,busy,open}:{
 }
 
 type Filter="ibFocus"|"ibAll"|"ibLater";
-export function InboxPage({book,go,id}:Props & {id?:string}) {
+export function InboxPage({book,go,id,helpers}:Props & {id?:string;helpers:boolean}) {
   const t=useLabels();
   const {data,error,busy}=useSyncExternalStore(book.subscribe,book.get);
   const [filter,setFilter]=useState<Filter>("ibFocus");
@@ -285,7 +288,7 @@ export function InboxPage({book,go,id}:Props & {id?:string}) {
       </section>
       <section className="ib-detail" hidden={narrow && !detail}>
         {id && !rows.some(row=>row.id===id)? <Button variant="ghost" onClick={back}>{t.notFound} · {t.ibBack}</Button> :
-          selected ? <Detail key={selected.id} row={selected} sleeping={selected.until>now} busy={!!busy}
+          selected ? <Detail helpers={helpers} key={selected.id} row={selected} sleeping={selected.until>now} busy={!!busy}
             back={back} act={act} open={place=>{
               if(!selected.seen) void book.send({id:selected.id,action:"seen",revision:data.revision});
               go(place);
