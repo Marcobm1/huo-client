@@ -34,7 +34,7 @@
 .dh-layout article { padding:0; align-items:flex-start; gap:.75rem; }
 .dh-layout article>div { width:100%; }
 .dh-layout article h2,.dh-heading h2,.dh-team>h2 { font-size:1.05rem; font-weight:600; line-height:1.35; }
-.dh-layout article h2 { flex:none; max-width:100%; }
+.dh-root .dh-layout article h2 { flex:none; max-width:100%; white-space:normal; overflow-wrap:anywhere; }
 .dh-layout article .dh-outcome { margin-inline-start:auto; }
 .dh-summary,.dh-partial,.dh-turns,.dh-plan { font-size:.875rem; line-height:1.65; }
 .dh-summary p,.dh-turns section div { white-space:pre-wrap; }
@@ -77,6 +77,9 @@
 @container hallpage (width < 28rem) {
   .dh-layout { padding:.75rem; gap:.75rem; }
   .dh-heading,.dh-form,.dh-schedule { gap:.375rem; }
+  .dh-team .hp-link:has(.dh-outcome) { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:.25rem .5rem; }
+  .dh-team .hp-link .dh-outcome { grid-column:2; }
+  .dh-team .hp-link:has(.dh-outcome)>svg:last-child { grid-column:3; grid-row:1/3; }
   .dh-form,.dh-schedule { padding:.75rem; }
   .dh-heading h2 { font-size:.9375rem; }
   .dh-layout :is(.dh-plan,.dh-summary)>div>div>div { flex-wrap:wrap; }
@@ -94,8 +97,7 @@
 }
 @media (pointer:coarse) {
   .dh-form select,.dh-form input { min-height:44px; font-size:max(16px,.8125rem); }
-  .dh-root .dh-heading button[aria-label] { min-width:max(44px,2.75rem); }
-  .dh-top>button,.dh-search>button,.dh-heading>button[data-slot=button],.dh-schedule .hp-actions button { min-width:max(44px,2.75rem); }
+  .dh-root :is(.dh-top,.dh-search,.dh-heading,.dh-schedule .hp-actions)>button[data-slot=button] { min-width:max(44px,2.75rem); }
 }
 @media (max-height:28rem) {
   .dh-history { min-height:14rem; }

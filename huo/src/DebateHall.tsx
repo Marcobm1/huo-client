@@ -165,7 +165,11 @@ function HistoryList({items,visible,active,select,go,filters,update,field}:{item
         aria-label={t.dhFind} placeholder={t.dhFind} value={filters.query} onChange={e=>update({...filters,query:e.target.value})}
         onKeyDown={e=>{
           if(e.key==="Escape")update(initial);
-          if(e.key==="Enter" && visible.length)select(visible[0]);
+          // Do not forward Enter to the back button focused by the narrow reader.
+          if(e.key==="Enter" && !e.nativeEvent.isComposing && visible.length){
+            e.preventDefault();
+            select(visible[0]);
+          }
         }}/></div>
       <Button size="icon-sm" variant={changed?"secondary":"ghost-muted"} aria-label={t.dhFilter}
         aria-expanded={expanded} onClick={()=>expand(!expanded)}><ListFilter/></Button>
@@ -248,6 +252,7 @@ export function DebateHall({id,recent,go,schedules,examples,stage}:Props){
     go({view:"townhall",id:dest});
   };
   function select(entry:RecordItem){
+    if(!matches(entry,filters))update(initial);
     if(entry.kind==="debate" && entry.thread){
       if(id)open();
       pick(entry.id);
