@@ -167,6 +167,13 @@
     "apps/web/src/components/chat/ComposerPrimaryActions.tsx": "d7292346d196ca251630deac9b1b1275aa8ed680f6bc039fb3f6bebc3ea4e5a4",
     "apps/web/src/components/chat/ComposerBanner.tsx": "9c4bef631926590550d288c26b70ca6efdc8a72b29cc961717929739566e39ec",
     "apps/web/src/components/ui/badge.tsx": "18d570e0720dba447e4b275940aba0f69501cfd09d8f49cb191b755800ffd85d",
-    "apps/web/src/components/ui/checkbox.tsx": "121cf013b57b64b0b5a949c75ee90c2a38db1e5882b8759ebc4e59ae6a9c74a0"
+    "apps/web/src/components/ui/checkbox.tsx": "121cf013b57b64b0b5a949c75ee90c2a38db1e5882b8759ebc4e59ae6a9c74a0",
+    "apps/web/src/components/preview/PreviewChromeRow.tsx": "154eb81e5eff1d478874ff2fdfd1db5822d6db1406019dbccf6da77dcaf49c4c",
+    "apps/web/src/components/preview/PreviewPanelShell.tsx": "c3cb02763e245f3d6ac545b02a7e29ba409f0c042f3a7358eb5fe9640547bc48",
+    "apps/web/src/browser/BrowserDeviceToolbar.tsx": "3ff98c9e70fe68a551dd78d08245f58550ea8093fa2da5e4dbb2983b57f1048e",
+    "apps/web/src/browser/ScreenRotationIcon.tsx": "957298046299be2cfb1b618a369f0ea535e0e7dd97edd489b7f3c03a7380379f",
+    "apps/web/src/browser/browserViewportLayout.ts": "178cae4d25a725fd64d07c182ac79aec3fe75237d7f98a85bc3d7b6ca1f83539",
+    "apps/web/src/browser/browserDeviceToolbarState.ts": "8826f32913ec7829c41ced63dcfe74a10e52f5cf10b8a955820f5918304f9706",
+    "apps/web/src/components/ui/input-group.tsx": "d05cddf2fe82a093b22d9769679694b2049cb5523f71e2332cc849233feab3c4"
   }
 }

@@ -1,5 +1,7 @@
 // Static sample entry. Never embed profile data or an API in the downloadable preview.
 import {createRoot} from "react-dom/client";
+import {sampleBrowser} from "./sampleBrowser";
+import browserDocs from "./atlasPreview.json";
 import {sampleTerminalWorkspace} from "./terminalWorkspace";
 import {samplePullWorkspace} from "./pullWorkspace";
 import {sampleGitWorkspace} from "./gitWorkspace";
@@ -136,4 +138,4 @@ const demo: History = {
     return readPage(id,signal,before);
   },
 };
-createRoot(document.getElementById("root")!).render(<ModelWorkspace source={sampleModels}><App terminalSource={sampleTerminalWorkspace()} pullSource={samplePullWorkspace()} gitSource={sampleGitWorkspace()} reviewSource={sampleReviewWorkspace()} fileSource={sampleFileWorkspace()} debateSource={sampleDebates()} turnSource={turns} decisions={sampleDecisions} replay={replay} accounts={sampleAccounts} details={sampleDetails} resources={sampleResources} history={demo} sample/></ModelWorkspace>);
+createRoot(document.getElementById("root")!).render(<ModelWorkspace source={sampleModels}><App browserSource={sampleBrowser} browserDocs={browserDocs} terminalSource={sampleTerminalWorkspace()} pullSource={samplePullWorkspace()} gitSource={sampleGitWorkspace()} reviewSource={sampleReviewWorkspace()} fileSource={sampleFileWorkspace()} debateSource={sampleDebates()} turnSource={turns} decisions={sampleDecisions} replay={replay} accounts={sampleAccounts} details={sampleDetails} resources={sampleResources} history={demo} sample/></ModelWorkspace>);

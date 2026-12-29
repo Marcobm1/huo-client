@@ -45,6 +45,8 @@
 @import "./git.css";
 @import "./pulls.css";
 @import "./terminal.css";
+@import "./browser.css";
+@source "./BrowserPanel.tsx";
 @source "./TerminalDrawer.tsx";
 @source "./Pulls.tsx";
 @source "./Git.tsx";

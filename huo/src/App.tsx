@@ -5,6 +5,8 @@ import {CSPProvider} from "@base-ui/react/csp-provider";
 import {Composer as DraftComposer,openSlot,type Slot} from "./Composer";
 import {Button} from "./source/button";
 import {PullContext,PullPage} from "./Pulls";
+import {BrowserPanel,BrowserToggle} from "./BrowserPanel";
+import type {BrowserRequest,BrowserWorkspace} from "./browserWorkspace";
 import {TerminalBook} from "./terminalBook";
 import {TerminalDrawer,TerminalTrigger} from "./TerminalDrawer";
 import type {TerminalWorkspace} from "./terminalWorkspace";
@@ -136,7 +138,7 @@ function SidebarTop({view,onNavigate,children}: {
   </div>;
 }
 
-export function App({terminalSource,pullSource,gitSource,reviewSource,fileSource,debateSource,turnSource,decisions,replay,feed:source,accounts,history, resources, details, sample = false}: {terminalSource?:TerminalWorkspace;pullSource?:PullWorkspace;gitSource?:GitWorkspace;reviewSource?:ReviewWorkspace;fileSource?:FileWorkspace;debateSource?:DebateSource;turnSource?:Transport;decisions?:DecisionSource;replay?:SampleReplay;feed?:Feed;accounts:AccountSource;history:History;resources:Resources;details:DetailsSource;sample?:boolean}) {
+export function App({browserSource,browserDocs,terminalSource,pullSource,gitSource,reviewSource,fileSource,debateSource,turnSource,decisions,replay,feed:source,accounts,history, resources, details, sample = false}: {browserSource?:BrowserWorkspace;browserDocs?:Record<BrowserRequest["url"],string>;terminalSource?:TerminalWorkspace;pullSource?:PullWorkspace;gitSource?:GitWorkspace;reviewSource?:ReviewWorkspace;fileSource?:FileWorkspace;debateSource?:DebateSource;turnSource?:Transport;decisions?:DecisionSource;replay?:SampleReplay;feed?:Feed;accounts:AccountSource;history:History;resources:Resources;details:DetailsSource;sample?:boolean}) {
   const [language,setLanguage] = useState<"es"|"en">(() => navigator.language.startsWith("es") ? "es" : "en");
   const t = catalogue[language];
   const {place,go,back,forward} = useNavigation();
@@ -196,9 +198,11 @@ export function App({terminalSource,pullSource,gitSource,reviewSource,fileSource
   },[]);
   const inspectorKey=selected && selected.id+":"+(turns?.view.data?.branch??"main");
   const panel = useInspector(main,inspectorKey);
-  const terminal=(selected?.id==="pilot-a" || selected?.id==="pilot-b") &&
+  const atlas=(selected?.id==="pilot-a" || selected?.id==="pilot-b") &&
     (!turns?.view.data || (turns.view.data.thread===selected.id && turns.view.data.branch==="main"))
-    && !panel.maximized ? rooms?.[selected.id]:undefined;
+    ? selected.id:undefined;
+  const terminal=atlas && !panel.maximized ? rooms?.[atlas]:undefined;
+  const browser=atlas && browserSource;
   const select = useCallback((next:string) => go({view:"chat", id:next}),[go]);
   const navigate = (next:Destination) => go({view:next,id:next === "chat" ? lastChat.current : next==="files" ? book?.active : undefined});
   const showProject = (name?:string) => go({view:"projects",project:name});
@@ -301,7 +305,7 @@ export function App({terminalSource,pullSource,gitSource,reviewSource,fileSource
           {(view==="pulls" || view==="issues") && pulls ? <span className="lock pr-sample" title={t.prSample}>
             <bdi>{t.prSample}</bdi><bdi>{t.decisionSample}</bdi>
           </span> : view==="git" && git ? <span className="lock">{t.gitPilot}</span> : view==="files" && book ? <span className="lock"><FileText size={13}/><span>Atlas</span></span> : classic?.button ?? <span className="lock">{feed ? <LiveDot phase={live.phase}/> : <LockKeyhole size={13}/>}<span>{controls?.view.review?.write || turns?.view.data?.write ? t.decisionSample:t.readOnly}</span></span>}
-          <Commands terminal={terminal} rows={model.stored} selected={selected?.id} open={commands} setOpen={setCommands}
+          <Commands browser={browser?panel.toggleBrowser:undefined} terminal={terminal} rows={model.stored} selected={selected?.id} open={commands} setOpen={setCommands}
             resources={items} onSearch={includeInactive} go={next=>{
               go(next);
               setQuery("");
@@ -309,6 +313,7 @@ export function App({terminalSource,pullSource,gitSource,reviewSource,fileSource
             }}/>
           {review && selected?.id==="pilot-a" && <Tool label={t.diffOpen} active={panel.child && panel.state.active==="review"}
             onClick={()=>panel.child && panel.state.active==="review" ? panel.collapse() : panel.open("review")}><FileDiff/></Tool>}
+          {browser && <BrowserToggle panel={panel}/>}
           {terminal && <TerminalTrigger book={terminal}/>}
           {selected && <Tool label={t.findMessage} active={finding} onClick={()=>setFinding(!finding)}>
             <TextSearch/>
@@ -338,6 +343,8 @@ export function App({terminalSource,pullSource,gitSource,reviewSource,fileSource
             retry={missing === "unavailable" ? ()=>tryAgain(n=>n+1) : undefined}/> :
           <Notice t={t} label={t.noThreads}/>}
         {terminal && <TerminalDrawer key={inspectorKey} book={terminal}/>}
+        {browser && atlas && panel.browser && <BrowserPanel key={inspectorKey} panel={panel} thread={atlas}
+          source={browser} documents={browserDocs}/>}
         {selected && (panel.card || panel.child) &&
           <Inspector turns={turns} controls={controls} stopDemo={turns?.stop ?? (selected.id==="pilot-a"?stopReplay:undefined)} key={inspectorKey} revision={live.tasks} row={selected} panel={panel} source={details}/>}
       </SidebarInset>
