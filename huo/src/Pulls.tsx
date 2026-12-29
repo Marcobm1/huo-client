@@ -37,17 +37,19 @@ export function OpenPull({number}:{number:number}){
     <GitPullRequest/>{t.prView}</Button>;
 }
 
-export function LinkedItems({thread}:{thread:string}){
+type LinkProps={thread:string;visible:readonly number[]};
+export function LinkedItems({thread,visible}:LinkProps){
   const space=usePulls();
-  return space && (thread==="pilot-a" || thread==="pilot-b")?<Links thread={thread}/>:null;
+  return space && (thread==="pilot-a" || thread==="pilot-b")?<Links thread={thread} visible={visible}/>:null;
 }
-function Links({thread}:{thread:string}){
+function Links({thread,visible}:LinkProps){
   const {book,go}=usePulls()!,pr=useList("pr"),issue=useList("issue"),t=useLabels();
-  const linked=[...pr.data??[],...issue.data??[]].filter(item=>item.thread===thread && item.state==="open");
+  const linked=[...pr.data??[],...issue.data??[]].filter(item=>
+    item.thread===thread && item.state==="open" && !visible.includes(item.number));
   if(pr.error || issue.error) return <Button size="xs" variant="ghost" onClick={()=>{
     void book.lists.pr.load();void book.lists.issue.load();
   }}>{t.prError} {t.retry}</Button>;
-  return linked.length?<div className="pr-linked" role="group" aria-label={t.prArea}>
+  return linked.length?<div className="pr-linked" data-thread-details-issue-list="" role="group" aria-label={t.prArea}>
     {linked.map(row=><Button variant="ghost" size="sm" key={row.number} data-linked={row.number}
       title={row.title} onClick={()=>go(destination(row.kind,row.number))}>
       {row.kind==="pr"?<GitPullRequest/>:<CircleDot/>}

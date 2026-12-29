@@ -55,7 +55,7 @@ function Metadata({icon,children}:{icon:ReactNode;children:ReactNode}) {
   return <div className={locked+" meta-row"}>{icon}<bdi className="truncate">{children}</bdi></div>;
 }
 
-function CardBody({row,data,panel,density}:{row:Row;data:Details;panel:InspectorState;
+function CardBody({row,data,panel,density,separate}:{separate:boolean;row:Row;data:Details;panel:InspectorState;
   density:"full"|"compact"|"essential"}) {
   const t = useLabels();
   const [more,setMore] = useState(false);
@@ -80,7 +80,7 @@ function CardBody({row,data,panel,density}:{row:Row;data:Details;panel:Inspector
             {rest.map(pull=><PullRow pull={pull} key={pull.number} open={panel.open}/>)}
           </div>}
         </>}
-        <LinkedItems thread={row.id}/>
+        {!separate && <LinkedItems thread={row.id} visible={more?data.pulls.map(p=>p.number):[]}/>}
         {data.added || data.removed ? <Control variant="ghost" data-view-changes="" onClick={()=>panel.open("changes")}>
           <FileDiff/><span className="flex-1 truncate">{t.changes}</span><Totals {...data}/>
         </Control> : <Metadata icon={<FileDiff/>}>{t.noChanges}</Metadata>}
@@ -195,7 +195,7 @@ export function Inspector({turns,controls,stopDemo,row,source,panel,revision}:{t
       onClick={panel.dismiss}><X/></Button></h2>}
     <ThreadDetailsCard height={inline && placement ? placement.height : Math.max(100,box.height-12)}
       measurementKey={[row.id,data?.id,data?.workers.length,box.card,t.details,inline].join(":")}>
-      {density=>data ? <CardBody data={data} row={row} panel={panel} density={density}/> : loading}
+      {density=>data ? <CardBody data={data} separate={!!separate} row={row} panel={panel} density={density}/> : loading}
     </ThreadDetailsCard>
   </aside>;
   const pane = child && (data ? <Surface data={data} turns={turns} panel={panel} parent={parent}/> :
