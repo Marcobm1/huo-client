@@ -10,6 +10,8 @@ test("portable deep links survive arbitrary project labels and a nested address"
   for (const place of [{view:"chat",id:"pilot-a"},{view:"projects"},{view:"settings",id:"shortcuts"},
       {view:"settings",id:"accounts"},{view:"settings",id:"models"},{view:"recurring"},{view:"townhall"},
       ...["team","schedules","navigation","offline","inspector","keyboard","guide","run-42"].map(id=>({view:"townhall",id})),
+      {view:"learn"},...["subjects","python","statistics","lists","copies","mean","median","review","practice",
+        "library","readings","p1","p20"].map(id=>({view:"learn",id})),
       {view:"helpers"},{view:"helpers",id:"writer-memory"},{view:"helpers",id:"reviewer-shift"},
       {view:"inbox"},{view:"inbox",id:"question"},{view:"tasks",id:"pilot-review"},{view:"files",id:"pilot-guide"},
       ...["Atlas","","Café & té / ?# %","النص"].map(project=>({view:"projects",project}))]) {
@@ -30,7 +32,8 @@ test("classic aliases map only to fixed workspace paths",()=>{
   assert.deepEqual(parse("/settings/keybindings"),{view:"settings",id:"shortcuts"});
   assert.deepEqual(parse("/files?id=pilot-guide"),{view:"files",id:"pilot-guide"});
   for (const path of ["/p/unknown/atlas","/settings/permissions","/tasks/a/delete","#//example.invalid",
-      "#helpers/reviewer?keep=1","#helpers/writer-global","#helpers/reviewer/notes","#helpers/unknown","#chat?thread=","#files/%2Foutside","#projects/%","/chat?thread=../archive","/admin","#inbox/permission?allow=1","#inbox/claim","#inbox/task/deny","/recurring/run","/townhall/start","#townhall/run-0","#townhall/run-1/delete","#townhall/schedules?run=1","#townhall?start=1","/settings/accounts/check"]) {
+      "#learn?run=1","#learn/lists?answer=1","#learn/p0","#learn/p21","#learn/p01","#learn/readings/create",
+      "#learn/unknown","#learn/%2Foutside","#helpers/reviewer?keep=1","#helpers/writer-global","#helpers/reviewer/notes","#helpers/unknown","#chat?thread=","#files/%2Foutside","#projects/%","/chat?thread=../archive","/admin","#inbox/permission?allow=1","#inbox/claim","#inbox/task/deny","/recurring/run","/townhall/start","#townhall/run-0","#townhall/run-1/delete","#townhall/schedules?run=1","#townhall?start=1","/settings/accounts/check"]) {
     assert.deepEqual(parse(path),{view:"missing"},path);
   }
 });

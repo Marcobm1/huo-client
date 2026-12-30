@@ -18,7 +18,8 @@ const available = [
   ["tasks", ListChecks, undefined], ["helpers", Bot, "Alt+H"], ["files", FileText, undefined], ["changes", FileDiff, undefined], ["git", GitBranch, undefined],
   ["pulls", GitPullRequest, undefined], ["issues", CircleDot, undefined],
   ["townhall", Users, undefined], ["recurring", CalendarClock, undefined],
-  ["reminders", AlarmClock, undefined], ["workflows", Workflow, undefined], ["settings", Settings, undefined],
+  ["reminders", AlarmClock, undefined], ["workflows", Workflow, undefined],
+  ["learn", GraduationCap, undefined], ["settings", Settings, undefined],
 ] as const;
 type View = typeof available[number][0];
 
@@ -29,7 +30,7 @@ const unavailable = [
   ["machines", Monitor], ["ranking", Trophy],
 ] as const;
 
-export function Places({view, onNavigate,inbox,helpers,automations}: {automations:boolean;helpers:boolean;inbox:boolean;view:View|"missing"; onNavigate:(view:View)=>void}) {
+export function Places({view, onNavigate,inbox,helpers,automations,learning}: {learning:boolean;automations:boolean;helpers:boolean;inbox:boolean;view:View|"missing"; onNavigate:(view:View)=>void}) {
   const t = useLabels();
   const review=useReview(),git=useGit(),pulls=usePulls();
   return <Menu>
@@ -39,7 +40,7 @@ export function Places({view, onNavigate,inbox,helpers,automations}: {automation
       Huo<ChevronDown aria-hidden="true"/>
     </MenuTrigger>
     <MenuPopup align="start" aria-label={t.places} className="places-menu">
-      {available.filter(([key])=>key==="workflows" || key==="reminders"?automations:key==="helpers"?helpers:key==="inbox"?inbox:key==="pulls" || key==="issues"?pulls:key==="git"?git:key!=="changes" || review).map(([name, Icon, shortcut]) =>
+      {available.filter(([key])=>key==="learn"?learning:key==="workflows" || key==="reminders"?automations:key==="helpers"?helpers:key==="inbox"?inbox:key==="pulls" || key==="issues"?pulls:key==="git"?git:key!=="changes" || review).map(([name, Icon, shortcut]) =>
         <MenuItem key={name} aria-keyshortcuts={shortcut} aria-current={view === name ? "page" : undefined}
           onClick={() => onNavigate(name)}>
           <Icon aria-hidden="true"/>
@@ -51,7 +52,7 @@ export function Places({view, onNavigate,inbox,helpers,automations}: {automation
       <MenuGroup>
         <MenuGroupLabel>{t.unavailablePlaces}</MenuGroupLabel>
         {!inbox && <MenuItem disabled><Inbox aria-hidden="true"/><MenuItemLabel>{t.inbox}</MenuItemLabel></MenuItem>}
-        {unavailable.filter(([key])=>key==="helpers"?!helpers:key!=="pulls" || !pulls).map(([name, Icon]) =>
+        {unavailable.filter(([key])=>key==="learn"?!learning:key==="helpers"?!helpers:key!=="pulls" || !pulls).map(([name, Icon]) =>
           <MenuItem key={name} disabled>
             <Icon aria-hidden="true"/>
             <MenuItemLabel>{t[name]}</MenuItemLabel>

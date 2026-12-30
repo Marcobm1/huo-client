@@ -29,7 +29,7 @@ function save(file, text) {
   const banner=file.endsWith(".css") ? "/* "+credit+" */" : "// "+credit;
   writeFileSync("src/source/" + file, banner+"\n"+text+"\n");
 }
-for (const file of ["ComposerSurface.tsx", "button.tsx", "threadSidebarWidth.ts"]) {
+for (const file of ["ComposerSurface.tsx", "button.tsx", "textarea.tsx", "radio-group.tsx", "threadSidebarWidth.ts"]) {
   // Neutral palette only. Omit the named theme variants and route cn to the isolated helper.
   const text = source.get(file).split("\n").filter(line => !line.includes("data-theme-id")).join("\n");
   save(file, text.replace('"~/lib/utils"', '"./cn"')
