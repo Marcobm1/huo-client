@@ -1,3 +1,4 @@
+import {sampleLearning} from "./learningWorkspace";
 import {sampleSchedules as automations} from "./scheduleWorkspace";
 import {sampleSchedules} from "./debateSchedules";
 import {sampleHelpers} from "./helperWorkspace";
@@ -144,4 +145,4 @@ const demo: History = {
     return readPage(id,signal,before);
   },
 };
-createRoot(document.getElementById("root")!).render(<ModelWorkspace source={sampleModels}><App automationSource={automations()} scheduleSource={sampleSchedules()} helperSource={sampleHelpers()} taskSource={sampleTasks()} inboxSource={sampleInbox()} projectSource={sampleProjects()} browserSource={sampleBrowser} browserDocs={browserDocs} terminalSource={sampleTerminalWorkspace()} pullSource={samplePullWorkspace()} gitSource={sampleGitWorkspace()} reviewSource={sampleReviewWorkspace()} fileSource={sampleFileWorkspace()} debateSource={sampleDebates()} turnSource={turns} decisions={sampleDecisions} replay={replay} accounts={sampleAccounts} details={sampleDetails} resources={sampleResources} history={demo} sample/></ModelWorkspace>);
+createRoot(document.getElementById("root")!).render(<ModelWorkspace source={sampleModels}><App learningSource={sampleLearning()} automationSource={automations()} scheduleSource={sampleSchedules()} helperSource={sampleHelpers()} taskSource={sampleTasks()} inboxSource={sampleInbox()} projectSource={sampleProjects()} browserSource={sampleBrowser} browserDocs={browserDocs} terminalSource={sampleTerminalWorkspace()} pullSource={samplePullWorkspace()} gitSource={sampleGitWorkspace()} reviewSource={sampleReviewWorkspace()} fileSource={sampleFileWorkspace()} debateSource={sampleDebates()} turnSource={turns} decisions={sampleDecisions} replay={replay} accounts={sampleAccounts} details={sampleDetails} resources={sampleResources} history={demo} sample/></ModelWorkspace>);
