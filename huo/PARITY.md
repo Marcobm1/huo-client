@@ -28,6 +28,8 @@ The audit itself changes neither the interface nor the release channel.
 
 File saves carry the original server build alongside the package digest.
 A pending share stays with its conversation until accepted or dismissed.
+If a retired tab cannot reload a conversation, its local editor remains
+available for recovery without fetching the old transcript or submitting.
 Only the same mobile rehearsal session and receipt ledger can resume an
 opted-in draft automatically. A new activation, session or process drops the
 pending retry and leaves the text available for manual review. The extra

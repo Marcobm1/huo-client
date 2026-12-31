@@ -44,7 +44,8 @@ import {Files} from "./Files";
 import type {FileWorkspace} from "./fileWorkspace";
 import {FileBook} from "./fileBook";
 import {OpenProjectFile} from "./RichOutput";
-import {useClassicChat} from "./ClassicChat";
+import {pendingDraft,useClassicChat} from "./ClassicChat";
+import {isStale} from "./pilotSession";
 import {AppSidebarLayout} from "./source/AppSidebarLayout";
 import {SidebarInset, SidebarTrigger, useSidebarMobile} from "./source/sidebar";
 import {brandClass, headerClass, titlebarClass} from "./source/chatCanvasLayout";
@@ -128,6 +129,14 @@ function Transcript({projects,recent,debateSource,turns,onReplayControl,controls
     return ()=>onReplayControl();
   },[liveDemo,stopDemo,onReplayControl]);
   useEffect(()=>{if (added) refreshList();},[added,refreshList]);
+  // A retired tab cannot refetch a background thread. Let the user recover
+  // its local edits without exposing old history or a submission transport.
+  if ((!page || status!=="ready") && isStale() && pendingDraft(slot)) {
+    return <div className="thread" data-chat-canvas="" inert={covered}>
+      <Notice label={t.unavailable} t={t}/>
+      <Composer row={row} slot={slot} resources={resources}/>
+    </div>;
+  }
   if (!page || status!=="ready") return <Notice loading={status==="loading"} label={t[status==="ready" ? "loading":status]} t={t}
     retry={status==="loading" ? undefined : retry}/>;
   const messages=hydrated??page.messages;
@@ -262,7 +271,7 @@ export function App({machineSource,usageSource,accessSource,learningSource,autom
     const row=stored.find(item=>item.id==="pilot-empty" && item.project==="Atlas" && item.count===0);
     if(!row || !text.trim()) return false;
     const slot=slots.get(row.id)??openSlot(row,sample,projects.initialChoice(row)??defaults.newChat);
-    if(slot.value || slot.review || slot.turns.length || slot.files.length || slot.quote || slot.draft.conflict ||
+    if(pendingDraft(slot) || slot.turns.length ||
       slot.draft.text || (slot.draft.enabled && !slot.draft.check())) return false;
     slot.value=text;
     slot.start=slot.end=text.length;

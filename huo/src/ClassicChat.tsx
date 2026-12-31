@@ -7,8 +7,12 @@ import {isStale,pilotRead,session,updateEvent} from "./pilotSession";
 import {Button} from "./source/button";
 import {Hint} from "./Controls";
 
+export function pendingDraft(slot:Slot) {
+  return !!(slot.value || slot.review || slot.quote || slot.files.length || slot.draft.conflict);
+}
+
 function hasDraft(slots:Map<string,Slot>) {
-  for(const s of slots.values()) if(s.value || s.review || s.quote || s.files.length || s.draft.conflict) return true;
+  for(const slot of slots.values()) if(pendingDraft(slot)) return true;
   return false;
 }
 
