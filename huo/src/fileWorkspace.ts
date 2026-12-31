@@ -86,7 +86,7 @@ export function createFileWorkspace():FileWorkspace|undefined {
   if(!session || isStale()) return;
   const csrf=document.querySelector<HTMLMetaElement>('meta[name="huo-files"]')?.content;
   if(!csrf || !/^[\w.-]{1,256}$/.test(csrf)) return;
-  const headers={Accept:"application/json","X-Huo-Pilot":session.digest};
+  const headers={Accept:"application/json","X-Huo-Pilot":session.digest,"X-Huo-Build":session.server};
   const policy={mode:"same-origin",credentials:"same-origin",cache:"no-store",redirect:"error",
     referrerPolicy:"no-referrer"} as const;
 

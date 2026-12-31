@@ -23,3 +23,16 @@ for individual gaps and exclusions.
 A passing probe verifies navigation to a tested view. Separate checks cover
 individual actions, permissions, production integration and visual fidelity.
 The audit itself changes neither the interface nor the release channel.
+
+## HF-42 | Recovery across versions
+
+File saves carry the original server build alongside the package digest.
+A pending share stays with its conversation until accepted or dismissed.
+Only the same mobile rehearsal session and receipt ledger can resume an
+opted-in draft automatically. A new activation, session or process drops the
+pending retry and leaves the text available for manual review. The extra
+marker grants no authority. The server still checks the session, origin,
+CSRF token and both builds.
+
+Run the Node tests and both builds. In Baton, replay the [release checks](https://github.com/Marcobm1/baton/blob/main/docs/huo-fork/release.md)
+against the sealed web package. Keep the existing app as the default.

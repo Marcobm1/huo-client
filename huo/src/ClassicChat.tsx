@@ -8,7 +8,7 @@ import {Button} from "./source/button";
 import {Hint} from "./Controls";
 
 function hasDraft(slots:Map<string,Slot>) {
-  for(const s of slots.values()) if(s.value || s.quote || s.files.length || s.draft.conflict) return true;
+  for(const s of slots.values()) if(s.value || s.review || s.quote || s.files.length || s.draft.conflict) return true;
   return false;
 }
 

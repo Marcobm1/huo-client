@@ -262,7 +262,7 @@ export function App({machineSource,usageSource,accessSource,learningSource,autom
     const row=stored.find(item=>item.id==="pilot-empty" && item.project==="Atlas" && item.count===0);
     if(!row || !text.trim()) return false;
     const slot=slots.get(row.id)??openSlot(row,sample,projects.initialChoice(row)??defaults.newChat);
-    if(slot.value || slot.turns.length || slot.files.length || slot.quote || slot.draft.conflict ||
+    if(slot.value || slot.review || slot.turns.length || slot.files.length || slot.quote || slot.draft.conflict ||
       slot.draft.text || (slot.draft.enabled && !slot.draft.check())) return false;
     slot.value=text;
     slot.start=slot.end=text.length;

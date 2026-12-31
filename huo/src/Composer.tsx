@@ -38,7 +38,7 @@ import {accepts,image,serializePrompt,type LocalTurn} from "./prompt";
 export type Slot = BufferState & {
   tail?:import("./live").Snapshot; draft:Draft; files:File[]; quote?:string; plain:boolean; older?:Message[];
   imported?:boolean; edit?:number; confirmed?:number; room?:DebateRoom; debateConfirmed?:number;
-  delivery?:Delivery; savedId?:string; turns:LocalTurn[]; choice?:Choice;
+  review?:Intake; delivery?:Delivery; savedId?:string; turns:LocalTurn[]; choice?:Choice;
 };
 
 export function openSlot(row:Row,sample:boolean,newChat:Choice):Slot {
@@ -84,7 +84,9 @@ export function Composer({debates,turns,controls,stopDemo,slot,row,last,resource
   const [restored,restore]=useState(!!draft.text && draft.text===slot.value);
   const [issue,report]=useState<"richError"|"fileLimit"|"sampleFailure"|"mediaTooLarge"|IntakeIssue>();
   const [preview,view]=useState<number>();
-  const [review,inspect]=useState<Intake>();
+  // A share has already left the worker. Protect it even before the user accepts it.
+  const review=slot.review;
+  function inspect(value?:Intake) {slot.review=value;refresh();}
   const mediaBlocked=!!slot.files.length && (active==="helper" || active==="steer");
   const [busy,setBusy]=useState(false);
   const [,render]=useState(0);
