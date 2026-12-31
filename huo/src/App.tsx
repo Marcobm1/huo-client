@@ -343,7 +343,7 @@ export function App({machineSource,usageSource,accessSource,learningSource,autom
     </SidebarTop>
     <HistoryPane query={query} setQuery={setQuery} filter={filter} setFilter={setFilter}
       model={{...model,rows:projected}} selected={selected?.id} onSelect={select}/>
-    <footer><span><LockKeyhole size={13}/>{sample ? t.offline : view==="files" && book ? t.fileSample : t.readOnly}</span>
+    <footer><span><LockKeyhole size={13}/>{sample ? t.offline : mobileEntry ? t.decisionSample : view==="files" && book ? t.fileSample : t.readOnly}</span>
       <Tool label={t.language} onClick={() => setLanguage(language === "es" ? "en" : "es")}><Globe/></Tool>
       <AppearancePanel t={t}/>
     </footer>

@@ -73,8 +73,10 @@ type Go=(next:Place)=>void;
 export function MobileMenu({go,classic,access}:{go:Go;classic?:()=>void;access:boolean}){
   const {active,status,bridge}=use(MobileContext);
   const t=useLabels();
+  const [open,setOpen]=useState(false);
+  useMobileLayer(active && open?()=>setOpen(false):undefined);
   if(!active)return null;
-  return <Menu>
+  return <Menu open={open} onOpenChange={setOpen}>
     <MenuTrigger aria-label={t.mobTitle} data-mobile-menu="" render={<Button size="icon-sm" variant="ghost-muted"/>}><Ellipsis/></MenuTrigger>
     <MenuPopup align="end" className="win-menu" aria-label={t.mobTitle}>
       <MenuGroup>
@@ -100,7 +102,7 @@ export function MobileSettings(){
       <div className="win-row"><div>{t.winUpdate}<UpdateLine status={status} legacy={t.mobLegacy}/></div>
         {status.update && ["current","failed"].includes(status.update.state) &&
           <Button size="sm" data-android-check="" variant="outline" onClick={bridge.check}>{t.winCheck}</Button>}
-      </div></>:<div className="win-row"><span>{t.mobShare}</span><span>{t.decisionSample}</span></div>}
+      </div></>:<div className="win-row"><span>{t.mobSend}</span><span>{t.decisionSample}</span></div>}
     </SettingsSection>
   </div>;
 }
@@ -150,9 +152,14 @@ export function MobileEvents({thread,go,reload}:{thread?:string;go:Go;reload:()=
 export function MobileBack({close}:{close?:()=>void}){
   const {active}=use(MobileContext);
   const {openMobile,setOpenMobile,isMobile}=useSidebar();
-  const dismiss=useRef<(()=>void)|undefined>(undefined);
-  dismiss.current=close??(isMobile && openMobile?()=>setOpenMobile(false):undefined);
-  const covered=active && !!dismiss.current;
+  useMobileLayer(active?(close??(isMobile && openMobile?()=>setOpenMobile(false):undefined)):undefined);
+  return null;
+}
+
+function useMobileLayer(close?:()=>void){
+  const dismiss=useRef(close);
+  dismiss.current=close;
+  const covered=!!close;
   useLayoutEffect(()=>{
     if(!covered)return;
     const marker=crypto.randomUUID();
@@ -164,5 +171,4 @@ export function MobileBack({close}:{close?:()=>void}){
       if(history.state?.huoLayer===marker)history.back();
     };
   },[covered]);
-  return null;
 }

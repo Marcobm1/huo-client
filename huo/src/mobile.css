@@ -4,7 +4,7 @@
 .mob-line svg { width:.95rem; height:.95rem; flex:none; }
 .mob-line bdi { min-width:0; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .mob-line button { flex:none; }
-.mob-outbox { flex-wrap:wrap; border-radius:.75rem; margin-bottom:.375rem; }
+.mob-outbox { pointer-events:auto; flex-wrap:wrap; border-radius:.75rem; margin-bottom:.375rem; }
 .mob-outbox span { flex:1 1 11rem; overflow-wrap:anywhere; }
 .mob-outbox [data-keep] { margin-left:auto; }
 [data-mobile-send] { flex:none; }

@@ -71,6 +71,7 @@ export function Composer({debates,turns,controls,stopDemo,slot,row,last,resource
   const {draft}=slot;
   const mobile=mobileEntry && mobileChat(row.id);
   const {active:available,ack}=use(MobileContext);
+  const placeholder=mobile && available && commit?t.draft+" · "+t.decisionSample:t.draft;
   const delivery=useRef<AbortController|undefined>(undefined);
   const [proposal,propose]=useState<Review>();
   const [active,choose]=useState<Route>("normal");
@@ -455,10 +456,10 @@ export function Composer({debates,turns,controls,stopDemo,slot,row,last,resource
               }}><X/></Tool>
             </div>)}
           </div>}
-          {plain ? <textarea data-workspace-focus-default="" ref={field} rows={2} placeholder={t.draft}
+          {plain ? <textarea data-workspace-focus-default="" ref={field} rows={2} placeholder={placeholder}
             aria-label={t.draft} dir="auto" value={slot.value} spellCheck={false} autoComplete="off"
             onChange={event=>change(event.currentTarget.value)}/> :
-            <div className="draft-editor" ref={host} data-placeholder={slot.value ? undefined : t.draft}
+            <div className="draft-editor" ref={host} data-placeholder={slot.value ? undefined : placeholder}
               onClick={event=>{if (event.target===host.current) focus();}}/>}
           <ComposerAttachInput ref={input} onPickFiles={add}/>
           <div className="tools">
