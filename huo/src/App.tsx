@@ -1,4 +1,6 @@
 import {AccessBook} from "./SettingsAccess";
+import {mobileChat,mobileEntry} from "./mobileSession";
+import {MobileMenu,MobileEvents,MobileBack} from "./Mobile";
 import {WindowsMenu,WindowsWarning} from "./Windows";
 import {MachineBook,Machines} from "./Machines";
 import type {MachineSource} from "./machineWorkspace";
@@ -143,7 +145,7 @@ function Transcript({projects,recent,debateSource,turns,onReplayControl,controls
       live={live} debates={debates?.state.board?.runs.length ? <DebateCards controls={debates}/> : undefined} tools={tools} closeTools={closeTools}/>
     <Composer debates={debates} turns={turns} controls={controls} stopDemo={liveDemo ? stopDemo:undefined}
       row={row} slot={slot} resources={resources} last={slot.turns.at(-1)??messages.at(-1)}
-      commit={sample && (!turns || turns.view.data===null) && !controls?.view.review?.busy && (!replay || replay.available || replay.added) ? turn=>{
+      commit={(sample || (mobileEntry && mobileChat(row.id))) && (!turns || turns.view.data===null) && !controls?.view.review?.busy && (!replay || replay.available || replay.added) ? turn=>{
         slot.savedId=row.id;
         slot.turns=[...slot.turns,turn];
         committed();
@@ -354,6 +356,7 @@ export function App({machineSource,usageSource,accessSource,learningSource,autom
     <ReviewContext value={review}>
     <AppSidebarLayout sidebar={sidebar}>
       <WorkspaceFocus/>
+      <MobileBack close={commands?()=>setCommands(false):panel.child && panel.sheet || panel.card && !panel.inline ? panel.dismiss:finding?closeTools:undefined}/>
       <FrameKeys helpers={!!helpers} inbox={!!inbox} onNavigate={navigate}/>
       <SidebarInset data-chat-column="" ref={main} style={{paddingRight:panel.inset}} onKeyDown={event=>{
         if (selected && (event.ctrlKey || event.metaKey) && event.key.toLowerCase()==="f" &&
@@ -396,9 +399,11 @@ export function App({machineSource,usageSource,accessSource,learningSource,autom
             onClick={panel.togglePanel} active={panel.child}><PanelsTopLeft/></Tool>}
           {view === "chat" && <Tool label={t.details} disabled={!selected} active={panel.card}
             onClick={panel.toggleDetails}><PanelRight/></Tool>}
+          <MobileMenu go={go} classic={classic?.open} access={!!access}/>
           <WindowsMenu thread={selected?.id} go={go} classic={classic?.open}/>
         </header>
         <WindowsWarning/>
+        <MobileEvents thread={selected?.id} go={go} reload={model.retry}/>
         {classic?.notice}
         {inbox && <InboxAlert book={inbox} go={go}/>}
         {view==="machines" && machines ? <Machines book={machines} id={id} go={go}/> :

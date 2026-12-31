@@ -20,6 +20,11 @@ export class Draft {
     this.update("open");
   }
 
+  savedAt():number|undefined {
+    if(!this.enabled || !this.observed || this.conflict || this.error)return;
+    return JSON.parse(this.observed).at;
+  }
+
   check() {
     return this.update("check");
   }

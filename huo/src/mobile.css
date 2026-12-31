@@ -1,0 +1,17 @@
+[data-mobile-menu] { flex:none; }
+.mob-line { display:flex; align-items:center; gap:.5rem; padding:.375rem .75rem; min-width:0;
+  color:var(--muted-foreground); background:var(--muted); font-size:.8125rem; line-height:1.4; }
+.mob-line svg { width:.95rem; height:.95rem; flex:none; }
+.mob-line bdi { min-width:0; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.mob-line button { flex:none; }
+.mob-outbox { flex-wrap:wrap; border-radius:.75rem; margin-bottom:.375rem; }
+.mob-outbox span { flex:1 1 11rem; overflow-wrap:anywhere; }
+.mob-outbox [data-keep] { margin-left:auto; }
+[data-mobile-send] { flex:none; }
+@media (max-width:767px) {
+  header:has([data-mobile-menu]) [data-classic-chat] { display:none; }
+  header:has([data-mobile-menu]) { gap:0; }
+}
+@media (pointer:coarse) {
+  .mob-line button { min-height:44px; }
+}

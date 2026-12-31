@@ -1,3 +1,4 @@
+import {hex} from "./shellColor";
 import {useEffect,useRef,useState,type ReactNode} from "react";
 import {isStale,session,updateEvent} from "./pilotSession";
 import {connectWindows,type WindowsPort,type WindowsState} from "./windowsBridge";
@@ -12,19 +13,6 @@ function discover(){
     !document.querySelector('meta[name="huo-windows"][content="1"]'))return;
   const port=(window as Window & {HuoShell?:WindowsPort}).HuoShell;
   if(typeof port?.postMessage==="function" && typeof port.addEventListener==="function")return port;
-}
-
-// Chromium may serialize a token as oklch or color(srgb ...). Sample that
-// one CSS color into sRGB for the shell's #rrggbb contract.
-function hex(css:string){
-  const pixel=document.createElement("canvas");
-  pixel.width=pixel.height=1;
-  const ctx=pixel.getContext("2d");
-  if(!ctx || !CSS.supports("color",css))return;
-  ctx.fillStyle=css;
-  ctx.fillRect(0,0,1,1);
-  const [r,g,b,a]=ctx.getImageData(0,0,1,1).data;
-  if(a===255)return "#"+[r,g,b].map(n=>n.toString(16).padStart(2,"0")).join("");
 }
 
 export function WindowsHost({children}:{children:ReactNode}){

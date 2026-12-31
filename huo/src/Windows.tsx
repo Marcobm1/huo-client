@@ -16,12 +16,12 @@ const labels={
   ready:"winReady",installing:"winInstalling",failed:"winFailed",off:"winOff",
 } as const;
 
-function UpdateLine({status}:{status:WindowsState}){
+export function UpdateLine({status,legacy}:{status:WindowsState;legacy?:string}){
   const t=useLabels();
   const update=status.update;
   return <span className="win-update" data-state={update?.state??"legacy"}>
     {update?.state==="current"?<CheckCircle2/>:<RefreshCw/>}
-    <span>{update?t[labels[update.state]]:t.winLegacy}</span>
+    <span>{update?t[labels[update.state]]:legacy??t.winLegacy}</span>
     {update?.state==="downloading"?<bdi>{update.percent}%</bdi>:update?.version && <bdi>{update.version}</bdi>}
   </span>;
 }
