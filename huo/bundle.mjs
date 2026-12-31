@@ -43,7 +43,7 @@ const retained = result.metafile.outputs["dist/assets/client.js"].inputs;
 assert(retained["node_modules/@legendapp/list/react.mjs"]?.bytesInOutput > 0);
 for (const file of ["FileBrowserPanel.tsx","FileBreadcrumbs.tsx","filePath.ts","FileExplorerPane.tsx","useResizableWidth.ts","RightPanelResizeHandle.tsx","useStableCallback.ts",
   "attachmentPreview.ts","VoiceInputPill.tsx","TurnActions.tsx","ComposerPendingApprovalActions.tsx","ComposerPendingUserInputPanel.tsx","ProposedPlanCard.tsx","ComposerPrimaryActions.tsx","ComposerBanner.tsx","badge.tsx","checkbox.tsx",
-  "ProviderInstanceRow.tsx","ProviderAuthenticationSection.tsx","ProviderSetupSection.tsx","settingsLayout.tsx","UsageLimits.tsx","ConnectionStatusDot.tsx","ProviderSettingsPanel.tsx","SettingsGroup.tsx","ProviderInstanceDetail.tsx",
+  "ProviderInstanceRow.tsx","ProviderAuthenticationSection.tsx","ProviderSetupSection.tsx","settingsLayout.tsx","UsageLimits.tsx","UsageProviderChart.tsx","UsageShareBar.tsx","table.tsx","ConnectionStatusDot.tsx","ProviderSettingsPanel.tsx","SettingsGroup.tsx","ProviderInstanceDetail.tsx",
   "ComposerModelEffort.tsx","ModelListRow.tsx","ModelPickerContent.tsx","ModelPickerSidebar.tsx","ProviderModelPicker.tsx","modelPickerKeys.ts","combobox.tsx",
   "ComposerPromptEditorTiptap.tsx","ComposerAttachmentStrip.tsx","richTextDoc.ts","markdownSource.ts","richText.ts","undoGrouping.ts","codeBlock.ts",
   "WorkLog.tsx","workLogLayout.ts","MarkdownCodeBlock.tsx","MarkdownCodeBlock.logic.ts","syntaxTokens.ts","markdownStyles.ts",

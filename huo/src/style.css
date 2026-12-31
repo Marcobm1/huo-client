@@ -9,6 +9,8 @@
 @import "./helpers.css";
 @import "./debateHall.css";
 @import "./automations.css";
+@import "./usage.css";
+@source "./Usage*.tsx";
 @import "./learn.css";
 @source "./Learn*.tsx";
 @source "./Automations.tsx";
