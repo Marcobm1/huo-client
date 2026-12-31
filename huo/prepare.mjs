@@ -35,6 +35,8 @@ for (const file of ["ComposerSurface.tsx", "button.tsx", "textarea.tsx", "radio-
   save(file, text.replace('"~/lib/utils"', '"./cn"')
     .replace('"chat_thread_sidebar_width"', '"huo-client:sidebar-width:v1"'));
 }
+import {prepareMachines} from "./prepareMachines.mjs";
+prepareMachines(source,save);
 import {prepareUsage} from "./prepareUsage.mjs";
 prepareUsage(source,save);
 import {prepareSettings} from "./prepareSettings.mjs";

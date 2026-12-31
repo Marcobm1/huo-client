@@ -22,7 +22,7 @@ const available = [
   ["townhall", Users, undefined], ["recurring", CalendarClock, undefined],
   ["reminders", AlarmClock, undefined], ["workflows", Workflow, undefined],
   ["learn", GraduationCap, undefined], ["quotas", ChartNoAxesColumn, undefined],
-  ["models", Cpu, undefined], ["ranking", Trophy, undefined], ["settings", Settings, "settings"],
+  ["models", Cpu, undefined], ["ranking", Trophy, undefined], ["machines", Monitor, undefined], ["settings", Settings, "settings"],
 ] as const;
 type View = typeof available[number][0];
 
@@ -33,7 +33,7 @@ const unavailable = [
   ["machines", Monitor], ["ranking", Trophy],
 ] as const;
 
-export function Places({view, onNavigate,inbox,helpers,automations,learning,usage}: {usage:boolean;learning:boolean;automations:boolean;helpers:boolean;inbox:boolean;view:View|"missing"; onNavigate:(view:View)=>void}) {
+export function Places({view, onNavigate,inbox,helpers,automations,learning,machines,usage}: {machines:boolean;usage:boolean;learning:boolean;automations:boolean;helpers:boolean;inbox:boolean;view:View|"missing"; onNavigate:(view:View)=>void}) {
   const t = useLabels();
   const {value:keys}=useBindings();
   const review=useReview(),git=useGit(),pulls=usePulls();
@@ -44,7 +44,7 @@ export function Places({view, onNavigate,inbox,helpers,automations,learning,usag
       Huo<ChevronDown aria-hidden="true"/>
     </MenuTrigger>
     <MenuPopup align="start" aria-label={t.places} className="places-menu">
-      {available.filter(([key])=>key==="quotas" || key==="models" || key==="ranking"?usage:key==="learn"?learning:key==="workflows" || key==="reminders"?automations:key==="helpers"?helpers:key==="inbox"?inbox:key==="pulls" || key==="issues"?pulls:key==="git"?git:key!=="changes" || review).map(([name, Icon, shortcut]) =>
+      {available.filter(([key])=>key==="machines"?machines:key==="quotas" || key==="models" || key==="ranking"?usage:key==="learn"?learning:key==="workflows" || key==="reminders"?automations:key==="helpers"?helpers:key==="inbox"?inbox:key==="pulls" || key==="issues"?pulls:key==="git"?git:key!=="changes" || review).map(([name, Icon, shortcut]) =>
         <MenuItem key={name} aria-keyshortcuts={shortcut && ariaShortcut(keys[shortcut])} aria-current={view === name ? "page" : undefined}
           onClick={() => onNavigate(name)}>
           <Icon aria-hidden="true"/>
@@ -52,16 +52,17 @@ export function Places({view, onNavigate,inbox,helpers,automations,learning,usag
           {view === name && <Check aria-hidden="true"/>}
           {shortcut && <MenuShortcut aria-hidden="true">{keys[shortcut]}</MenuShortcut>}
         </MenuItem>)}
+      {(!inbox || !helpers || !pulls || !learning || !usage || !machines) && <>
       <MenuSeparator/>
       <MenuGroup>
         <MenuGroupLabel>{t.unavailablePlaces}</MenuGroupLabel>
         {!inbox && <MenuItem disabled><Inbox aria-hidden="true"/><MenuItemLabel>{t.inbox}</MenuItemLabel></MenuItem>}
-        {unavailable.filter(([key])=>key==="quotas" || key==="ranking"?!usage:key==="learn"?!learning:key==="helpers"?!helpers:key!=="pulls" || !pulls).map(([name, Icon]) =>
+        {unavailable.filter(([key])=>key==="machines"?!machines:key==="quotas" || key==="ranking"?!usage:key==="learn"?!learning:key==="helpers"?!helpers:key!=="pulls" || !pulls).map(([name, Icon]) =>
           <MenuItem key={name} disabled>
             <Icon aria-hidden="true"/>
             <MenuItemLabel>{t[name]}</MenuItemLabel>
           </MenuItem>)}
-      </MenuGroup>
+      </MenuGroup></>}
     </MenuPopup>
   </Menu>;
 }

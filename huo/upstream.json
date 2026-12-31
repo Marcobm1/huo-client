@@ -194,6 +194,11 @@
     "apps/web/src/components/ui/switch.tsx": "98dbd32e51f3b887924b1031e423c446675083c173dc7edb6d7d549e65e0d375",
     "apps/web/src/components/chat/ThreadAutomationsPanel.tsx": "7f41ae4811eca957aff8bb3bf6f011a7d96aa8f10c660a31b210cd856a2c14f9",
     "apps/web/src/components/usage/UsageProviderChart.tsx": "9472d44062f36b5c991817e77445955e73af5036eb95a0d451f1a3c192d1a06e",
-    "apps/web/src/components/usage/UsageShareBar.tsx": "ba8a3c883a70bb74ab2f25639fd3fb00ec209197f974385ebdf103897a98f264"
+    "apps/web/src/components/usage/UsageShareBar.tsx": "ba8a3c883a70bb74ab2f25639fd3fb00ec209197f974385ebdf103897a98f264",
+    "apps/web/src/components/settings/DiagnosticsSettings.tsx": "818b4bb7d07d3776398bc53f2299a3051940bac420876640aa86f33ee2cf0fac",
+    "apps/web/src/components/settings/ResourceTelemetryDiagnostics.tsx": "16b742256abfbb7159d566fef8cc3b79ad41574bb0ee52eb80367eddd78c60ad",
+    "apps/web/src/components/settings/ResourceTelemetryDiagnostics.logic.ts": "aa55ab663124bea463b2ac45d0a251f000d66097ac369be233b08df375b5db88",
+    "apps/web/src/components/settings/StorageSettings.tsx": "185d2dcd46c26d253697e27d1ebc6ef6ff82bfb28411771a134c2913f3a4f85a",
+    "apps/web/src/components/settings/ToolsSettingsPanel.tsx": "1713b6c7199c83b5feda74bc3ae55a1c8497fedf83b33435811bd8b017c93113"
   }
 }

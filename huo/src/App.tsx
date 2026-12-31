@@ -1,4 +1,6 @@
 import {AccessBook} from "./SettingsAccess";
+import {MachineBook,Machines} from "./Machines";
+import type {MachineSource} from "./machineWorkspace";
 import {UsageBook,UsagePage} from "./Usage";
 import type {UsageSource} from "./usageWorkspace";
 import type {AccessSource} from "./accessWorkspace";
@@ -148,8 +150,8 @@ function Transcript({projects,recent,debateSource,turns,onReplayControl,controls
   </div>;
 }
 
-function SidebarTop({view,onNavigate,children,inbox,helpers,automations,learning,usage}: {
-  usage:boolean;learning:boolean;
+function SidebarTop({view,onNavigate,children,inbox,helpers,automations,learning,machines,usage}: {
+  machines:boolean;usage:boolean;learning:boolean;
   automations:boolean;
   helpers:boolean;
   inbox?:InboxBook;
@@ -159,13 +161,13 @@ function SidebarTop({view,onNavigate,children,inbox,helpers,automations,learning
   const {isMobile,setOpenMobile} = useSidebarMobile();
   return <div className={brandClass+" brand drag-region"}>
     {isMobile && <SidebarTrigger aria-label={t.close}/>}
-    <Places usage={usage} learning={learning} automations={automations} helpers={helpers} inbox={!!inbox} view={view} onNavigate={next=>{onNavigate(next);setOpenMobile(false);}}/>
+    <Places machines={machines} usage={usage} learning={learning} automations={automations} helpers={helpers} inbox={!!inbox} view={view} onNavigate={next=>{onNavigate(next);setOpenMobile(false);}}/>
     {children}
     {inbox && <InboxBadge book={inbox} active={view==="inbox"} open={()=>{onNavigate("inbox");setOpenMobile(false);}}/>}
   </div>;
 }
 
-export function App({usageSource,accessSource,learningSource,automationSource,scheduleSource,helperSource,taskSource,inboxSource,projectSource,browserSource,browserDocs,terminalSource,pullSource,gitSource,reviewSource,fileSource,debateSource,turnSource,decisions,replay,feed:source,accounts,history, resources, details, sample = false}: {usageSource?:UsageSource;accessSource?:AccessSource;learningSource?:LearningSource;automationSource?:AutomationSource;scheduleSource?:ScheduleSource;helperSource?:HelperWorkspace;taskSource?:TaskWorkspace;inboxSource?:InboxWorkspace;projectSource?:ProjectWorkspace;browserSource?:BrowserWorkspace;browserDocs?:Record<BrowserRequest["url"],string>;terminalSource?:TerminalWorkspace;pullSource?:PullWorkspace;gitSource?:GitWorkspace;reviewSource?:ReviewWorkspace;fileSource?:FileWorkspace;debateSource?:DebateSource;turnSource?:Transport;decisions?:DecisionSource;replay?:SampleReplay;feed?:Feed;accounts:AccountSource;history:History;resources:Resources;details:DetailsSource;sample?:boolean}) {
+export function App({machineSource,usageSource,accessSource,learningSource,automationSource,scheduleSource,helperSource,taskSource,inboxSource,projectSource,browserSource,browserDocs,terminalSource,pullSource,gitSource,reviewSource,fileSource,debateSource,turnSource,decisions,replay,feed:source,accounts,history, resources, details, sample = false}: {machineSource?:MachineSource;usageSource?:UsageSource;accessSource?:AccessSource;learningSource?:LearningSource;automationSource?:AutomationSource;scheduleSource?:ScheduleSource;helperSource?:HelperWorkspace;taskSource?:TaskWorkspace;inboxSource?:InboxWorkspace;projectSource?:ProjectWorkspace;browserSource?:BrowserWorkspace;browserDocs?:Record<BrowserRequest["url"],string>;terminalSource?:TerminalWorkspace;pullSource?:PullWorkspace;gitSource?:GitWorkspace;reviewSource?:ReviewWorkspace;fileSource?:FileWorkspace;debateSource?:DebateSource;turnSource?:Transport;decisions?:DecisionSource;replay?:SampleReplay;feed?:Feed;accounts:AccountSource;history:History;resources:Resources;details:DetailsSource;sample?:boolean}) {
   const [language,setLanguage] = useState<"es"|"en">(() => navigator.language.startsWith("es") ? "es" : "en");
   const t = catalogue[language];
   const {place,go,back,forward} = useNavigation();
@@ -178,6 +180,8 @@ export function App({usageSource,accessSource,learningSource,automationSource,sc
   const feed=model.live ? source : undefined;
   const live=useWorkspace(feed,model.retry);
   const {defaults}=useModels();
+  const [machines]=useState(()=>machineSource && new MachineBook(machineSource));
+  useEffect(()=>machines?.start(),[machines]);
   const [usage]=useState(()=>usageSource && new UsageBook(usageSource));
   useEffect(()=>usage?.start(),[usage]);
   const report=view==="quotas" || view==="ranking" || view==="models";
@@ -221,8 +225,8 @@ export function App({usageSource,accessSource,learningSource,automationSource,sc
     "pilot-a":new TerminalBook("pilot-a",terminalSource),
     "pilot-b":new TerminalBook("pilot-b",terminalSource),
   }:undefined);
-  const localWork=useMemo(()=>!usage && !access && !learning && !automations && !schedules && !helpers && !tasks && !review && !git && !pulls && !rooms ? book?.pending :
-    ()=>!!usage?.pending() || !!access?.pending() || !!learning?.pending() || !!automations?.pending() || !!schedules?.pending() || !!helpers?.pending() || !!tasks?.pending() || !!rooms?.["pilot-a"].pending() || !!rooms?.["pilot-b"].pending() || !!pulls?.pending() || !!git?.pending() || !!review?.pending() || !!book?.pending(),[usage,access,learning,automations,schedules,helpers,tasks,rooms,pulls,git,review,book]);
+  const localWork=useMemo(()=>!machines && !usage && !access && !learning && !automations && !schedules && !helpers && !tasks && !review && !git && !pulls && !rooms ? book?.pending :
+    ()=>!!machines?.pending() || !!usage?.pending() || !!access?.pending() || !!learning?.pending() || !!automations?.pending() || !!schedules?.pending() || !!helpers?.pending() || !!tasks?.pending() || !!rooms?.["pilot-a"].pending() || !!rooms?.["pilot-b"].pending() || !!pulls?.pending() || !!git?.pending() || !!review?.pending() || !!book?.pending(),[machines,usage,access,learning,automations,schedules,helpers,tasks,rooms,pulls,git,review,book]);
   const classic=useClassicChat(selected?.id,slots,t,localWork);
   const openFile=useCallback((path:string,line:number)=>{
     if(!book) return;
@@ -305,6 +309,7 @@ export function App({usageSource,accessSource,learningSource,automationSource,sc
   const title = view === "projects" ? (project === undefined ? t.projects : project || t.unknown) :
     view === "chat" ? selected?.title || t.conversations :
     (view==="pulls" || view==="issues") && pulls ? t[view] :
+    view==="machines" && machines ? t.machines :
     report && usage ? (view==="quotas"?t.usUsage:t[view]) :
     view === "learn" && learning ? t.learn :
     view === "helpers" && helpers ? t.helpers :
@@ -327,7 +332,7 @@ export function App({usageSource,accessSource,learningSource,automationSource,sc
 
   useLayoutEffect(() => {document.documentElement.lang = language;}, [language]);
   const sidebar = <>
-    <SidebarTop usage={!!usage} learning={!!learning} automations={!!automations} helpers={!!helpers} inbox={inbox} view={view} onNavigate={navigate}>
+    <SidebarTop machines={!!machines} usage={!!usage} learning={!!learning} automations={!!automations} helpers={!!helpers} inbox={inbox} view={view} onNavigate={navigate}>
       <div className="steps">
         <Tool label={t.back} disabled={!back} onClick={()=>back?.()}><ArrowLeft/></Tool>
         <Tool label={t.forward} disabled={!forward} onClick={()=>forward?.()}><ArrowRight/></Tool>
@@ -370,10 +375,10 @@ export function App({usageSource,accessSource,learningSource,automationSource,sc
           <Crumbs chat={view === "chat"} title={title} parent={parent} onParent={onParent}/>
           {view==="projects" && <AccountLink/>}
           {view==="settings" && (id==="window" || id==="shortcuts" || !id) && !classic?.button ? <span className="lock">{t.stCurrent}</span> :
-          report && usage || view==="settings" && access && id==="access" || view==="learn" && learning || automated && automations || view==="townhall" && (sample || schedules || inbox || model.debates) || view==="helpers" && helpers || view==="inbox" && inbox || view==="tasks" && tasks ? <span className="lock">{t.decisionSample}</span> : (view==="pulls" || view==="issues") && pulls ? <span className="lock pr-sample" title={t.prSample}>
+          view==="machines" && machines || report && usage || view==="settings" && access && id==="access" || view==="learn" && learning || automated && automations || view==="townhall" && (sample || schedules || inbox || model.debates) || view==="helpers" && helpers || view==="inbox" && inbox || view==="tasks" && tasks ? <span className="lock">{t.decisionSample}</span> : (view==="pulls" || view==="issues") && pulls ? <span className="lock pr-sample" title={t.prSample}>
             <bdi>{t.prSample}</bdi><bdi>{t.decisionSample}</bdi>
           </span> : view==="git" && git ? <span className="lock">{t.gitPilot}</span> : view==="files" && book ? <span className="lock"><FileText size={13}/><span>Atlas</span></span> : classic?.button ?? <span className="lock">{feed ? <LiveDot phase={live.phase}/> : <LockKeyhole size={13}/>}<span>{controls?.view.review?.write || turns?.view.data?.write ? t.decisionSample:t.readOnly}</span></span>}
-          <Commands usage={!!usage} access={!!access} learning={!!learning} automations={!!automations} helpers={!!helpers} inbox={!!inbox} browser={browser?panel.toggleBrowser:undefined} terminal={terminal} rows={model.stored} selected={selected?.id} open={commands} setOpen={setCommands}
+          <Commands machines={!!machines} usage={!!usage} access={!!access} learning={!!learning} automations={!!automations} helpers={!!helpers} inbox={!!inbox} browser={browser?panel.toggleBrowser:undefined} terminal={terminal} rows={model.stored} selected={selected?.id} open={commands} setOpen={setCommands}
             resources={items} onSearch={includeInactive} go={next=>{
               go(next);
               setQuery("");
@@ -393,7 +398,8 @@ export function App({usageSource,accessSource,learningSource,automationSource,sc
         </header>
         {classic?.notice}
         {inbox && <InboxAlert book={inbox} go={go}/>}
-        {report && usage ? <UsagePage book={usage} view={view} go={go}/> :
+        {view==="machines" && machines ? <Machines book={machines} id={id} go={go}/> :
+          report && usage ? <UsagePage book={usage} view={view} go={go}/> :
           view==="learn" && learning ? <Learn book={learning} id={id} go={go}/> :
           automated && automations ? <Automations key={view} book={automations} view={view} go={go} language={language}/> :
           view==="helpers" && helpers ? <Helpers book={helpers} inbox={inbox} id={id} go={go} rows={model.stored}/> :

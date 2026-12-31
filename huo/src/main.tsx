@@ -1,3 +1,4 @@
+import {pilotMachines} from "./machineWorkspace";
 import {pilotUsage} from "./usageWorkspace";
 import {createAccess} from "./accessWorkspace";
 import {createLearning} from "./learningWorkspace";
@@ -26,4 +27,4 @@ import {App} from "./App";
 import {networkFeed} from "./networkFeed";
 import {history} from "./adapter";
 
-createRoot(document.getElementById("root")!).render(<ModelWorkspace source={models}><App usageSource={pilotUsage()} accessSource={createAccess()} learningSource={createLearning()} automationSource={automations()} scheduleSource={createSchedules()} helperSource={createHelperWorkspace()} taskSource={createTaskWorkspace()} inboxSource={createInboxWorkspace()} projectSource={signedProjects()} browserSource={browserWorkspace()} terminalSource={createTerminalWorkspace()} pullSource={createPullWorkspace()} gitSource={createGitWorkspace()} reviewSource={createReviewWorkspace()} fileSource={createFileWorkspace()} debateSource={debateApi} turnSource={turnApi} decisions={decisionApi} feed={networkFeed} accounts={accounts} details={details} resources={resources} history={history} /></ModelWorkspace>);
+createRoot(document.getElementById("root")!).render(<ModelWorkspace source={models}><App machineSource={pilotMachines()} usageSource={pilotUsage()} accessSource={createAccess()} learningSource={createLearning()} automationSource={automations()} scheduleSource={createSchedules()} helperSource={createHelperWorkspace()} taskSource={createTaskWorkspace()} inboxSource={createInboxWorkspace()} projectSource={signedProjects()} browserSource={browserWorkspace()} terminalSource={createTerminalWorkspace()} pullSource={createPullWorkspace()} gitSource={createGitWorkspace()} reviewSource={createReviewWorkspace()} fileSource={createFileWorkspace()} debateSource={debateApi} turnSource={turnApi} decisions={decisionApi} feed={networkFeed} accounts={accounts} details={details} resources={resources} history={history} /></ModelWorkspace>);
