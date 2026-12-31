@@ -45,8 +45,9 @@ export function useClassicChat(id:string|undefined,slots:Map<string,Slot>,t:type
       window.open(path,"_blank","noopener,noreferrer");
     } else location.assign(path);
   }
+  const open=()=>visit("/chat"+(thread?"?thread="+thread:""));
   const button=<Hint label={t.openClassic}>
-      <Button data-classic-chat="" variant="ghost" size="sm" onClick={()=>visit("/chat"+(thread?"?thread="+thread:""))}>
+      <Button data-classic-chat="" variant="ghost" size="sm" onClick={open}>
         <ArrowUpRight/><span className="classic-label">{t.classicChat}</span>
       </Button>
     </Hint>;
@@ -59,5 +60,5 @@ export function useClassicChat(id:string|undefined,slots:Map<string,Slot>,t:type
       }}><RotateCcw/>{t.reopen}</Button>}
       {protectedDraft && <Button size="sm" variant="ghost" onClick={()=>protect(false)}>{t.close}</Button>}
     </div>;
-  return {button,notice};
+  return {button,notice,open};
 }

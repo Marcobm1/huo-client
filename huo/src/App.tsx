@@ -1,4 +1,5 @@
 import {AccessBook} from "./SettingsAccess";
+import {WindowsMenu,WindowsWarning} from "./Windows";
 import {MachineBook,Machines} from "./Machines";
 import type {MachineSource} from "./machineWorkspace";
 import {UsageBook,UsagePage} from "./Usage";
@@ -395,7 +396,9 @@ export function App({machineSource,usageSource,accessSource,learningSource,autom
             onClick={panel.togglePanel} active={panel.child}><PanelsTopLeft/></Tool>}
           {view === "chat" && <Tool label={t.details} disabled={!selected} active={panel.card}
             onClick={panel.toggleDetails}><PanelRight/></Tool>}
+          <WindowsMenu thread={selected?.id} go={go} classic={classic?.open}/>
         </header>
+        <WindowsWarning/>
         {classic?.notice}
         {inbox && <InboxAlert book={inbox} go={go}/>}
         {view==="machines" && machines ? <Machines book={machines} id={id} go={go}/> :
