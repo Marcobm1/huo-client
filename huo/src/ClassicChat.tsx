@@ -44,6 +44,10 @@ export function useClassicChat(id:string|undefined,slots:Map<string,Slot>,t:type
     if(hasDraft(slots) || filesPending?.()) {
       protect(true);
       window.open(path,"_blank","noopener,noreferrer");
+    } else if(mobileEntry && history.state?.huoLayer){
+      // Consume the menu entry so closing the popup cannot cancel this navigation.
+      history.replaceState({...history.state,huoLayer:undefined},"");
+      location.replace(path);
     } else location.assign(path);
   }
   const open=()=>visit("/chat"+(thread?"?thread="+thread+(mobileEntry?"&classic=1":""):""));

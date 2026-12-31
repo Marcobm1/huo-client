@@ -93,6 +93,15 @@ export function MobileMenu({go,classic,access}:{go:Go;classic?:()=>void;access:b
 export function MobileSettings(){
   const {active,status,bridge}=use(MobileContext);
   const t=useLabels();
+  const [sharing,setSharing]=useState(false);
+  useEffect(()=>{
+    if(!active || bridge || !navigator.serviceWorker)return;
+    const sw=navigator.serviceWorker;
+    const changed=()=>setSharing(!!sw.controller);
+    sw.addEventListener("controllerchange",changed);
+    changed();
+    return ()=>sw.removeEventListener("controllerchange",changed);
+  },[active,bridge]);
   if(!active)return null;
   return <div data-pref="mobile" className="win-panel">
     <SettingsSection title={status?t.mobNative:t.mobWeb} icon={<Smartphone/>} description={status?t.mobNativeDesc:t.mobWebDesc}>
@@ -102,7 +111,7 @@ export function MobileSettings(){
       <div className="win-row"><div>{t.winUpdate}<UpdateLine status={status} legacy={t.mobLegacy}/></div>
         {status.update && ["current","failed"].includes(status.update.state) &&
           <Button size="sm" data-android-check="" variant="outline" onClick={bridge.check}>{t.winCheck}</Button>}
-      </div></>:<div className="win-row"><span>{t.mobSend}</span><span>{t.decisionSample}</span></div>}
+      </div></>:<div className="win-row"><span>{t.mobShare}</span><span>{sharing?t.mobReady:t.mobWorkerError}</span></div>}
     </SettingsSection>
   </div>;
 }
