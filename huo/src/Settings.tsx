@@ -1,3 +1,4 @@
+import {MobileContext,MobileSettings} from "./Mobile";
 import {WindowsContext,WindowsSettings} from "./Windows";
 import {use,useLayoutEffect,useRef,useState,useSyncExternalStore} from "react";
 import {Cpu,Keyboard,Monitor,Palette,Plug,Search,Smartphone,X} from "lucide-react";
@@ -57,12 +58,13 @@ const sections=[
 type Key=keyof typeof catalogue.en;
 type Section=(typeof sections)[number][0];
 
-function indexFor({inbox,helpers,access}:SettingsProps,mobile:boolean,windows:boolean){
+function indexFor({inbox,helpers,access}:SettingsProps,mobile:boolean,windows:boolean,phone:boolean){
   const items:SettingsSearchItem[]=[];
   function entry(to:Section,id:string,title:Key,...searchTerms:Key[]){
     const section=sections.find(([key])=>key===to)![1];
     items.push({id,title,to,section,searchTerms});
   }
+  if(phone)entry("window","mobile","mobTitle","mobAccess","mobOptions","mobNative","mobWeb");
   if(windows)entry("window","windows","winMenu","winManage","winOptions","winUpdate","winVersion","winDesktop");
   entry("appearance","mode","theme","system","day","night");
   entry("appearance","palette","palette","huo","neutral","mist","plum","mono");
@@ -113,7 +115,8 @@ export function SettingsPage(props:SettingsProps){
   const section=available.find(([key])=>key===id);
   const searching=!!query.trim();
   const {bridge}=use(WindowsContext);
-  const matches=searching?searchSettings(query,indexFor(props,isMobile,!!bridge),key=>catalogue.en[key],key=>t[key]):[];
+  const phone=use(MobileContext);
+  const matches=searching?searchSettings(query,indexFor(props,isMobile,!!bridge,phone.active),key=>catalogue.en[key],key=>t[key]):[];
   const index=Math.min(active,Math.max(0,matches.length-1));
   function search(text:string){update(text);select(0);}
   function clear(){search("");input.current?.focus();}
@@ -178,7 +181,7 @@ export function SettingsPage(props:SettingsProps){
         {id==="accounts"?<div data-pref="accounts"><Accounts/></div>:
           id==="models"?<SettingsSection title={t.modelDefaults}><ModelFields view="settings"/></SettingsSection>:
           id==="shortcuts"?<SettingsKeys helpers={helpers} inbox={inbox}/>:
-          id==="window"?<><WindowsSettings/><WindowOptions/></>:
+          id==="window"?<><WindowsSettings/><MobileSettings/><WindowOptions/></>:
           id==="access"?access?<SettingsAccess book={access}/>:<p role="status">{t.notFound}</p>:
           <SettingsSection title={t.appearance}><AppearanceOptions t={t} page/></SettingsSection>}
       </div>

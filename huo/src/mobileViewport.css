@@ -1,0 +1,78 @@
+/* Frame the workspace and its body portals in the same visible rectangle.
+   Native Android passes through only insets it has not already consumed. */
+html[data-huo-mobile] {
+  --huo-safe-top:env(safe-area-inset-top,0px);
+  --huo-safe-right:env(safe-area-inset-right,0px);
+  --huo-safe-bottom:env(safe-area-inset-bottom,0px);
+  --huo-safe-left:env(safe-area-inset-left,0px);
+  --huo-frame-height:calc(var(--huo-viewport-height,100dvh) - var(--huo-safe-top) - var(--huo-safe-bottom));
+  --workspace-controls-left:var(--workspace-controls-left-inset);
+  --workspace-controls-right:.75rem;
+  --workspace-gutter-start:var(--workspace-gutter);
+  --workspace-gutter-end:var(--workspace-gutter);
+  overflow:hidden;
+}
+html[data-huo-mobile] :is([data-slot=sidebar-wrapper],[data-slot=sheet-viewport],
+  [data-slot=dialog-viewport],[data-slot=command-dialog-viewport]) {
+  position:fixed;
+  inset:calc(var(--huo-viewport-top,0px) + var(--huo-safe-top)) var(--huo-safe-right) auto var(--huo-safe-left);
+  width:auto;
+  height:var(--huo-frame-height);
+  /* The upstream wrapper has an important h-dvh utility. */
+  max-height:var(--huo-frame-height);
+}
+html[data-huo-mobile] :is([data-slot=sidebar-container],[data-slot=sidebar-restore-edge],.sidebar-control) {
+  position:absolute;
+}
+html[data-huo-mobile] [data-slot=sidebar-container] { height:100%; }
+html[data-huo-mobile] [data-mobile][data-sidebar=sidebar] { max-width:100%; }
+html[data-huo-mobile] [data-mobile][data-sidebar=sidebar] [data-app-sidebar],
+html[data-huo-mobile] .web-sheet .web-panel,
+html[data-huo-mobile] [data-inspector-sheet] { padding:0; }
+html[data-huo-mobile] .worker-footer { padding-bottom:.75rem; }
+html[data-huo-mobile] .file-status { padding-bottom:5px; }
+html[data-huo-mobile] .file-position { bottom:6px; }
+html[data-huo-mobile] [data-slot=dialog-viewport] { overflow:auto; }
+html[data-huo-mobile] [data-slot=command-dialog-viewport] {
+  padding-block:min(1rem,calc(var(--huo-frame-height) * .05));
+}
+
+/* Measure the real pane after sidebar, inspector, terminal and safe areas.
+   Match the timeline probe and composer gutters even on a split tablet. */
+html[data-huo-mobile] [data-chat-canvas] { container:mobile-chat / size; }
+html[data-huo-mobile] .dock.chat-composer-lane {
+  --mobile-gutter:3rem;
+  padding-inline-start:calc(var(--mobile-gutter) + var(--chat-lane-inset-start,0px));
+  padding-inline-end:calc(var(--mobile-gutter) + var(--chat-lane-inset-end,0px));
+  padding-bottom:20px;
+}
+@container mobile-chat (width < 640px) {
+  html[data-huo-mobile] .lane-probe { padding-left:.75rem; }
+  html[data-huo-mobile] .dock.chat-composer-lane { --mobile-gutter:.75rem; }
+  html[data-huo-mobile] .messages-timeline-scroll {
+    padding-inline-start:calc(.75rem + var(--chat-lane-inset-start,0px) - var(--chat-timeline-gutter,0px));
+    padding-inline-end:calc(.75rem + var(--chat-lane-inset-end,0px) - var(--chat-timeline-gutter,0px));
+  }
+}
+@container mobile-chat (width < 768px) or (height < 520px) {
+  html[data-huo-mobile] .dock.chat-composer-lane { padding-bottom:10px; }
+  html[data-huo-mobile] .dock :is(.draft-editor,textarea) { font-size:max(16px,var(--chat-size,.875rem)); }
+}
+@container mobile-chat (height < 520px) {
+  html[data-huo-mobile] .dock [data-slot=composer-shell] {
+    display:flex;
+    flex-direction:column;
+    max-height:calc(100cqh - 12px);
+  }
+  html[data-huo-mobile] .dock [data-slot=composer-host] {
+    min-height:0;
+    max-height:none;
+    overflow:auto;
+    overscroll-behavior:contain;
+  }
+  html[data-huo-mobile] .dock .decision-tray [data-review] { max-height:25cqh; overflow:auto; }
+  html[data-huo-mobile] .dock .draft-editor .composer-tiptap { max-height:min(13rem,25cqh); }
+  html[data-huo-mobile] .dock .tools { position:sticky; bottom:0; background:var(--card); }
+  /* A popup above the host would be clipped by its scrollport. */
+  html[data-huo-mobile] .dock .draft-suggestions { position:relative; bottom:auto; max-height:22cqh; }
+}

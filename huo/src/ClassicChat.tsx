@@ -2,6 +2,7 @@ import {useEffect,useState} from "react";
 import {ArrowUpRight,RotateCcw} from "lucide-react";
 import type {Slot} from "./Composer";
 import type catalogue from "./catalogue.json";
+import {mobileEntry} from "./mobileSession";
 import {isStale,pilotRead,session,updateEvent} from "./pilotSession";
 import {Button} from "./source/button";
 import {Hint} from "./Controls";
@@ -43,9 +44,13 @@ export function useClassicChat(id:string|undefined,slots:Map<string,Slot>,t:type
     if(hasDraft(slots) || filesPending?.()) {
       protect(true);
       window.open(path,"_blank","noopener,noreferrer");
+    } else if(mobileEntry && history.state?.huoLayer){
+      // Consume the menu entry so closing the popup cannot cancel this navigation.
+      history.replaceState({...history.state,huoLayer:undefined},"");
+      location.replace(path);
     } else location.assign(path);
   }
-  const open=()=>visit("/chat"+(thread?"?thread="+thread:""));
+  const open=()=>visit("/chat"+(thread?"?thread="+thread+(mobileEntry?"&classic=1":""):""));
   const button=<Hint label={t.openClassic}>
       <Button data-classic-chat="" variant="ghost" size="sm" onClick={open}>
         <ArrowUpRight/><span className="classic-label">{t.classicChat}</span>

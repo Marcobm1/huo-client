@@ -10,6 +10,8 @@
 @import "./debateHall.css";
 @import "./automations.css";
 @import "./windows.css";
+@import "./mobileViewport.css";
+@import "./mobile.css";
 @source "./Windows*.tsx";
 @import "./machines.css";
 @source "./Machine*.tsx";

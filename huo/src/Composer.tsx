@@ -1,4 +1,8 @@
-import {useEffect,useLayoutEffect,useRef,useState,type ClipboardEvent} from "react";
+import {MobileContext} from "./Mobile";
+import {mobileEntry,mobileChat} from "./mobileSession";
+import {deliver,forgetDelivery,hour,prepareDelivery,restoreDelivery,sameDraft,type Delivery} from "./mobileDelivery";
+import {isStale,updateEvent} from "./pilotSession";
+import {use,useEffect,useLayoutEffect,useRef,useState,type ClipboardEvent} from "react";
 import {ArrowUp, Check, Landmark, Command, Share2, Ellipsis, FileText, Paperclip, Quote, Trash2, X} from "lucide-react";
 import type {Editor} from "@tiptap/core";
 import {ComposerSurface, composerMainSurfaceClassName} from "./source/ComposerSurface";
@@ -34,7 +38,7 @@ import {accepts,image,serializePrompt,type LocalTurn} from "./prompt";
 export type Slot = BufferState & {
   tail?:import("./live").Snapshot; draft:Draft; files:File[]; quote?:string; plain:boolean; older?:Message[];
   imported?:boolean; edit?:number; confirmed?:number; room?:DebateRoom; debateConfirmed?:number;
-  savedId?:string; turns:LocalTurn[]; choice?:Choice;
+  delivery?:Delivery; savedId?:string; turns:LocalTurn[]; choice?:Choice;
 };
 
 export function openSlot(row:Row,sample:boolean,newChat:Choice):Slot {
@@ -65,6 +69,10 @@ type Props={debates?:DebateControls;turns?:TurnControls;controls?:Controls;stopD
 export function Composer({debates,turns,controls,stopDemo,slot,row,last,resources,commit}:Props) {
   const t=useLabels();
   const {draft}=slot;
+  const mobile=mobileEntry && mobileChat(row.id);
+  const {active:available,ack}=use(MobileContext);
+  const placeholder=mobile && available && commit?t.draft+" · "+t.decisionSample:t.draft;
+  const delivery=useRef<AbortController|undefined>(undefined);
   const [proposal,propose]=useState<Review>();
   const [active,choose]=useState<Route>("normal");
   const current=turns?.view.data;
@@ -131,6 +139,7 @@ export function Composer({debates,turns,controls,stopDemo,slot,row,last,resource
     if (draft.enabled && !draft.conflict && draft.text!==slot.value) draft.save(slot.value);
   }
   function change(text:string) {
+    if(slot.delivery)forgetDelivery(slot,row.id);
     slot.edit=(slot.edit??0)+1;
     if(debates?.room.get().error && debates.room.get().board) debates.room.dismiss();
     slot.value=text;
@@ -161,6 +170,7 @@ export function Composer({debates,turns,controls,stopDemo,slot,row,last,resource
   function add(files:readonly File[]) {
     const next=[...slot.files,...files];
     if (!accepts(next)) {report("fileLimit");return false;}
+    if(slot.delivery)forgetDelivery(slot,row.id);
     slot.files=next;
     slot.edit=(slot.edit??0)+1;
     report(undefined);
@@ -281,6 +291,47 @@ export function Composer({debates,turns,controls,stopDemo,slot,row,last,resource
       ()=>{slot.debateConfirmed=edit;});
     if(result && unchanged(edit)) propose({...result,edit});
   }
+  const sendNow=useRef<()=>void>(()=>{});
+  sendNow.current=()=>void send();
+  useEffect(()=>{
+    if(!mobile || !available || !commit || isStale())return;
+    restoreDelivery(slot,row.id);
+    const controller=new AbortController();
+    const {signal}=controller;
+    function wake(){
+      const item=slot.delivery;
+      if(!item || pending.current || item.state!=="waiting")return;
+      if(!sameDraft(item,slot) || Date.now()-item.at>=hour || isStale()){
+        forgetDelivery(slot,row.id);refresh();return;
+      }
+      if(navigator.onLine && !document.hidden)sendNow.current();
+    }
+    function stop(){
+      delivery.current?.abort();
+      forgetDelivery(slot,row.id);
+      refresh();
+    }
+    window.addEventListener("online",wake,{signal});
+    window.addEventListener("pageshow",wake,{signal});
+    document.addEventListener("visibilitychange",wake,{signal});
+    window.addEventListener(updateEvent,stop,{signal});
+    wake();
+    refresh();
+    return ()=>{
+      controller.abort();
+      delivery.current?.abort();
+      if(slot.delivery?.state==="sending")slot.delivery.state="failed";
+    };
+  },[mobile,available,slot,row.id,!!commit]);
+  useEffect(()=>{
+    if(!mobile || !available || !commit || slot.delivery?.state!=="waiting" || busy || !navigator.onLine || document.hidden)return;
+    const item=slot.delivery;
+    const timer=setTimeout(()=>{
+      if(slot.delivery===item && sameDraft(item,slot) && !document.hidden && !isStale() && Date.now()-item.at<hour)
+        sendNow.current();
+    },5000);
+    return ()=>clearTimeout(timer);
+  },[mobile,available,slot,slot.delivery,slot.delivery?.state,busy,!!commit]);
   async function send(asMessage=false) {
     if(review || debates?.state.busy || (proposal && !asMessage)) return;
     if(!asMessage && intent) {await prepare();return;}
@@ -296,13 +347,23 @@ export function Composer({debates,turns,controls,stopDemo,slot,row,last,resource
         ()=>{slot.confirmed=version;},files);
       return;
     }
-    if (!commit || pending.current || !canSend || composing.current || editor.current?.view.composing || draft.conflict) return;
+    if ((mobile && (!available || isStale())) || !commit || pending.current || !canSend || composing.current || editor.current?.view.composing || draft.conflict) return;
     const {value,files,quote,choice}=slot;
+    if(mobile && draft.enabled && !draft.save(value)){refresh();return;}
+    const receipt=mobile?prepareDelivery(slot):undefined;
+    if(receipt)receipt.state="sending";
     pending.current=true;
     setBusy(true);
     try {
       const payload=await serializePrompt(value,files,quote);
       if (!pending.current) return;
+      if(receipt){
+        if(!ack || !sameDraft(receipt,slot) || isStale() || slot.delivery!==receipt)return;
+        delivery.current=new AbortController();
+        const accepted=await deliver(ack,slot,row.id,receipt,delivery.current.signal);
+        if(!accepted || !pending.current)return;
+        forgetDelivery(slot,row.id);
+      }
       if (composing.current || slot.value!==value || slot.files!==files || slot.quote!==quote || draft.conflict ||
         (draft.enabled && (!draft.check() || !draft.clear()))) {
         report("sampleFailure");
@@ -312,6 +373,7 @@ export function Composer({debates,turns,controls,stopDemo,slot,row,last,resource
       commit({choice,payload,attachments:files,text,id:(last?.id??0)+1,role:"user",at:Math.floor(Date.now()/1000)});
       clear();
     } catch {
+      if(receipt && slot.delivery===receipt)receipt.state="failed";
       if (pending.current) report("sampleFailure");
     } finally {
       if (pending.current) {pending.current=false;setBusy(false);}
@@ -332,6 +394,10 @@ export function Composer({debates,turns,controls,stopDemo,slot,row,last,resource
     {preview!==undefined && <AttachmentViewer files={slot.files} index={preview} onClose={()=>view(undefined)}/>}
     {review && <IntakeReview value={review} thread={row.title} close={()=>{inspect(undefined);focus();}}
       apply={(value,files)=>{inspect(undefined);if(insertBundle(value,files) && value) slot.imported=true;}}/>}
+    {mobile && available && slot.delivery && <div role="status" data-mobile-delivery={slot.delivery.state} className="mob-line mob-outbox">
+      <span>{slot.delivery.state==="waiting"?t.mobWaiting:slot.delivery.state==="failed"?t.mobFail:t.mobConnecting}</span>
+      {!busy && <Button data-keep="" variant="ghost" size="sm" onClick={()=>{forgetDelivery(slot,row.id);refresh();focus();}}>{t.mobKeep}</Button>}
+    </div>}
     <ComposerSurface.Shell contextRow={!!git}>
       {turns && <TurnPanel turns={turns} route={active} choose={choose} insert={insertBundle} files={!!slot.files.length}/>}
       {controls && <DecisionTray controls={controls}/>}
@@ -382,18 +448,18 @@ export function Composer({debates,turns,controls,stopDemo,slot,row,last,resource
             <button aria-label={t.close} onClick={()=>report(undefined)}><X size={14}/></button></div>}
           {(slot.quote || slot.files.length>0) && <div className="draft-files">
             {slot.quote && <div><Quote/><span>{slot.quote}</span>
-              <Tool label={t.removeLocal.replace("{name}",t.quoteLast)} onClick={()=>{slot.quote=undefined;slot.edit=(slot.edit??0)+1;refresh();}}><X/></Tool></div>}
+              <Tool label={t.removeLocal.replace("{name}",t.quoteLast)} onClick={()=>{if(slot.delivery)forgetDelivery(slot,row.id);slot.quote=undefined;slot.edit=(slot.edit??0)+1;refresh();}}><X/></Tool></div>}
             {slot.files.map((file,i)=><div key={i}>
               <button className="draft-preview" aria-label={t.openAttachment.replace("{name}",file.name)} onClick={()=>view(i)}><FileChip file={file}/></button>
               <Tool label={t.removeLocal.replace("{name}",file.name)} onClick={()=>{
-                slot.files=slot.files.filter((_,index)=>index!==i);slot.edit=(slot.edit??0)+1;report(undefined);refresh();
+                if(slot.delivery)forgetDelivery(slot,row.id);slot.files=slot.files.filter((_,index)=>index!==i);slot.edit=(slot.edit??0)+1;report(undefined);refresh();
               }}><X/></Tool>
             </div>)}
           </div>}
-          {plain ? <textarea data-workspace-focus-default="" ref={field} rows={2} placeholder={t.draft}
+          {plain ? <textarea data-workspace-focus-default="" ref={field} rows={2} placeholder={placeholder}
             aria-label={t.draft} dir="auto" value={slot.value} spellCheck={false} autoComplete="off"
             onChange={event=>change(event.currentTarget.value)}/> :
-            <div className="draft-editor" ref={host} data-placeholder={slot.value ? undefined : t.draft}
+            <div className="draft-editor" ref={host} data-placeholder={slot.value ? undefined : placeholder}
               onClick={event=>{if (event.target===host.current) focus();}}/>}
           <ComposerAttachInput ref={input} onPickFiles={add}/>
           <div className="tools">
@@ -410,7 +476,7 @@ export function Composer({debates,turns,controls,stopDemo,slot,row,last,resource
                     title:t.shareSampleText,text:"",url:"",files:[new File(["09:15 · Platform 5"],"schedule.txt",{type:"text/plain"})]
                   }));}}><Share2/>{t.sampleShare}</button>}
                   {hasContent && clearInMenu && <button onClick={()=>{setMenu(false);clear();}}><Trash2/>{t.clear}</button>}
-                  {last && <button onClick={()=>{setMenu(false);slot.quote=last.text;slot.edit=(slot.edit??0)+1;refresh();focus();}}><Quote/>{t.quoteLast}</button>}
+                  {last && <button onClick={()=>{setMenu(false);if(slot.delivery)forgetDelivery(slot,row.id);slot.quote=last.text;slot.edit=(slot.edit??0)+1;refresh();focus();}}><Quote/>{t.quoteLast}</button>}
                   {items.failed && <button onClick={items.retry}>{t.resourceError} {t.retry}</button>}
                   {!!relevant?.length && <div className="draft-references">
                     <span>{t.addReference}</span>
@@ -432,7 +498,7 @@ export function Composer({debates,turns,controls,stopDemo,slot,row,last,resource
             {current && turns ? <TurnTarget turns={turns} route={active} choose={choose}/> :
               <><AccountLink compact disabled={busy} agent={slot.choice?.provider}/>
             {slot.choice ? <ModelPicker compact value={slot.choice} session={row.count>0} disabled={busy}
-              onChange={choice=>{slot.choice=choice;refresh();}}/> : <bdi className="model">{row.model||t.unknown}</bdi>}</>}
+              onChange={choice=>{if(slot.delivery)forgetDelivery(slot,row.id);slot.choice=choice;refresh();}}/> : <bdi className="model">{row.model||t.unknown}</bdi>}</>}
             {hasContent && !clearInMenu && <Tool label={t.clear} onClick={clear}><Trash2/></Tool>}
             {controls && <StopReply controls={controls}/>}
             {stopDemo && <StopGenerationButton label={t.decisionStop} onStop={stopDemo}/>}
@@ -440,8 +506,8 @@ export function Composer({debates,turns,controls,stopDemo,slot,row,last,resource
               ready={canSend && !debates?.state.busy && !mediaBlocked && !draft.conflict}/>}
             {!commit && !current && enabled && intent && <Button size="icon" aria-label={t.hallAsk}
               disabled={debates.state.busy || draft.conflict} onClick={()=>void send()}><Landmark/></Button>}
-            {commit && <Hint label={t.trySend}>
-              <Button className="sample-send" size="icon" aria-label={t.trySend} disabled={busy || debates?.state.busy || !canSend || draft.conflict}
+            {commit && (!mobile || available) && <Hint label={mobile?t.mobSend:t.trySend}>
+              <Button className="sample-send" data-mobile-send={mobile?"":undefined} size="icon" aria-label={mobile?t.mobSend:t.trySend} disabled={busy || debates?.state.busy || !canSend || draft.conflict}
                 onClick={()=>void send()}><ArrowUp/></Button>
             </Hint>}
           </div>

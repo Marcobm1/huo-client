@@ -32,7 +32,9 @@ export function useNavigation() {
   const go = useCallback((next:Place)=>{
     if (href(next) === href(parsePlace(new URL(location.href)))) return;
     const index = history.state?.key === trail.current.key ? history.state.index+1 : 0;
-    history.pushState({key:trail.current.key,index},"",address(next,!!session));
+    const state={key:trail.current.key,index};
+    if(history.state?.huoLayer)history.replaceState(state,"",address(next,!!session));
+    else history.pushState(state,"",address(next,!!session));
     trail.current.last = index;
     setPosition(index);
     setPlace(next);
