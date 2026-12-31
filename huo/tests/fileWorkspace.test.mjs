@@ -118,6 +118,7 @@ test("the session uses three fixed reads and a single authenticated save with no
     assert.equal(options.redirect,"error");
     assert.equal(options.referrerPolicy,"no-referrer");
     assert.equal(headers.get("X-Huo-Pilot"),digest);
+    assert.equal(headers.get("X-Huo-Build"),server);
     if(index===3) {
       assert.equal(options.method,"POST");
       assert.equal(headers.get("x-baton-csrf"),csrf);
