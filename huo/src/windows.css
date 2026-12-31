@@ -1,0 +1,40 @@
+/* Restrict compact caption rules to the authenticated desktop surface. */
+[data-windows-menu] { flex:none; position:relative; -webkit-app-region:no-drag; }
+.win-dot {
+  position:absolute; inset:.25rem .25rem auto auto; width:.375rem; height:.375rem;
+  background:var(--info-foreground); border-radius:50%; box-shadow:0 0 0 2px var(--background);
+}
+.win-menu { width:17.5rem; overflow-wrap:anywhere; }
+.win-menu [data-slot=menu-item] { gap:.625rem; min-height:2rem; }
+.win-menu [data-slot=menu-item-label] { white-space:normal; }
+.win-menu [data-slot=menu-item]>svg,.win-panel svg,.win-version svg,.win-update svg {
+  flex:none; width:1rem; height:1rem;
+}
+.win-version,.win-update,.win-row { display:flex; align-items:center; gap:.625rem; min-width:0; }
+.win-version { font-size:.75rem; font-weight:500; color:var(--muted-foreground); padding-block:.25rem; }
+.win-version bdi,.win-update bdi,.win-row bdi { font:500 .75rem/1.5 var(--font-mono,monospace); }
+.win-version bdi { margin-left:auto; }
+.win-hint { color:var(--muted-foreground); padding:.125rem .625rem .5rem 2.125rem; font-size:.75rem; }
+.win-update { font-size:.8125rem; color:var(--muted-foreground); }
+.win-update[data-state=current] svg { color:var(--success-foreground); }
+.win-update:is([data-state=available],[data-state=ready]) svg { color:var(--info-foreground); }
+.win-update[data-state=failed] svg { color:var(--warning-foreground); }
+.win-row { justify-content:space-between; flex-wrap:wrap; padding:.75rem 1rem; }
+.win-row small,.win-row .win-update { display:flex; margin-top:.125rem; }
+.win-row button { white-space:normal; height:auto; min-height:2rem; }
+.win-panel { margin-bottom:1.75rem; }
+.win-panel .win-update { flex-wrap:wrap; gap:.375rem; font-size:.75rem; }
+.win-panel .win-update svg { width:.875rem; height:.875rem; }
+@media (min-width:768px) {
+  .win-menu .win-classic { display:none; }
+}
+@media (max-width:767px) {
+  header:has([data-windows-menu]) [data-classic-chat] { display:none; }
+  header:has([data-windows-menu]) { gap:0; }
+}
+@media (pointer:coarse) {
+  .win-menu [data-slot=menu-item],.win-row button { min-height:44px; }
+}
+@media (forced-colors:active){
+  .win-dot { background:Highlight; }
+}
