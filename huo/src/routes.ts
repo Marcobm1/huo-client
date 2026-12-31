@@ -1,4 +1,4 @@
-export type Destination = "helpers"|"inbox"|"projects"|"chat"|"tasks"|"pulls"|"issues"|"git"|"changes"|"files"|"settings"|"townhall"|"recurring"|"workflows"|"reminders"|"learn"|"quotas"|"models"|"ranking";
+export type Destination = "machines"|"helpers"|"inbox"|"projects"|"chat"|"tasks"|"pulls"|"issues"|"git"|"changes"|"files"|"settings"|"townhall"|"recurring"|"workflows"|"reminders"|"learn"|"quotas"|"models"|"ranking";
 export type Place = {view:Destination|"missing"; id?:string; project?:string};
 const missing:Place = {view:"missing"};
 
@@ -26,7 +26,7 @@ export function parsePlace(url:URL):Place {
   // A login form submission drops the fragment. Signed-out preview links
   // use the ordinary thread query until the first client navigation.
   const path = url.pathname === "/pilot/" ? "chat" : local ? "" : url.pathname.slice(1).replace(/\/$/,"");
-  const route = /^(helpers|inbox|projects|tasks|pulls|issues|git|changes|townhall|recurring|reminders|workflows|learn|usage|quotas|ranking|models|files|chat|settings|workbench|agents|p|missing)([/?]|$)/.test(hash);
+  const route = /^(helpers|inbox|projects|tasks|pulls|issues|git|changes|townhall|recurring|reminders|workflows|learn|machines|tools|usage|quotas|ranking|models|files|chat|settings|workbench|agents|p|missing)([/?]|$)/.test(hash);
   if (!route && hash && !path) return missing;
   const [name,query] = route ? hash.split("?") : [path,url.search];
   const parts = name.split("/");
@@ -49,6 +49,12 @@ export function parsePlace(url:URL):Place {
     if(raw===undefined) return {view:"townhall"};
     return /^(team|schedules|navigation|offline|inspector|keyboard|guide|run-[1-9][0-9]{0,15})$/.test(raw)
       ? {view:"townhall",id:raw} : missing;
+  }
+  if (head==="machines" || head==="tools") {
+    if(query || (route && hash.includes("?")))return missing;
+    if(head==="tools")return raw===undefined ? {view:"machines",id:"tools"} : missing;
+    if(raw===undefined)return {view:"machines"};
+    return ["processes","logs","tools","mcp","storage","updates"].includes(raw) ? {view:"machines",id:raw} : missing;
   }
   if (head==="usage" || head==="quotas" || head==="models" || head==="ranking") {
     if(query || raw!==undefined || (route && hash.includes("?")))return missing;
