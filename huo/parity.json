@@ -1,0 +1,22 @@
+[
+  {"view":"chat","owner":"HF-07","path":"chat/pilot-a","selector":".timeline","modules":["History","Timeline","Composer","Inspector","ModelPicker","DecisionTray","TurnPanel","DebatePanel","TerminalDrawer","BrowserPanel","Lineage"]},
+  {"view":"projects","owner":"HF-29","path":"projects","selector":"[data-project-row=Atlas]","modules":["Projects","ProjectSettings","ProjectMap"]},
+  {"view":"settings","owner":"HF-36","path":"settings/appearance","selector":"[data-settings-view=appearance]","modules":["Settings","SettingsAccess","SettingsKeys","AccountPanel"]},
+  {"view":"tasks","owner":"HF-31","path":"tasks","selector":"[data-task-row]","modules":["Tasks"]},
+  {"view":"inbox","owner":"HF-30","path":"inbox","selector":"[data-inbox-row]","modules":["Inbox"]},
+  {"view":"helpers","owner":"HF-32","path":"helpers","selector":"[data-subagent-panel-row=reviewer]","modules":["Helpers"]},
+  {"view":"files","owner":"HF-23","path":"files","selector":".file-browser [data-path]","modules":["Files"]},
+  {"view":"changes","owner":"HF-24","path":"changes","selector":".rv-cell","modules":["Review"]},
+  {"view":"git","owner":"HF-25","path":"git","selector":".git-page[data-project=atlas]","modules":["Git"]},
+  {"view":"pulls","owner":"HF-26","path":"pulls","selector":".pr-page[data-kind=pr] [data-item]","modules":["Pulls"]},
+  {"view":"issues","owner":"HF-26","path":"issues","selector":".pr-page[data-kind=issue] [data-item]","modules":["Pulls"]},
+  {"view":"townhall","owner":"HF-33","path":"townhall","selector":"[data-record]","modules":["DebateHall","DebatePlanner"]},
+  {"view":"recurring","owner":"HF-34","path":"recurring","selector":"[data-automation=task] .sc-entries li","modules":["Automations"]},
+  {"view":"reminders","owner":"HF-34","path":"reminders","selector":"[data-automation=reminder] .sc-entries li","modules":["Automations"]},
+  {"view":"workflows","owner":"HF-34","path":"workflows","selector":"[data-automation=workflow] .sc-entries li","modules":["Automations"]},
+  {"view":"learn","owner":"HF-35","path":"learn","selector":"[data-learn-tab]","modules":["Learn","LearnReader"]},
+  {"view":"quotas","owner":"HF-37","path":"quotas","selector":"[data-report=quotas]","modules":["Usage","UsageReports"]},
+  {"view":"ranking","owner":"HF-37","path":"ranking","selector":"[data-report=ranking]","modules":["Usage","UsageTables"]},
+  {"view":"models","owner":"HF-37","path":"models","selector":"[data-report=models]","modules":["Usage","UsageEditor"]},
+  {"view":"machines","owner":"HF-38","path":"machines","selector":"[data-machine=processes] section","modules":["Machines","MachineProcesses","MachineTools"]}
+]

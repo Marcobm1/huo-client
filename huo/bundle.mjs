@@ -1,3 +1,4 @@
+import {auditClient} from "./parity.mjs";
 import {diagramNotice,writeDiagram} from "./diagram.mjs";
 import {webListPlugin} from "./webList.mjs";
 import {build} from "esbuild";
@@ -40,6 +41,7 @@ for (const file of inputs) {
   notices.push(pkg + " " + info.version + "\n" + readFileSync(root + license,"utf8"));
 }
 const retained = result.metafile.outputs["dist/assets/client.js"].inputs;
+auditClient(retained, readFileSync("dist/assets/client.js","utf8"), false);
 assert(retained["node_modules/@legendapp/list/react.mjs"]?.bytesInOutput > 0);
 for (const file of ["FileBrowserPanel.tsx","FileBreadcrumbs.tsx","filePath.ts","FileExplorerPane.tsx","useResizableWidth.ts","RightPanelResizeHandle.tsx","useStableCallback.ts",
   "attachmentPreview.ts","VoiceInputPill.tsx","TurnActions.tsx","ComposerPendingApprovalActions.tsx","ComposerPendingUserInputPanel.tsx","ProposedPlanCard.tsx","ComposerPrimaryActions.tsx","ComposerBanner.tsx","badge.tsx","checkbox.tsx",
