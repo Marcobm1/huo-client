@@ -46,9 +46,14 @@ export function WindowsHost({children}:{children:ReactNode}){
       if(!port)return;
       channel.current=connectWindows(port,setStatus,fail);
     } catch {fail();return;}
-    window.addEventListener(updateEvent,stop);
+    function retire(){
+      // Stop suppressing notifications for a chat that can no longer refresh.
+      channel.current?.viewing(undefined);
+      stop();
+    }
+    window.addEventListener(updateEvent,retire);
     return ()=>{
-      window.removeEventListener(updateEvent,stop);
+      window.removeEventListener(updateEvent,retire);
       channel.current?.close();
       channel.current=undefined;
     };

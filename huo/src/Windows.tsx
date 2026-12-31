@@ -99,7 +99,7 @@ export function WindowsSettings(){
   return <div data-pref="windows" className="win-panel">
     <SettingsSection title={t.winMenu} icon={<Monitor/>} description={t.winNotice}>
       <div className="win-row">
-        <div>{t.winOptions}<small>{t.winManage}</small></div>
+        <div>{t.winManage}</div>
         <Button size="sm" variant="outline" aria-label={t.winOptions} onClick={bridge.options}>
           <Settings2/>{t.winOptions}</Button>
       </div>
