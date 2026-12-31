@@ -192,6 +192,8 @@
     "apps/web/src/components/chat/ThreadSubagentsPanel.tsx": "972e20cc9eecc093db2c04f1742f2fe6e4cbfcb8fd3101a9caadb782abb3b9c6",
     "apps/web/src/components/pullRequest/guide/GuideNotes.tsx": "cacfba9d42c12a0c64ab20d3bc7f3c4624dd16df5de9fa113565c5dbd192a1f1",
     "apps/web/src/components/ui/switch.tsx": "98dbd32e51f3b887924b1031e423c446675083c173dc7edb6d7d549e65e0d375",
-    "apps/web/src/components/chat/ThreadAutomationsPanel.tsx": "7f41ae4811eca957aff8bb3bf6f011a7d96aa8f10c660a31b210cd856a2c14f9"
+    "apps/web/src/components/chat/ThreadAutomationsPanel.tsx": "7f41ae4811eca957aff8bb3bf6f011a7d96aa8f10c660a31b210cd856a2c14f9",
+    "apps/web/src/components/usage/UsageProviderChart.tsx": "9472d44062f36b5c991817e77445955e73af5036eb95a0d451f1a3c192d1a06e",
+    "apps/web/src/components/usage/UsageShareBar.tsx": "ba8a3c883a70bb74ab2f25639fd3fb00ec209197f974385ebdf103897a98f264"
   }
 }

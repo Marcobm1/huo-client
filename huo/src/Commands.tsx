@@ -2,7 +2,7 @@ import {useBindings} from "./workspacePreferences";
 import {ariaShortcut,chord} from "./shortcutMap";
 import {useEffect, useMemo, useReducer, useRef, type ReactNode} from "react";
 import type {TerminalBook} from "./terminalBook";
-import {Monitor,Smartphone,GraduationCap,BookOpen,AlarmClock,Workflow,Bot,Globe,Inbox,SquareTerminal} from "lucide-react";
+import {ChartNoAxesColumn,Trophy,Monitor,Smartphone,GraduationCap,BookOpen,AlarmClock,Workflow,Bot,Globe,Inbox,SquareTerminal} from "lucide-react";
 import {usePulls} from "./Pulls";
 import {useGit} from "./Git";
 import {useReview} from "./Review";
@@ -25,7 +25,7 @@ import type {Row} from "./adapter";
 import type {Place, Destination} from "./routes";
 import type {ResourceState} from "./WorkspacePages";
 
-type Section=Exclude<Destination,"helpers"|"inbox"|"townhall"|"learn"|"recurring"|"reminders"|"workflows"|"changes"|"git"|"pulls"|"issues">;
+type Section=Exclude<Destination,"quotas"|"models"|"ranking"|"helpers"|"inbox"|"townhall"|"learn"|"recurring"|"reminders"|"workflows"|"changes"|"git"|"pulls"|"issues">;
 type Action = {browser:true}|{terminal:true}|{place:Place}|{browse:Section}|{move:1|-1};
 type Item = {value:string; title:string; icon:ReactNode; keywords?:string[]; note?:string;
   action:Action; ranges?:ReadonlyArray<SearchRange>};
@@ -58,8 +58,8 @@ function results(all:Group[], query:string, section?:Destination):Group[] {
     .map(({group,ranked})=>({value:group,items:ranked.map(({item,match})=>({...item,ranges:match.ranges}))}));
 }
 
-export function Commands({access,learning,automations,helpers,inbox,browser,terminal,rows,selected,go,resources,open,setOpen,onSearch}: {
-  access:boolean; learning:boolean; automations:boolean; helpers:boolean; inbox:boolean; browser?:()=>void; terminal?:TerminalBook; rows:Row[]; selected?:string; go:(place:Place)=>void; resources:ResourceState;
+export function Commands({usage,access,learning,automations,helpers,inbox,browser,terminal,rows,selected,go,resources,open,setOpen,onSearch}: {
+  usage:boolean; access:boolean; learning:boolean; automations:boolean; helpers:boolean; inbox:boolean; browser?:()=>void; terminal?:TerminalBook; rows:Row[]; selected?:string; go:(place:Place)=>void; resources:ResourceState;
   onSearch:()=>void; open:boolean; setOpen:(open:boolean)=>void;
 }) {
   const t = useLabels();
@@ -137,6 +137,10 @@ export function Commands({access,learning,automations,helpers,inbox,browser,term
         group.items.unshift({value:"open:"+view,title:t.allResults+" · "+label,icon:<Icon/>,action:{place:{view}}});
       }
     }
+    if(usage) commands.push(
+      {value:"quotas",title:t.usUsage,icon:<ChartNoAxesColumn/>,keywords:[t.quotas,t.usTokens,t.usCost],action:{place:{view:"quotas"}}},
+      {value:"inventory",title:t.usInventory,icon:<Cpu/>,keywords:[t.models,t.usPrices],action:{place:{view:"models"}}},
+      {value:"ranking",title:t.ranking,icon:<Trophy/>,keywords:[t.usEvidence,t.usRate],action:{place:{view:"ranking"}}});
     if(learning) commands.push(
       {value:"learn",title:t.learn,icon:<GraduationCap/>,action:{place:{view:"learn"}}},
       {value:"readings",title:t.lnReadings,icon:<BookOpen/>,action:{place:{view:"learn",id:"readings"}}});
@@ -156,7 +160,7 @@ export function Commands({access,learning,automations,helpers,inbox,browser,term
       {value:"next",title:t.focusNext,icon:<ArrowDownToLine/>,note:"F6",action:{move:1}},
       {value:"prev",title:t.focusPrev,icon:<ArrowUpToLine/>,note:"Shift+F6",action:{move:-1}});
     return [...groups,{value:"commands",items:commands}];
-  },[open,t,rows,resources.data,section,review,git,pulls,terminal,browser,inbox,helpers,automations,learning,access,keys]);
+  },[open,t,rows,resources.data,section,review,git,pulls,terminal,browser,inbox,helpers,automations,learning,usage,access,keys]);
   const groups = useMemo(()=>results(all,state.query,section),[all,state.query,section]);
   const label = (name:Group["value"])=>name === "chat" ? t.conversations : t[name];
   function execute(action:Action) {
