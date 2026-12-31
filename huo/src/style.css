@@ -21,6 +21,8 @@
 @source "./ProjectSettings.tsx";
 @source "./ProjectMap.tsx";
 @import "./commands.css";
+@import "./settings.css";
+@source "./Settings*.tsx";
 @import "./inspector.css";
 @import "./timeline.css";
 @import "./source/markdown.css";

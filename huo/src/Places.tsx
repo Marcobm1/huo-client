@@ -1,3 +1,5 @@
+import {useBindings} from "./workspacePreferences";
+import {ariaShortcut} from "./shortcutMap";
 import {usePulls} from "./Pulls";
 import {useGit} from "./Git";
 import {useReview} from "./Review";
@@ -13,13 +15,13 @@ import {Menu, MenuGroup, MenuGroupLabel, MenuItem, MenuItemLabel, MenuPopup, Men
   MenuShortcut, MenuTrigger} from "./source/menu";
 
 const available = [
-  ["projects", LayoutGrid, "Alt+P"],
-  ["chat", MessageSquare, "Alt+C"], ["inbox", Inbox, "Alt+I"],
-  ["tasks", ListChecks, undefined], ["helpers", Bot, "Alt+H"], ["files", FileText, undefined], ["changes", FileDiff, undefined], ["git", GitBranch, undefined],
+  ["projects", LayoutGrid, "projects"],
+  ["chat", MessageSquare, "chat"], ["inbox", Inbox, "inbox"],
+  ["tasks", ListChecks, undefined], ["helpers", Bot, "helpers"], ["files", FileText, undefined], ["changes", FileDiff, undefined], ["git", GitBranch, undefined],
   ["pulls", GitPullRequest, undefined], ["issues", CircleDot, undefined],
   ["townhall", Users, undefined], ["recurring", CalendarClock, undefined],
   ["reminders", AlarmClock, undefined], ["workflows", Workflow, undefined],
-  ["learn", GraduationCap, undefined], ["settings", Settings, undefined],
+  ["learn", GraduationCap, undefined], ["settings", Settings, "settings"],
 ] as const;
 type View = typeof available[number][0];
 
@@ -32,6 +34,7 @@ const unavailable = [
 
 export function Places({view, onNavigate,inbox,helpers,automations,learning}: {learning:boolean;automations:boolean;helpers:boolean;inbox:boolean;view:View|"missing"; onNavigate:(view:View)=>void}) {
   const t = useLabels();
+  const {value:keys}=useBindings();
   const review=useReview(),git=useGit(),pulls=usePulls();
   return <Menu>
     <MenuTrigger aria-label={t.places} className="places-trigger"
@@ -41,12 +44,12 @@ export function Places({view, onNavigate,inbox,helpers,automations,learning}: {l
     </MenuTrigger>
     <MenuPopup align="start" aria-label={t.places} className="places-menu">
       {available.filter(([key])=>key==="learn"?learning:key==="workflows" || key==="reminders"?automations:key==="helpers"?helpers:key==="inbox"?inbox:key==="pulls" || key==="issues"?pulls:key==="git"?git:key!=="changes" || review).map(([name, Icon, shortcut]) =>
-        <MenuItem key={name} aria-keyshortcuts={shortcut} aria-current={view === name ? "page" : undefined}
+        <MenuItem key={name} aria-keyshortcuts={shortcut && ariaShortcut(keys[shortcut])} aria-current={view === name ? "page" : undefined}
           onClick={() => onNavigate(name)}>
           <Icon aria-hidden="true"/>
           <MenuItemLabel>{t[name]}</MenuItemLabel>
           {view === name && <Check aria-hidden="true"/>}
-          {shortcut && <MenuShortcut aria-hidden="true">{shortcut}</MenuShortcut>}
+          {shortcut && <MenuShortcut aria-hidden="true">{keys[shortcut]}</MenuShortcut>}
         </MenuItem>)}
       <MenuSeparator/>
       <MenuGroup>

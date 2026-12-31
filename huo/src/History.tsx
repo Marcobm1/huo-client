@@ -4,7 +4,7 @@ import {AlarmClock, Archive, Check, ChevronDown, ChevronRight, Ellipsis, Folder,
 import {ConversationSearch, matches, type Filter} from "./Controls";
 import {Actions, HistoryRow, Preview} from "./HistoryRow";
 import {useLabels} from "./controlsContext";
-import {readOpen,writeLayout} from "./frameSettings";
+import {useCompactRows,usePreviews} from "./workspacePreferences";
 import {section,type HistoryModel,type Section} from "./historyState";
 import type {Row} from "./adapter";
 import {useSidebarMobile,useSidebarVisibility} from "./source/sidebar";
@@ -14,7 +14,6 @@ import {TooltipScrollDismissArea} from "./source/tooltip";
 import {SharedTooltipProvider} from "./source/shared-tooltip";
 import {Sheet, SheetPopup} from "./source/sheet";
 
-const compactKey = "huo-client:compact-rows:v1";
 const groups = ["ungroup","groupProject","groupSaved"] as const;
 type Group = typeof groups[number];
 
@@ -32,7 +31,8 @@ export function HistoryPane({model,selected,onSelect,query,setQuery,filter,setFi
   const t = useLabels();
   const {setOpenMobile,isMobile} = useSidebarMobile();
   const open = useSidebarVisibility();
-  const [compact,setCompact] = useState(()=>readOpen(compactKey) ?? false);
+  const {value:compact,write:setCompact,failed}=useCompactRows();
+  const {value:previews}=usePreviews();
   const [group,setGroup] = useState<Group>("ungroup");
   const [folded,setFolded] = useState(new Set<string>());
   const [area,setArea] = useState<Section>("active");
@@ -101,8 +101,8 @@ export function HistoryPane({model,selected,onSelect,query,setQuery,filter,setFi
         {key === "ungroup" ? <ListFilter/> : <Folder/>}{t[key]}{group === key && <Check className="ms-auto"/>}
       </MenuItem>)}
       <MenuSeparator/>
-      <MenuItem className="max-sm:min-h-11" onClick={()=>{writeLayout(compactKey,!compact);setCompact(!compact);}}>
-        <ListCollapse/>{compact ? t.fullRows : t.compactRows}
+      <MenuItem className="max-sm:min-h-11" onClick={()=>{setCompact(!compact);}}>
+        <ListCollapse/>{compact ? t.fullRows : t.compactRows}{failed && <span role="status">{t.unsaved}</span>}
       </MenuItem>
       <MenuItem className="max-sm:min-h-11" onClick={()=>setChecked(new Set())}><ListChecks/>{t.multi}</MenuItem>
       <MenuItem className="max-sm:min-h-11" onClick={model.retry}><RefreshCw/>{t.refreshRows}</MenuItem>
@@ -132,7 +132,7 @@ export function HistoryPane({model,selected,onSelect,query,setQuery,filter,setFi
             <bdi>{key || t.ungrouped}</bdi><span>{items.length}</span>
           </button>}
           {!folded.has(key) && items.map(row=><HistoryRow key={row.id} row={row}
-            found={hits.get(row.id)?.found} selected={selected === row.id} enabled={open && !isMobile}
+            found={hits.get(row.id)?.found} selected={selected === row.id} enabled={open && !isMobile && previews}
             compact={compact} section={section(row,now)} checked={checked?.has(row.id)} now={now}
             ahead={ahead} onSelect={choose} act={act} onPreview={setPreview}/>)}
         </div>)}

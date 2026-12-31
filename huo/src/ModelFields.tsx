@@ -8,7 +8,7 @@ export function ModelFields({view}:{view:"townhall"|"recurring"|"tasks"|"setting
   const labels={newChat:t.newChatModel,tasks:t.taskModel,recurring:t.scheduleModel,
     first:t.speakerOne,second:t.speakerTwo,moderator:t.moderator};
   function field(key:Purpose) {
-    return <div key={key} className="model-setting">
+    return <div key={key} data-pref={key} className="model-setting">
       <span>{labels[key]}</span>
       <ModelPicker label={labels[key]} value={defaults[key]} onChange={choice=>choose(key,choice)}/>
     </div>;

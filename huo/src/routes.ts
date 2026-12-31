@@ -74,10 +74,16 @@ export function parsePlace(url:URL):Place {
   if (head === "git") return raw===undefined || raw==="atlas" || raw==="beacon" || raw==="folder" ? {view:"git",id:raw} : missing;
   if (head === "changes") return raw===undefined || raw==="task" || raw==="turn" ? {view:"changes",id:raw} : missing;
   if (head === "settings") {
-    const section = raw ?? (!route && hash || "appearance");
-    if (section === "models" || section === "accounts") return {view:"settings",id:section};
-    if (section === "appearance") return {view:"settings"};
-    return ["shortcuts","keybindings"].includes(section) ? {view:"settings",id:"shortcuts"} : missing;
+    if (query || route && hash.includes("?") || !route && raw && hash) return missing;
+    const section=raw ?? (!route && hash || "appearance");
+    switch(section) {
+      case "models":case "accounts":case "window":case "access":return {view:"settings",id:section};
+      case "general":case "s-general":return {view:"settings",id:"window"};
+      case "devices":case "s-devices":case "s-access":return {view:"settings",id:"access"};
+      case "appearance":case "s-appearance":case "s-look":return {view:"settings"};
+      case "shortcuts":case "s-shortcuts":case "s-keys":case "keybindings":return {view:"settings",id:"shortcuts"};
+      default:return missing;
+    }
   }
   const view = head === "agents" ? "chat" : head;
   if (view !== "tasks" && view !== "files" && view !== "chat") return missing;

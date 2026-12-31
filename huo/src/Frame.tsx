@@ -1,3 +1,5 @@
+import {useBindings} from "./workspacePreferences";
+import {ariaShortcut,chord} from "./shortcutMap";
 import {memo, useEffect, useLayoutEffect, useState, type CSSProperties} from "react";
 import {LayoutGrid} from "lucide-react";
 import type {Destination} from "./routes";
@@ -65,6 +67,7 @@ export function ResizeRail({min,max,value,onResize,reset}: {
 
 export function SidebarControl() {
   const t = useLabels();
+  const {value:keys}=useBindings();
   const visible = useSidebarVisibility();
   const {isMobile,openMobile,mobileSheetMounted} = useSidebar();
   const [unsaved,setUnsaved] = useState(false);
@@ -77,8 +80,8 @@ export function SidebarControl() {
   return <>
     <div data-sidebar-control="" className="sidebar-control" hidden={isMobile && (openMobile || mobileSheetMounted)}>
       <Tooltip>
-        <TooltipTrigger render={<SidebarTrigger aria-label={label} aria-keyshortcuts="Control+b Meta+b"/>}/>
-        <TooltipPopup side="bottom" describesTrigger={false}>{label} (Ctrl+B)</TooltipPopup>
+        <TooltipTrigger render={<SidebarTrigger aria-label={label} aria-keyshortcuts={ariaShortcut(keys.sidebar)}/>}/>
+        <TooltipPopup side="bottom" describesTrigger={false}>{label} ({keys.sidebar})</TooltipPopup>
       </Tooltip>
     </div>
     {unsaved && <div className="layout-warning" role="status">{t.sidebarStorage}</div>}
@@ -86,6 +89,7 @@ export function SidebarControl() {
 }
 
 export function FrameKeys({onNavigate,inbox,helpers}: {helpers:boolean;inbox:boolean;onNavigate:(view:Destination)=>void}) {
+  const {value:keys}=useBindings();
   const {toggleSidebar,setOpenMobile} = useSidebar();
   useEffect(() => {
     function key(event:KeyboardEvent) {
@@ -93,19 +97,23 @@ export function FrameKeys({onNavigate,inbox,helpers}: {helpers:boolean;inbox:boo
           !(event.target instanceof HTMLElement) ||
           event.target.closest("input,textarea,select,[contenteditable=true],[role=textbox],[role=menu]") ||
           document.querySelector('[role=dialog][data-open]:not([data-mobile]),[role=menu][data-open]')) return;
-      if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === "b") {
+      const value=chord(event);
+      if(!value)return;
+      if(value===keys.sidebar){
         event.preventDefault();
         toggleSidebar();
-      } else if (event.altKey && !event.ctrlKey && !event.metaKey &&
-          ((helpers && event.code === "KeyH") || event.code === "KeyP" || event.code === "KeyC" || (inbox && event.code === "KeyI"))) {
-        event.preventDefault();
-        setOpenMobile(false);
-        onNavigate(event.code === "KeyH" ? "helpers" : event.code === "KeyP" ? "projects" : event.code === "KeyI" ? "inbox" : "chat");
+        return;
       }
+      const target = (["projects","chat","helpers","inbox","settings"] as const)
+        .find(action=>keys[action]===value);
+      if(!target || target==="helpers" && !helpers || target==="inbox" && !inbox)return;
+      event.preventDefault();
+      setOpenMobile(false);
+      onNavigate(target);
     }
     window.addEventListener("keydown",key);
     return () => window.removeEventListener("keydown",key);
-  },[toggleSidebar,setOpenMobile,onNavigate,inbox,helpers]);
+  },[toggleSidebar,setOpenMobile,onNavigate,inbox,helpers,keys]);
   return null;
 }
 

@@ -1,14 +1,11 @@
 import {useEffect, useState} from "react";
 import {useReview} from "./Review";
-import {FileDiff, ArrowLeft, CheckCircle2, ChevronRight, Clock3, Cpu, FileText, Keyboard, MessageSquare, Palette, Plug} from "lucide-react";
+import {FileDiff, ArrowLeft, CheckCircle2, ChevronRight, Clock3, FileText, MessageSquare} from "lucide-react";
 import {useLabels} from "./controlsContext";
-import {Accounts} from "./AccountPanel";
+import {SettingsPage,type SettingsProps} from "./Settings";
 import {ModelFields} from "./ModelFields";
-import {AppearanceOptions} from "./AppearancePanel";
 import {Button} from "./source/button";
-import {Kbd} from "./source/kbd";
 import {workspaceAreaProps} from "./source/workspaceFocus";
-import type {Place} from "./routes";
 import type {Resources} from "./resources";
 
 export function useResources(source:Resources, enabled:boolean,revision=0) {
@@ -29,39 +26,11 @@ export function useResources(source:Resources, enabled:boolean,revision=0) {
 }
 export type ResourceState = ReturnType<typeof useResources>;
 
-type Page = {inbox:boolean;place:Place; go:(place:Place)=>void};
-
-function SettingsPage({place,go,inbox}:Page) {
-  const t = useLabels();
-  const accounts = place.id === "accounts";
-  const models = place.id === "models";
-  const keys = place.id === "shortcuts";
-  return <div className="settings-page">
-    <nav {...workspaceAreaProps("settings",10)} aria-label={t.settings}>
-      <Button data-settings-section="" variant="ghost" aria-current={!keys && !models && !accounts ? "page" : undefined}
-        onClick={()=>go({view:"settings"})}><Palette/>{t.appearance}</Button>
-      <Button aria-label={t.shortcuts} data-settings-section="" variant="ghost" aria-current={keys ? "page" : undefined}
-        onClick={()=>go({view:"settings",id:"shortcuts"})}><Keyboard/><span className="full-tab">{t.shortcuts}</span><span className="short-tab">{t.shortKeys}</span></Button>
-      <Button aria-label={t.modelDefaults} data-settings-section="" variant="ghost" aria-current={models ? "page" : undefined}
-        onClick={()=>go({view:"settings",id:"models"})}><Cpu/><span className="full-tab">{t.modelDefaults}</span><span className="short-tab">{t.models}</span></Button>
-      <Button data-settings-section="" variant="ghost" aria-current={accounts ? "page" : undefined}
-        onClick={()=>go({view:"settings",id:"accounts"})}><Plug/>{t.accounts}</Button>
-    </nav>
-    <div {...workspaceAreaProps("preferences",20,accounts ? t.accounts : models ? t.modelDefaults : keys ? t.shortcuts : t.appearance)}>
-      {accounts ? <Accounts/> : models ? <ModelFields view="settings"/> : keys ? <dl className="keys">
-        {[[t.quick,"Ctrl+K"],[t.commands,">"],[t.projects,"Alt+P"],[t.chat,"Alt+C"],...(inbox ? [[t.inbox,"Alt+I"]]:[]),[t.hide,"Ctrl+B"],
-          [t.focusNext,"F6"],[t.focusPrev,"Shift+F6"]].map(([label,key])=>
-          <div key={key}><dt>{label}</dt><dd><Kbd>{key}</Kbd></dd></div>)}
-      </dl> : <AppearanceOptions t={t}/>}
-    </div>
-  </div>;
-}
-
-export function WorkspacePage({place,go,resources,inbox}:Page & {resources:ResourceState}) {
+export function WorkspacePage({place,go,resources,inbox,helpers,access}:SettingsProps & {resources:ResourceState}) {
   const t = useLabels();
   const review=useReview();
   const {view,id} = place;
-  if (view === "settings") return <SettingsPage inbox={inbox} place={place} go={go}/>;
+  if (view === "settings") return <SettingsPage access={access} helpers={helpers} inbox={inbox} place={place} go={go}/>;
   if (view === "recurring") return <div className="resources" {...workspaceAreaProps(view,10,t[view])}>
     <ModelFields view={view}/>
   </div>;

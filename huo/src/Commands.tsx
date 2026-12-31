@@ -1,6 +1,8 @@
+import {useBindings} from "./workspacePreferences";
+import {ariaShortcut,chord} from "./shortcutMap";
 import {useEffect, useMemo, useReducer, useRef, type ReactNode} from "react";
 import type {TerminalBook} from "./terminalBook";
-import {GraduationCap,BookOpen,AlarmClock,Workflow,Bot,Globe,Inbox,SquareTerminal} from "lucide-react";
+import {Monitor,Smartphone,GraduationCap,BookOpen,AlarmClock,Workflow,Bot,Globe,Inbox,SquareTerminal} from "lucide-react";
 import {usePulls} from "./Pulls";
 import {useGit} from "./Git";
 import {useReview} from "./Review";
@@ -56,11 +58,12 @@ function results(all:Group[], query:string, section?:Destination):Group[] {
     .map(({group,ranked})=>({value:group,items:ranked.map(({item,match})=>({...item,ranges:match.ranges}))}));
 }
 
-export function Commands({learning,automations,helpers,inbox,browser,terminal,rows,selected,go,resources,open,setOpen,onSearch}: {
-  learning:boolean; automations:boolean; helpers:boolean; inbox:boolean; browser?:()=>void; terminal?:TerminalBook; rows:Row[]; selected?:string; go:(place:Place)=>void; resources:ResourceState;
+export function Commands({access,learning,automations,helpers,inbox,browser,terminal,rows,selected,go,resources,open,setOpen,onSearch}: {
+  access:boolean; learning:boolean; automations:boolean; helpers:boolean; inbox:boolean; browser?:()=>void; terminal?:TerminalBook; rows:Row[]; selected?:string; go:(place:Place)=>void; resources:ResourceState;
   onSearch:()=>void; open:boolean; setOpen:(open:boolean)=>void;
 }) {
   const t = useLabels();
+  const {value:keys}=useBindings();
   const review=useReview(),git=!!useGit(),pulls=!!usePulls();
   const [state,dispatch] = useReducer(reduceCommandPaletteSearchState,undefined,()=>createCommandPaletteSearchState());
   const section = state.views.at(-1)?.view.section;
@@ -81,8 +84,7 @@ export function Commands({learning,automations,helpers,inbox,browser,terminal,ro
   }
   useEffect(()=>{
     function key(event:KeyboardEvent) {
-      if (open || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey ||
-          event.key.toLowerCase() !== "k" || event.defaultPrevented || event.isComposing || event.repeat ||
+      if (open || chord(event)!==keys.quick || event.defaultPrevented ||
           document.querySelector('[role=dialog][data-open],[role=menu][data-open]')) return;
       const target = event.target;
       if (target instanceof HTMLElement && (target.isContentEditable ||
@@ -92,7 +94,7 @@ export function Commands({learning,automations,helpers,inbox,browser,terminal,ro
     }
     document.addEventListener("keydown",key);
     return ()=>document.removeEventListener("keydown",key);
-  },[open,setOpen]);
+  },[open,setOpen,keys]);
 
   // A result is data. Only these local constructors can grant an action.
   const all = useMemo<Group[]>(()=>{
@@ -113,11 +115,15 @@ export function Commands({learning,automations,helpers,inbox,browser,terminal,ro
       {value:"settings",items:[
         {value:"appearance",title:t.appearance,icon:<Palette/>,keywords:[t.theme,t.palette,t.contrast],
           action:{place:{view:"settings"}}},
+        {value:"window",title:t.stWindow,icon:<Monitor/>,keywords:[t.compactRows,t.stPeek,t.stReduce],
+          action:{place:{view:"settings",id:"window"}}},
+        ...(access?[{value:"access",title:t.stAccess,icon:<Smartphone/>,keywords:[t.stPair,t.stDevice,t.stRevoke],
+          action:{place:{view:"settings" as const,id:"access"}}}]:[]),
         {value:"accounts",title:t.accounts,icon:<Plug/>,keywords:[t.connectAccounts,t.checkAccounts,t.quotas],
           action:{place:{view:"settings",id:"accounts"}}},
         {value:"models",title:t.modelDefaults,icon:<Cpu/>,keywords:[t.models,t.reasoning,t.speed],
           action:{place:{view:"settings",id:"models"}}},
-        {value:"shortcuts",title:t.shortcuts,icon:<Keyboard/>,keywords:["F6","Ctrl+K"],
+        {value:"shortcuts",title:t.shortcuts,icon:<Keyboard/>,keywords:["F6",keys.quick],
           action:{place:{view:"settings",id:"shortcuts"}}},
       ]},
     ];
@@ -137,8 +143,8 @@ export function Commands({learning,automations,helpers,inbox,browser,terminal,ro
     if(automations) commands.push(
       {value:"reminders",title:t.reminders,icon:<AlarmClock/>,action:{place:{view:"reminders"}}},
       {value:"workflows",title:t.workflows,icon:<Workflow/>,action:{place:{view:"workflows"}}});
-    if(helpers) commands.push({value:"helpers",title:t.helpers,icon:<Bot/>,note:"Alt+H",action:{place:{view:"helpers"}}});
-    if(inbox) commands.push({value:"inbox",title:t.inbox,icon:<Inbox/>,note:"Alt+I",action:{place:{view:"inbox"}}});
+    if(helpers) commands.push({value:"helpers",title:t.helpers,icon:<Bot/>,note:keys.helpers,action:{place:{view:"helpers"}}});
+    if(inbox) commands.push({value:"inbox",title:t.inbox,icon:<Inbox/>,note:keys.inbox,action:{place:{view:"inbox"}}});
     if(browser) commands.push({value:"browser",title:t.webToggle,icon:<Globe/>,action:{browser:true}});
     if(terminal) commands.push({value:"terminal",title:t.termToggle,icon:<SquareTerminal/>,note:"Ctrl+`",action:{terminal:true}});
     if(pulls) commands.push({value:"pulls",title:t.pulls,icon:<GitPullRequest/>,action:{place:{view:"pulls"}}},
@@ -150,7 +156,7 @@ export function Commands({learning,automations,helpers,inbox,browser,terminal,ro
       {value:"next",title:t.focusNext,icon:<ArrowDownToLine/>,note:"F6",action:{move:1}},
       {value:"prev",title:t.focusPrev,icon:<ArrowUpToLine/>,note:"Shift+F6",action:{move:-1}});
     return [...groups,{value:"commands",items:commands}];
-  },[open,t,rows,resources.data,section,review,git,pulls,terminal,browser,inbox,helpers,automations,learning]);
+  },[open,t,rows,resources.data,section,review,git,pulls,terminal,browser,inbox,helpers,automations,learning,access,keys]);
   const groups = useMemo(()=>results(all,state.query,section),[all,state.query,section]);
   const label = (name:Group["value"])=>name === "chat" ? t.conversations : t[name];
   function execute(action:Action) {
@@ -177,7 +183,7 @@ export function Commands({learning,automations,helpers,inbox,browser,terminal,ro
   }
   return <CommandDialog open={open} onOpenChange={change}>
     <Hint label={t.quick}>
-      <CommandDialogTrigger aria-label={t.quick} aria-keyshortcuts="Control+k Meta+k" ref={trigger}
+      <CommandDialogTrigger aria-label={t.quick} aria-keyshortcuts={ariaShortcut(keys.quick)} ref={trigger}
         render={<Button variant="ghost" size="icon"/>}><Search/></CommandDialogTrigger>
     </Hint>
     <CommandDialogPopup aria-label={t.quick} data-command-palette=""

@@ -8,7 +8,7 @@ const parse = path=>parsePlace(new URL(path,"http://127.0.0.1/"));
 
 test("portable deep links survive arbitrary project labels and a nested address",()=>{
   for (const place of [{view:"chat",id:"pilot-a"},{view:"projects"},{view:"settings",id:"shortcuts"},
-      {view:"settings",id:"accounts"},{view:"settings",id:"models"},{view:"recurring"},{view:"townhall"},
+      {view:"settings",id:"accounts"},{view:"settings",id:"access"},{view:"settings",id:"window"},{view:"settings",id:"models"},{view:"recurring"},{view:"townhall"},
       ...["team","schedules","navigation","offline","inspector","keyboard","guide","run-42"].map(id=>({view:"townhall",id})),
       {view:"learn"},...["subjects","python","statistics","lists","copies","mean","median","review","practice",
         "library","readings","p1","p20"].map(id=>({view:"learn",id})),
@@ -31,7 +31,7 @@ test("classic aliases map only to fixed workspace paths",()=>{
   assert.deepEqual(parse("/settings#appearance"),{view:"settings"});
   assert.deepEqual(parse("/settings/keybindings"),{view:"settings",id:"shortcuts"});
   assert.deepEqual(parse("/files?id=pilot-guide"),{view:"files",id:"pilot-guide"});
-  for (const path of ["/p/unknown/atlas","/settings/permissions","/tasks/a/delete","#//example.invalid",
+  for (const path of ["/p/unknown/atlas","/settings/permissions","#settings/access?revoke=d2","/settings/devices/pair","/settings/access#d3","/tasks/a/delete","#//example.invalid",
       "#learn?run=1","#learn/lists?answer=1","#learn/p0","#learn/p21","#learn/p01","#learn/readings/create",
       "#learn/unknown","#learn/%2Foutside","#helpers/reviewer?keep=1","#helpers/writer-global","#helpers/reviewer/notes","#helpers/unknown","#chat?thread=","#files/%2Foutside","#projects/%","/chat?thread=../archive","/admin","#inbox/permission?allow=1","#inbox/claim","#inbox/task/deny","/recurring/run","/townhall/start","#townhall/run-0","#townhall/run-1/delete","#townhall/schedules?run=1","#townhall?start=1","/settings/accounts/check"]) {
     assert.deepEqual(parse(path),{view:"missing"},path);
@@ -53,4 +53,13 @@ test("the original ranker folds accents and prioritises titles over aliases",()=
   const results = rankSearchGroups(groups,(item,options)=>scoreSearchTerms(query,item,options));
   assert.deepEqual(results.map(r=>r.group),["settings","chat"]);
   assert.deepEqual(results[0].ranked[0].match.ranges,[{start:0,end:10}]);
+});
+
+test("settings links keep classic anchors and accept only section names",()=>{
+  for(const [path,id] of [["/settings#s-keys","shortcuts"],["/settings#s-look",undefined],
+    ["/settings#s-access","access"],["/settings/devices","access"],["#settings/general","window"]]){
+    const target=parse(path);
+    assert.equal(target.view,"settings");
+    assert.equal(target.id,id);
+  }
 });
